@@ -35,7 +35,7 @@ internal sealed class AnimationPreviewControl : Control
             (OverlayKind.Frames, "Frames: tile bounds", true),
             (OverlayKind.SelectedFrame, "Selected frame", true),
             (OverlayKind.Padding, "Padding: padded cell", true),
-            (OverlayKind.Overhang, "Overhang: world extent at source scale", true),
+            (OverlayKind.Overhang, "Overhang: logical footprint", true),
             (OverlayKind.Collision, "Collision: effective bounds", true)
         ], _overlayVisible, SetOverlayVisible);
     }

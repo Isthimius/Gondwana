@@ -11,6 +11,7 @@ namespace Gondwana.Tooling.Studio.Shared.WinForms.Preview;
 internal sealed class ScenePreviewRenderer : IDisposable
 {
     private readonly Dictionary<SceneLayerDefinition, ProjectionCache> _projections = [];
+    private readonly List<ProjectedTile> _drawOrder = [];
     private Func<string, SceneTilesheetSource?>? _findTilesheet;
     private Func<string, SceneAnimationSource?>? _findAnimation;
 
@@ -41,14 +42,11 @@ internal sealed class ScenePreviewRenderer : IDisposable
     {
         var projection = GetProjection(layer);
 
-        foreach (var tile in layer.Tiles)
+        PrepareDrawOrder(projection, layer, cells);
+
+        foreach (var entry in _drawOrder)
         {
-            if (!tile.Visible || cells is { } selection && !selection.Contains(tile.X, tile.Y))
-                continue;
-
-            if (tile.X < 0 || tile.Y < 0 || tile.X >= layer.Columns || tile.Y >= layer.Rows)
-                continue;
-
+            var tile = layer.Tiles[entry.Index];
             var frame = ResolvePreviewFrame(tile);
 
             if (frame is null)
@@ -59,25 +57,12 @@ internal sealed class ScenePreviewRenderer : IDisposable
             if (source?.Image is null ||
                 !source.TryResolve(frame, out var region, out var sourceBounds))
             {
-                DrawMissingFrame(
-                    toScreen,
-                    graphics,
-                    projection,
-                    layer,
-                    tile.X,
-                    tile.Y);
+                DrawMissingFrame(graphics, toScreen(entry.Cell));
 
                 continue;
             }
 
-            var cell = Rectangle.Round(
-                TileBounds(
-                    projection,
-                    layer,
-                    tile.X,
-                    tile.Y));
-
-            var world = TileTransformGeometry.GetVisualBounds(cell, region!.TileSize, region.Overhang, tile.Transform);
+            var world = TileTransformGeometry.GetVisualBounds(entry.Cell, region!.TileSize, region.Overhang, tile.Transform);
             var screen = toScreen(world);
 
             graphics.DrawImage(
@@ -94,6 +79,42 @@ internal sealed class ScenePreviewRenderer : IDisposable
 
         foreach (var sprite in SceneSpriteVisual.InDrawOrder(Placements, layer, projection))
             sprite.Draw(graphics, toScreen(sprite.Bounds(projection, sprite.Placement.Position)));
+    }
+
+    private readonly record struct ProjectedTile(int Index, Rectangle Cell, int Top, int X)
+    {
+        internal (int, int, int) SortKey => (Top, X, Index);
+    }
+
+    private void PrepareDrawOrder(SceneLayer projection, SceneLayerDefinition layer, Rectangle? cells)
+    {
+        _drawOrder.Clear();
+        bool ordered = true;
+
+        for (int index = 0; index < layer.Tiles.Count; index++)
+        {
+            var tile = layer.Tiles[index];
+
+            if (!tile.Visible || cells is { } selection && !selection.Contains(tile.X, tile.Y))
+                continue;
+
+            if (tile.X < 0 || tile.Y < 0 || tile.X >= layer.Columns || tile.Y >= layer.Rows)
+                continue;
+
+            // Match fixed-tile depth in Tile.CaptureSortKey. Overhanging art can
+            // extend above an earlier row without changing its footprint's depth.
+            var cell = Rectangle.Round(TileBounds(projection, layer, tile.X, tile.Y));
+            int top = TileTransformGeometry.GetVisualBounds(cell, Spacing.None, tile.Transform).Top;
+            var entry = new ProjectedTile(index, cell, top, tile.X);
+
+            if (ordered && _drawOrder.Count > 0 && _drawOrder[^1].SortKey.CompareTo(entry.SortKey) > 0)
+                ordered = false;
+
+            _drawOrder.Add(entry);
+        }
+
+        if (!ordered)
+            _drawOrder.Sort(static (a, b) => a.SortKey.CompareTo(b.SortKey));
     }
 
     internal RectangleF CalculateSelectionBounds(SceneLayerDefinition layer, Rectangle cells)
@@ -225,21 +246,9 @@ internal sealed class ScenePreviewRenderer : IDisposable
             .FindTilesheet(frame.Tilesheet);
     }
 
-    private static void DrawMissingFrame(
-        Func<RectangleF, RectangleF> toScreen,
-        Graphics graphics,
-        SceneLayer projection,
-        SceneLayerDefinition layer,
-        int x,
-        int y)
+    private static void DrawMissingFrame(Graphics graphics, RectangleF bounds)
     {
-        var screen = Rectangle.Round(
-            toScreen(
-                TileBounds(
-                    projection,
-                    layer,
-                    x,
-                    y)));
+        var screen = Rectangle.Round(bounds);
 
         using var brush = new SolidBrush(
             Color.FromArgb(

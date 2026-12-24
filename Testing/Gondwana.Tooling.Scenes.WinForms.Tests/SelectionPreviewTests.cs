@@ -1,8 +1,11 @@
 using System.ComponentModel;
+using Gondwana.Assets;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Coordinates;
+using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Scenes.Editing;
 using Gondwana.Tooling.Studio.Animations.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Preview;
@@ -239,6 +242,68 @@ public sealed partial class SceneEditorTests
                 pane.DrawToBitmap(paneImage, pane.ClientRectangle);
                 paneImage.Save(Path.ChangeExtension(path, pane.Text + ".png"));
             }
+        }
+    });
+
+    [Theory]
+    [InlineData(CoordinateSystemTypes.Orthogonal, 0, 1, 0)]
+    [InlineData(CoordinateSystemTypes.IsometricRhombic, 1, 0, 1)]
+    [InlineData(CoordinateSystemTypes.IsometricRhombic, 2, 0, 1)]
+    public void SceneAndSelectionDrawByProjectedFootprintThenColumn(
+        CoordinateSystemTypes projection, int frontX, int frontY, int backY) => RunSta(() =>
+    {
+        var root = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            WritePaintPreviewAtlas(root.FullName);
+            var sheet = new TilesheetDefinition
+            {
+                Name = "terrain",
+                Image = new() { FilePath = "atlas.png" },
+                Regions =
+                [
+                    new() { Name = "back", Area = new(0, 0, 16, 16), TileSize = new(16, 16) },
+                    new() { Name = "front", Area = new(16, 0, 16, 16), TileSize = new(16, 16), Overhang = new(8, 10, 0, 0) }
+                ]
+            };
+            using var source = new SceneTilesheetSource(
+                new AuthoringResource(Path.Combine(root.FullName, "terrain.gts"), AssetTypes.TilesheetDefinition), sheet);
+            var layer = new SceneLayerDefinition
+            {
+                Columns = 3, Rows = 2, TileWidth = 64, TileHeight = 64, CoordinateSystemType = projection,
+                Tiles =
+                [
+                    new() { X = frontX, Y = frontY, Frame = source.CreateFrame(sheet.Regions[1], 0, 0) },
+                    new() { X = 0, Y = backY, Frame = source.CreateFrame(sheet.Regions[0], 0, 0) }
+                ]
+            };
+            using var renderer = new ScenePreviewRenderer();
+            renderer.Configure(new SceneDefinition { Layers = [layer] }, _ => source, _ => null);
+            var back = ScenePreviewRenderer.TileBounds(renderer.GetProjection(layer), layer, 0, backY);
+
+            // The front artwork reaches above the back cell, even when its grid row is smaller.
+            Assert.Equal(Color.Goldenrod.ToArgb(), Sample(null));
+            Assert.Equal(Color.Goldenrod.ToArgb(), Sample(new Rectangle(0, 0, 3, 2)));
+            Assert.Equal(Color.SteelBlue.ToArgb(), Sample(new Rectangle(0, backY, 1, 1)));
+            Assert.Equal("front", layer.Tiles[0].Frame!.RegionName);
+
+            int Sample(Rectangle? selection)
+            {
+                using var image = new Bitmap(64, 64);
+
+                using (var graphics = Graphics.FromImage(image))
+                {
+                    graphics.TranslateTransform(-back.Left, -back.Top);
+                    renderer.DrawLayer(graphics, layer, bounds => bounds, selection);
+                }
+
+                return image.GetPixel(48, 32).ToArgb();
+            }
+        }
+        finally
+        {
+            root.Delete(recursive: true);
         }
     });
 

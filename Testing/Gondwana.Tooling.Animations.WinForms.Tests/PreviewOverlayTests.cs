@@ -86,7 +86,7 @@ public sealed partial class AnimationEditorTests
             Assert.Equal(new Rectangle(27, 7, 10, 10), selected.SourceBounds);
             var geometry = selected.Overlays!.Value;
             Assert.Equal(new RectangleF(26, 5, 14, 13), geometry.Padding);
-            Assert.Equal(new RectangleF(21, 0, 24, 26), geometry.Overhang);
+            Assert.Equal(new RectangleF(28, 9, 6, 4), geometry.Overhang);
             Assert.Equal(new Rectangle(28, 9, 5, 5), geometry.Collision);
             var source = Assert.Single(Field<List<TilesheetSource>>(editor, "_sources"));
             Assert.Equal("test-sheet", source.Definition.Name);
@@ -219,7 +219,7 @@ public sealed partial class AnimationEditorTests
                     TileSize = new Size(10, 10),
                     RegionMargin = new Spacing(2, 3, 2, 3),
                     TilePadding = new Spacing(1, 2, 3, 1),
-                    Overhang = new Spacing(6, 7, 8, 9),
+                    Overhang = new Spacing(1, 2, 3, 4),
                     CollisionAdjust = new CollisionAdjust(-3, -4, -5, -6),
                     Frames = [new() { XTile = 1, CollisionAdjust = new CollisionAdjust(2, 3, 1, 4) }]
                 }
