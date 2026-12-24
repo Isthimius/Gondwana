@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Xml.Linq;
 using Gondwana.Cli.Commands.Assets;
 using Gondwana.Cli.Commands.Tilesheets;
 using Spectre.Console;
@@ -10,6 +11,31 @@ internal sealed record ProjectDiagnostic(string Label, string Status, string Det
 
 internal static class ProjectHealth
 {
+    internal static string? ComparableVersion(ProjectPackages.Package package) =>
+        ProjectPackages.Conditional(package.Reference) || package.Reference.Elements().Any(ProjectPackages.Conditional)
+            ? null
+            : package.Version;
+
+    internal static XElement? ArchiveCopy(XDocument project) =>
+        project.Descendants("Target")
+            .Where(target => target.Attribute("Name")?.Value == "StageGameArchive")
+            .SelectMany(target => target.Elements("Copy"))
+            .FirstOrDefault();
+
+    // Do not report or validate a second (possibly stale) copy of the Shared archive.
+    internal static IEnumerable<string> AuthoredFiles(string root, XElement? copy, Action<string, string> warning)
+    {
+        var files = SourceFiles(root, warning);
+
+        if (copy?.Attribute("DestinationFiles")?.Value is not { } target || !ProjectPackages.Literal(target))
+            return files;
+
+        var staged = Path.GetFullPath(Path.Combine(root, target.Replace('\\', Path.DirectorySeparatorChar)));
+        return files.Where(path => !string.Equals(path, staged, OperatingSystem.IsWindows()
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal));
+    }
+
     /// <summary>
     /// Checks the project's Gondwana package configuration.
     /// </summary>
@@ -50,10 +76,7 @@ internal static class ProjectHealth
         foreach (var limitation in project.Limitations)
             Report("Project structure", "Warning", limitation);
 
-        var versions = project.Packages.Select(p =>
-            ProjectPackages.Conditional(p.Reference) || p.Reference.Elements().Any(ProjectPackages.Conditional)
-                ? null
-                : p.Version).ToArray();
+        var versions = project.Packages.Select(ComparableVersion).ToArray();
 
         if (versions.Any(v => !ProjectPackages.ExactVersion(v)))
             Report(
@@ -118,10 +141,7 @@ internal static class ProjectHealth
 
         // Blazor stages a copy under wwwroot on its first build. Check the
         // editable source even when a previous build left an output behind.
-        var archiveCopy = project.Project.Descendants("Target")
-            .Where(target => target.Attribute("Name")?.Value == "StageGameArchive")
-            .SelectMany(target => target.Elements("Copy"))
-            .FirstOrDefault();
+        var archiveCopy = ArchiveCopy(project.Project);
 
         foreach (var item in project.Project.Descendants().Where(e =>
                      e.Name.LocalName is "ProjectReference" or "Content" or "EmbeddedResource" or "None"))
@@ -148,8 +168,9 @@ internal static class ProjectHealth
 
         int bundles = 0, sheets = 0;
 
-        foreach (var file in SourceFiles(
+        foreach (var file in AuthoredFiles(
                      root,
+                     archiveCopy,
                      (path, error) => Report(
                          Path.GetRelativePath(root, path),
                          "Warning",
@@ -315,6 +336,14 @@ internal sealed class CheckCommand : Command<CheckCommand.Settings>
 
             try
             {
+                var coreVersions = projects.SelectMany(project => project.Packages)
+                    .Where(package => package.Name.Equals("Gondwana", StringComparison.OrdinalIgnoreCase))
+                    .Select(ProjectHealth.ComparableVersion)
+                    .Distinct(StringComparer.OrdinalIgnoreCase);
+
+                if (coreVersions.Skip(1).Any())
+                    throw new InvalidOperationException("Core versions differ. Choose one with gondwana upgrade --version <version>.");
+
                 var changes = projects.SelectMany(ProjectHealth.Fix).ToList();
                 ProjectCommand.PrintChanges(changes);
 
@@ -339,7 +368,7 @@ internal sealed class CheckCommand : Command<CheckCommand.Settings>
     {
         var results = projects.SelectMany(ProjectHealth.Inspect).ToList();
         var versions = projects.SelectMany(project => project.Packages)
-            .Select(package => package.Version)
+            .Select(ProjectHealth.ComparableVersion)
             .Where(ProjectPackages.ExactVersion)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();

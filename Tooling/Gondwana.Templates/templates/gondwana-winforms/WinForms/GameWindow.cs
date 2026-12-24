@@ -19,7 +19,7 @@ internal sealed class GameWindow : Form
 
     internal GameWindow()
     {
-        this.Text             = "MyGame";
+        this.Text             = "__GameName__";
         this.ClientSize       = new Size(640, 640);
         this.FormBorderStyle  = FormBorderStyle.FixedSingle;
         this.StartPosition    = FormStartPosition.CenterScreen;

@@ -17,7 +17,7 @@ internal sealed class GameWindow : Window
 
     internal GameWindow()
     {
-        this.Title     = "MyGame";
+        this.Title     = "__GameName__";
         this.Width     = 640;
         this.Height    = 640;
         this.CanResize = false;

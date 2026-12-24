@@ -50,7 +50,7 @@ internal sealed class InfoCommand : Command
         var framework = GetProperty(doc, "TargetFramework") ?? GetProperty(doc, "TargetFrameworks") ?? "unknown";
         var gondwanaVer = GetGondwanaVersion(doc);
         var adapters = GetGondwanaAdapters(doc, csproj);
-        var assetFiles = FindAssetFiles(Path.GetDirectoryName(csproj)!);
+        var assetFiles = FindAssetFiles(Path.GetDirectoryName(csproj)!, doc);
         var host = DetectHost(adapters);
 
         AnsiConsole.MarkupLine($"[bold]Project:[/]    {Markup.Escape(projectName)}");
@@ -155,11 +155,11 @@ internal sealed class InfoCommand : Command
             .ToList();
     }
 
-    private static List<string> FindAssetFiles(string directory)
+    private static List<string> FindAssetFiles(string directory, XDocument project)
     {
         try
         {
-            return ProjectHealth.SourceFiles(directory, (_, _) => { })
+            return ProjectHealth.AuthoredFiles(directory, ProjectHealth.ArchiveCopy(project), (_, _) => { })
                 .Where(path => path.EndsWith(".gaf", StringComparison.OrdinalIgnoreCase) ||
                                path.EndsWith(".assets", StringComparison.OrdinalIgnoreCase))
                 .ToList();

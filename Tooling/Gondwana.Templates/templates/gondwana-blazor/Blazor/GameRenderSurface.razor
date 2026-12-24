@@ -17,7 +17,7 @@
         <div class="startup-loader startup-loader-overlay" role="status" aria-live="polite">
             <div class="startup-card">
                 <div class="startup-mark">G</div>
-                <h1 class="startup-title">MyGame</h1>
+                <h1 class="startup-title">__GameName__</h1>
                 <div class="startup-message">Preparing the game...</div>
                 <div class="startup-progress" aria-hidden="true">
                     <div class="startup-progress-fill indeterminate"></div>
@@ -32,7 +32,7 @@
         <div class="startup-loader startup-loader-overlay" role="alert">
             <div class="startup-card">
                 <div class="startup-mark">G</div>
-                <h1 class="startup-title">MyGame</h1>
+                <h1 class="startup-title">__GameName__</h1>
                 <div class="startup-message">@_errorMessage</div>
                 <div class="startup-powered">Powered by Gondwana</div>
             </div>
@@ -79,7 +79,7 @@
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Failed to initialize MyGame");
+            Logger.LogError(ex, "Failed to initialize __GameName__");
             if (_host is not null)
             {
                 try
@@ -88,7 +88,7 @@
                 }
                 catch (Exception disposeException)
                 {
-                    Logger.LogWarning(disposeException, "Failed to clean up MyGame after initialization failure");
+                    Logger.LogWarning(disposeException, "Failed to clean up __GameName__ after initialization failure");
                 }
             }
 

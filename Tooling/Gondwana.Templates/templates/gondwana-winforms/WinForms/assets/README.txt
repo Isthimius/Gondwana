@@ -1,4 +1,4 @@
-Edit Shared/assets/MyGame.gaf in Gondwana Studio and open Main.gscn to change the starter scene.
+Edit Shared/assets/__GameName__.gaf in Gondwana Studio and open Main.gscn to change the starter scene.
 The build copies the archive to assets in the output directory.
 
 Optional loose files

@@ -35,7 +35,7 @@ internal static class ProjectCommand
     internal static ProjectPackages[] LoadAll(string? path)
     {
         return GameSolution.Find(path) is { } game
-            ? game.Projects.Select(project => new ProjectPackages(project)).ToArray()
+            ? ProjectPackages.LoadAll(game.Projects)
             : [Load(path)];
     }
 

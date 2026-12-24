@@ -42,6 +42,16 @@ internal sealed class ProjectPackages
     /// </summary>
     public bool CentrallyManaged { get; }
 
+    internal bool CanOverrideCentralVersion
+    {
+        get
+        {
+            var settings = Elements("CentralPackageVersionOverrideEnabled").ToArray();
+            return settings.Length == 0 || (settings.Length == 1 && !Conditional(settings[0]) &&
+                settings[0].Value.Equals("true", StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
     /// <summary>
     /// Gets the packages.
     /// </summary>
@@ -107,8 +117,34 @@ internal sealed class ProjectPackages
     /// Initializes a new instance of the <c>ProjectPackages</c> class.
     /// </summary>
     /// <param name="path">The path.</param>
-    public ProjectPackages(string path)
+    public ProjectPackages(string path) : this(path, new())
     {
+    }
+
+    internal static ProjectPackages[] LoadAll(IEnumerable<string> paths)
+    {
+        // Project scopes remain separate, but central package versions and
+        // imported properties have one editable owner for the entire command.
+        var owners = new Dictionary<string, (XDocument Document, byte[] Original)>();
+        return paths.Select(path => new ProjectPackages(path, owners)).ToArray();
+    }
+
+    private ProjectPackages(string path, Dictionary<string, (XDocument Document, byte[] Original)> owners)
+    {
+        XDocument Load(string file)
+        {
+            if (!owners.TryGetValue(file, out var owner))
+            {
+                var bytes = File.ReadAllBytes(file);
+                owner = (XDocument.Load(new MemoryStream(bytes), LoadOptions.PreserveWhitespace), bytes);
+                owners.Add(file, owner);
+            }
+
+            documents.Add(file, owner.Document);
+            originals.Add(file, owner.Original);
+            return owner.Document;
+        }
+
         Path = System.IO.Path.GetFullPath(path);
         Project = Load(Path);
 
@@ -196,14 +232,6 @@ internal sealed class ProjectPackages
 
         if (hosts.Length > 1)
             Limitations.Add("Multiple Gondwana platform adapters; host selection is ambiguous.");
-    }
-
-    private XDocument Load(string path)
-    {
-        var doc = XDocument.Load(path, LoadOptions.PreserveWhitespace);
-        documents.Add(path, doc);
-        originals.Add(path, File.ReadAllBytes(path));
-        return doc;
     }
 
     internal static string? FindAncestorFile(string directory, string name)
@@ -329,10 +357,19 @@ internal sealed class ProjectPackages
 
         var changes = new List<string>();
 
-        foreach (var package in Packages.Where(p => p.Version != version))
+        foreach (var package in Packages)
         {
-            var owner = documents.Single(d => d.Value == package.VersionNode!.Document).Key;
             var updated = package.IsPinned ? $"[{version}]" : version;
+            var current = Value(package.VersionNode);
+
+            if (current == updated)
+                continue;
+
+            var owner = documents.Single(d => d.Value == package.VersionNode!.Document).Key;
+
+            if (current != package.VersionSpec)
+                throw new InvalidOperationException($"Conflicting versions for {package.Name} in {owner}. Choose a single version explicitly.");
+
             changes.Add($"{package.Name}: {package.VersionSpec} -> {updated} ({owner})");
 
             if (package.VersionNode is XAttribute a)
@@ -433,10 +470,7 @@ internal sealed class ProjectPackages
                 // Keep a stricter central pin. If only this game is pinned, avoid changing other consumers.
                 if (version.StartsWith('[') && centralVersion == centralSpec)
                 {
-                    var overrides = Elements("CentralPackageVersionOverrideEnabled").ToArray();
-
-                    if (overrides.Length > 1 || overrides.Any(e =>
-                            Conditional(e) || !e.Value.Equals("true", StringComparison.OrdinalIgnoreCase)))
+                    if (!CanOverrideCentralVersion)
                         throw new InvalidOperationException(
                             $"Cannot safely override the central version for {name}. Pin it to {version} manually.");
 

@@ -224,6 +224,8 @@ gondwana add blazor
 
 From outside the game, pass `-p <game-directory>` to select the directory containing `<name>.sln` and `Shared/<name>.Shared.csproj`. The CLI adds the host to that solution, references the existing Shared project and retains the game’s Gondwana version. It leaves your shared files and archive in place and refuses to overwrite an existing host. If the projects use different Gondwana versions, run `gondwana upgrade --dry-run` and align the versions before adding a host.
 
+In a game using NuGet Central Package Management, a new host uses local `VersionOverride` pins so adding a platform leaves `Directory.Packages.props` unchanged. If the repository disables overrides or makes them conditional, the CLI stops before installing the host.
+
 Desktop additions accept `-b` or `--backbuffer` with `bitmap` (default) or `gpu`. Blazor uses WebGL and requires the .NET 10 `wasm-tools` workload. Use `--skip-workload` to skip the workload check if you handle installation separately.
 
 ### Add a feature package

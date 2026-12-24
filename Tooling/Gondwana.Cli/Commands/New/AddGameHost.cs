@@ -18,11 +18,7 @@ internal static class AddGameHost
         if (Path.Exists(destination))
             throw new InvalidOperationException($"The {platform} path already exists. No files changed.");
 
-        var versions = game.Projects.Select(path => new ProjectPackages(path).AlignedVersion())
-            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-
-        if (versions.Length != 1)
-            throw new InvalidOperationException("Align the game projects with 'gondwana upgrade --version <version>' before adding a host.");
+        var version = GetGameVersion(game);
 
         if (platform == "Blazor")
         {
@@ -58,18 +54,52 @@ internal static class AddGameHost
             if (!File.Exists(projectPath) || !File.Exists(staged.SharedProject))
                 throw new InvalidOperationException("A multi-project template is required. Run 'gondwana templates update'.");
 
-            var host = new ProjectPackages(projectPath);
-            var changes = host.Upgrade(versions[0].Trim('[', ']'));
-
-            if (changes.Count > 0)
-                host.Save();
-
+            ConfigurePackages(new ProjectPackages(projectPath), version);
             Install(game, staged, platform);
         }
         finally
         {
             Directory.Delete(staging, recursive: true);
         }
+    }
+
+    internal static string GetGameVersion(GameSolution game)
+    {
+        var versions = ProjectPackages.LoadAll(game.Projects)
+            .Select(project => project.AlignedVersion().Trim('[', ']'))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        if (versions.Length != 1)
+            throw new InvalidOperationException("Align the game projects with 'gondwana upgrade --version <version>' before adding a host.");
+
+        return versions[0];
+    }
+
+    internal static void ConfigurePackages(ProjectPackages host, string version)
+    {
+        var changes = host.Upgrade(version);
+
+        if (host.CentrallyManaged)
+        {
+            // Keep the pin local to the staged host. A central file may also
+            // serve projects outside this game. Include third-party references.
+            if (!host.CanOverrideCentralVersion)
+                throw new InvalidOperationException(
+                    "Central package version overrides are disabled or conditional. Add the host's packages manually.");
+
+            foreach (var item in host.Project.Descendants("PackageReference"))
+            {
+                if (item.Attribute("Version") is not { } attribute)
+                    continue;
+
+                item.SetAttributeValue("VersionOverride", attribute.Value);
+                attribute.Remove();
+            }
+        }
+
+        if (changes.Count > 0 || host.CentrallyManaged)
+            host.Save();
     }
 
     // Edit a copy of the user's solution in an identically shaped directory,
