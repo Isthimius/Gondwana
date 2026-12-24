@@ -9,6 +9,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\Shared\__GameName__.Shared.csproj" />
         <!-- Keep Gondwana packages aligned. Use gondwana upgrade to change versions together. -->
         <PackageReference Include="Gondwana" Version="[2.7.0]" />
         <PackageReference Include="Gondwana.Hosting" Version="[2.7.0]" />
@@ -31,5 +32,11 @@
             </Content>
         </ItemGroup>
     -->
+
+    <!-- Link the editable archive. Additional platform-only files can still go in assets/. -->
+    <ItemGroup>
+        <Content Include="../Shared/assets/__GameName__.gaf" Link="assets/__GameName__.gaf"
+                 CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
 
 </Project>

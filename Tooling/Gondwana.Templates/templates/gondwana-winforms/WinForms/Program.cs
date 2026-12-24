@@ -1,7 +1,7 @@
 using System;
 using System.Windows.Forms;
 
-namespace MyGame;
+namespace MyGame.WinForms;
 
 internal static class Program
 {

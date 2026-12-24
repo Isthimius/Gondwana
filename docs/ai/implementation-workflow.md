@@ -102,7 +102,7 @@ The full CI-aligned build sequence is documented in the root `AGENTS.md`.
 
 When generating a game or demo:
 
-1. Inspect `Tooling/Gondwana.Templates/` for current project startup conventions.
+1. Inspect `Tooling/Gondwana.Templates/` for the shared game, starter archive and platform-specific startup conventions.
 2. Pick the closest existing demo for mechanics and platform usage.
 3. Use Gondwana's public APIs.
 4. Keep game-specific logic in the game project unless a genuinely reusable engine capability is missing.

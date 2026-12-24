@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Gondwana.Cli.Commands.New;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
@@ -29,6 +30,13 @@ internal static class ProjectCommand
             throw new InvalidOperationException(error);
 
         return new ProjectPackages(project!);
+    }
+
+    internal static ProjectPackages[] LoadAll(string? path)
+    {
+        return GameSolution.Find(path) is { } game
+            ? game.Projects.Select(project => new ProjectPackages(project)).ToArray()
+            : [Load(path)];
     }
 
     /// <summary>
@@ -68,8 +76,18 @@ internal sealed class AddCommand : Command<AddCommand.Settings>
         /// </summary>
         [CommandArgument(0, "<feature>")]
         [Description(
-            "widgets, audio, midi, gamepad, video, video-widgets, or hosting. Audio selects Browser for Blazor or NAudio for Windows; MIDI requires Windows. Cross-platform desktop audio requires explicit backend selection.")]
+            "winforms, avalonia, blazor, widgets, audio, midi, gamepad, video, video-widgets, or hosting. Audio selects Browser for Blazor or NAudio for Windows; MIDI requires Windows. Cross-platform desktop audio requires explicit backend selection.")]
         public string Feature { get; init; } = "";
+
+        /// <summary>Gets the rendering backend for a new desktop host.</summary>
+        [CommandOption("-b|--backbuffer <TYPE>")]
+        [Description("Choose bitmap (default) or gpu for a new WinForms or Avalonia host.")]
+        public string? Backbuffer { get; init; }
+
+        /// <summary>Gets whether a new Blazor host should skip the WebAssembly workload check.</summary>
+        [CommandOption("--skip-workload")]
+        [Description("Add a Blazor host without checking or installing wasm-tools.")]
+        public bool SkipWorkload { get; init; }
     }
 
     /// <inheritdoc/>
@@ -77,6 +95,23 @@ internal sealed class AddCommand : Command<AddCommand.Settings>
     {
         try
         {
+            var platform = GameSolution.Platforms.FirstOrDefault(name =>
+                name.Equals(settings.Feature, StringComparison.OrdinalIgnoreCase));
+
+            if (platform is not null)
+            {
+                var game = GameSolution.Find(settings.Project)
+                    ?? throw new InvalidOperationException("Run from a generated game root or specify --project <game-directory>.");
+
+                AddGameHost.Add(game, platform, settings.Backbuffer?.ToLowerInvariant(), settings.SkipWorkload);
+                AnsiConsole.MarkupLine($"[green]Added {platform} to {Markup.Escape(game.Name)}.[/]");
+                AnsiConsole.WriteLine(platform == "Blazor" ? "gondwana run blazor" : $"gondwana run --project {platform}");
+                return 0;
+            }
+
+            if (settings.SkipWorkload || settings.Backbuffer is not null)
+                throw new InvalidOperationException("Host options require winforms, avalonia or blazor.");
+
             var project = ProjectCommand.Load(settings.Project);
             var changes = project.Add(settings.Feature);
             ProjectCommand.PrintChanges(changes);
@@ -124,12 +159,16 @@ internal sealed class UpgradeCommand : AsyncCommand<UpgradeCommand.Settings>
     {
         try
         {
-            var project = ProjectCommand.Load(settings.Project);
-            project.EnsureEditable();
+            var projects = ProjectCommand.LoadAll(settings.Project);
+
+            foreach (var project in projects)
+                project.EnsureEditable();
+
+            var packages = projects.SelectMany(project => project.Packages).ToArray();
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
 
             var version = settings.Version ?? await PackageVersions.LatestCommonStable(
-                project.Packages.Select(p => p.Name),
+                packages.Select(p => p.Name),
                 async name =>
                 {
                     var data = await http.GetFromJsonAsync<JsonElement>(
@@ -139,23 +178,23 @@ internal sealed class UpgradeCommand : AsyncCommand<UpgradeCommand.Settings>
                     return data.GetProperty("versions").EnumerateArray().Select(v => v.GetString()!).ToArray();
                 });
 
-            if (settings.Version is null && project.Packages.Any(p =>
+            if (settings.Version is null && packages.Any(p =>
                     PackageVersions.StableNumber(p.Version!) is { } current &&
                     current > PackageVersions.StableNumber(version)))
                 throw new InvalidOperationException(
                     "Latest common stable version would downgrade an existing reference. Choose --version explicitly.");
 
-            if (settings.Version is null && project.Packages.Any(p => p.Version!.Contains('-')))
+            if (settings.Version is null && packages.Any(p => p.Version!.Contains('-')))
                 throw new InvalidOperationException(
                     "Project uses prerelease packages. Choose --version explicitly to change release tracks.");
 
-            var changes = project.Upgrade(version);
+            var changes = projects.SelectMany(project => project.Upgrade(version)).ToList();
             ProjectCommand.PrintChanges(changes);
 
             if (settings.DryRun)
                 AnsiConsole.WriteLine("No files changed (--dry-run).");
             else if (changes.Count > 0)
-                project.Save();
+                ProjectPackages.SaveAll(projects);
 
             return 0;
         }

@@ -520,13 +520,18 @@ Available templates include:
 dotnet tool install --global Gondwana.Cli
 ```
 
-The CLI command is:
+With the two-project templates and matching CLI installed, create a desktop game and add a browser host in the same solution.
 
 ```powershell
-gondwana
+gondwana new avalonia MyGame
+cd MyGame
+gondwana add blazor
+gondwana run blazor
 ```
 
-Use the CLI to create projects, inspect the development environment, work with asset packages, and manage templates.
+`MyGame.sln` now contains three projects. `Avalonia/` and `Blazor/` both use the code in `Shared/` and the starter scene in `Shared/assets/MyGame.gaf`. Open the archive in [[Gondwana Studio]], edit `Main.gscn`, save and rebuild. Use `gondwana run` to start the desktop host.
+
+See the [[Gondwana CLI Cheatsheet]] for project selection, package management, content checks and publishing.
 
 
 ### Studio and Desktop Authoring Tools

@@ -155,6 +155,137 @@ public sealed class ProjectDevelopmentTests : IDisposable
         Assert.False(ProjectHelper.TryResolveProject(Path.Combine(root, "missing"), out _, out _));
     }
 
+    private GameSolution CreateGame(params string[] hosts)
+    {
+        var game = new GameSolution(root, "My.Game");
+        File.WriteAllText(game.SolutionPath, "Existing solution");
+
+        foreach (var role in hosts.Prepend("Shared"))
+        {
+            Directory.CreateDirectory(Path.Combine(root, role));
+            var adapter = role == "Shared" ? "" : $"<PackageReference Include=\"Gondwana.{role}\" Version=\"[2.7.0]\" />";
+            File.WriteAllText(game.ProjectPath(role), $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+                  <ItemGroup>
+                    <PackageReference Include="Gondwana" Version="[2.7.0]" />
+                    {adapter}
+                  </ItemGroup>
+                </Project>
+                """);
+        }
+
+        return game;
+    }
+
+    /// <summary>Root discovery ignores the shared library and excludes unrelated subprojects.</summary>
+    [Fact]
+    public void GameRoot_ResolvesHostsByCommandAndRequiresAnExplicitDesktopChoice()
+    {
+        var game = CreateGame("Avalonia", "Blazor");
+        Directory.CreateDirectory(Path.Combine(root, "Tests"));
+        File.WriteAllText(Path.Combine(root, "Tests", "My.Game.Tests.csproj"), "<Project />");
+
+        Assert.True(ProjectHelper.TryResolveProject(root, out var desktop, out _, ProjectTarget.Desktop));
+        Assert.Equal(game.ProjectPath("Avalonia"), desktop);
+        Assert.True(ProjectHelper.TryResolveProject(root, out var browser, out _, ProjectTarget.Browser));
+        Assert.Equal(game.ProjectPath("Blazor"), browser);
+        Assert.False(ProjectHelper.TryResolveProject(root, out _, out _));
+        Assert.Equal(3, ProjectCommand.LoadAll(root).Length);
+
+        Directory.CreateDirectory(Path.Combine(root, "WinForms"));
+        File.Copy(desktop, game.ProjectPath("WinForms"));
+        Assert.False(ProjectHelper.TryResolveProject(root, out _, out var error, ProjectTarget.Desktop));
+        Assert.Contains("--project", error);
+        Assert.True(ProjectHelper.TryResolveProject(Path.Combine(root, "WinForms"), out var explicitHost, out _));
+        Assert.Equal(game.ProjectPath("WinForms"), explicitHost);
+
+        File.Delete(browser);
+        Assert.False(ProjectHelper.TryResolveProject(root, out _, out error, ProjectTarget.Browser));
+        Assert.Contains("add blazor", error);
+    }
+
+    /// <summary>Adding a platform refuses existing output and incompatible options before scaffolding.</summary>
+    [Theory]
+    [InlineData("winforms")]
+    [InlineData("avalonia", "--backbuffer", "unknown")]
+    [InlineData("avalonia", "--skip-workload")]
+    [InlineData("blazor", "--backbuffer", "gpu")]
+    public void GameRoot_AddHostRejectsCollisionsAndInvalidOptions(params string[] arguments)
+    {
+        var game = CreateGame("WinForms");
+        var before = File.ReadAllBytes(game.ProjectPath("WinForms"));
+        Assert.Equal(1, Run(["add", .. arguments, "-p", root]));
+        Assert.Equal(before, File.ReadAllBytes(game.ProjectPath("WinForms")));
+        Assert.Equal("Existing solution", File.ReadAllText(game.SolutionPath));
+        Assert.Equal(2, Directory.GetDirectories(root).Length);
+    }
+
+    /// <summary>Solution operations validate and update all package pins together, preserving explicit project scope.</summary>
+    [Fact]
+    public void GameRoot_CheckAndUpgradeCoverSharedAndEveryHost()
+    {
+        var game = CreateGame("WinForms", "Avalonia");
+        Assert.Equal(0, Run("upgrade", "-p", game.SharedProject, "--version", "2.8.0"));
+        Assert.Equal(1, Run("check", "-p", root));
+        Assert.Equal(0, Run("upgrade", "-p", root, "--version", "2.8.0", "--dry-run"));
+        Assert.All(game.Hosts, path => Assert.Equal("[2.7.0]", new ProjectPackages(path).AlignedVersion()));
+
+        Assert.Equal(0, Run("upgrade", "-p", root, "--version", "2.8.0"));
+        Assert.All(game.Projects, path => Assert.Equal("[2.8.0]", new ProjectPackages(path).AlignedVersion()));
+        Assert.Equal(0, Run("check", "-p", root));
+
+        File.WriteAllText(game.ProjectPath("Avalonia"), "<Project />");
+        Assert.Equal(1, Run("upgrade", "-p", root, "--version", "2.9.0"));
+        Assert.Equal("[2.8.0]", new ProjectPackages(game.SharedProject).AlignedVersion());
+    }
+
+    /// <summary>A game name can start with Gondwana without turning its Shared library into an engine dependency.</summary>
+    [Fact]
+    public void GameRoot_SharedReferenceDoesNotBlockHostPackageEdits()
+    {
+        var path = Path.Combine(root, "Gondwana.Example.Avalonia.csproj");
+        File.WriteAllText(path, """
+            <Project>
+              <ItemGroup>
+                <ProjectReference Include="..\Shared\Gondwana.Example.Shared.csproj" />
+                <PackageReference Include="Gondwana" Version="[2.7.0]" />
+              </ItemGroup>
+            </Project>
+            """);
+
+        Assert.Equal("[2.7.0]", new ProjectPackages(path).AlignedVersion());
+    }
+
+    /// <summary>A missing build copy is normal, but a missing authoring archive must be reported.</summary>
+    [Fact]
+    public void GameRoot_CheckInspectsBlazorArchiveSourceBeforeAndAfterBuild()
+    {
+        var game = CreateGame("Blazor");
+        var project = game.ProjectPath("Blazor");
+        var assets = Path.Combine(root, "Shared", "assets");
+        Directory.CreateDirectory(assets);
+        var archive = Path.Combine(assets, "My.Game.gaf");
+        File.WriteAllBytes(archive, []);
+        File.WriteAllText(project, """
+            <Project>
+              <ItemGroup>
+                <Content Include="wwwroot/assets/My.Game.gaf" />
+              </ItemGroup>
+              <Target Name="StageGameArchive" BeforeTargets="PrepareForBuild">
+                <Copy SourceFiles="../Shared/assets/My.Game.gaf" DestinationFiles="wwwroot/assets/My.Game.gaf" />
+              </Target>
+            </Project>
+            """);
+
+        Assert.DoesNotContain(ProjectHealth.Inspect(new ProjectPackages(project)), result => result.Label == "Referenced file");
+        var staged = Path.Combine(root, "Blazor", "wwwroot", "assets");
+        Directory.CreateDirectory(staged);
+        File.Move(archive, Path.Combine(staged, "My.Game.gaf"));
+        Assert.Contains(ProjectHealth.Inspect(new ProjectPackages(project)),
+            result => result.Label == "Referenced file" && result.Detail.Contains("../Shared/assets/My.Game.gaf"));
+    }
+
     /// <summary>
     /// Verifies check detects version mismatch and fix rechecks.
     /// </summary>

@@ -2,7 +2,7 @@ using Avalonia.Controls;
 using Gondwana.Avalonia.Rendering;
 using Microsoft.Extensions.Logging;
 
-namespace MyGame;
+namespace MyGame.Avalonia;
 
 internal sealed class GameWindow : Window
 {
@@ -13,7 +13,7 @@ internal sealed class GameWindow : Window
     // Gondwana.Avalonia bitmap-based render surface — works on all Avalonia desktop targets.
     private readonly AvaloniaBitmapRenderSurfaceControl _renderSurface = new();
 //#endif
-    private MyGameHost? _host;
+    private GameHost? _host;
 
     internal GameWindow()
     {
@@ -22,8 +22,8 @@ internal sealed class GameWindow : Window
         this.Height    = 640;
         this.CanResize = false;
 
-        _renderSurface.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
-        _renderSurface.VerticalAlignment   = Avalonia.Layout.VerticalAlignment.Stretch;
+        _renderSurface.HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Stretch;
+        _renderSurface.VerticalAlignment   = global::Avalonia.Layout.VerticalAlignment.Stretch;
 
         Content = _renderSurface;
     }
@@ -33,7 +33,7 @@ internal sealed class GameWindow : Window
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
-        _host = new MyGameHost(_renderSurface);
+        _host = new GameHost(_renderSurface);
         // Tip: change LogLevel.Warning to LogLevel.Debug to see per-frame engine output.
         _host.Initialize(logLevel: LogLevel.Warning);
     }

@@ -27,10 +27,13 @@ internal static class ProjectHealth
             frameworks.Count > 0 ? "OK" : "Warning",
             frameworks.Count > 0 ? string.Join(", ", frameworks) : "Not declared locally; may be imported.");
 
-        Report(
-            "Host",
-            project.Host is null ? "Warning" : "OK",
-            project.Host ?? "Not determined (library, custom host, or multiple adapters).");
+        if (project.Host is null && project.Path.EndsWith(".Shared.csproj", StringComparison.OrdinalIgnoreCase))
+            Report("Host", "OK", "Shared library");
+        else
+            Report(
+                "Host",
+                project.Host is null ? "Warning" : "OK",
+                project.Host ?? "Not determined (library, custom host, or multiple adapters).");
 
         var names = project.Packages.Select(p => p.Name).Concat(project.References).ToArray();
 
@@ -113,6 +116,13 @@ internal static class ProjectHealth
 
         var root = Path.GetDirectoryName(project.Path)!;
 
+        // Blazor stages a copy under wwwroot on its first build. Check the
+        // editable source even when a previous build left an output behind.
+        var archiveCopy = project.Project.Descendants("Target")
+            .Where(target => target.Attribute("Name")?.Value == "StageGameArchive")
+            .SelectMany(target => target.Elements("Copy"))
+            .FirstOrDefault();
+
         foreach (var item in project.Project.Descendants().Where(e =>
                      e.Name.LocalName is "ProjectReference" or "Content" or "EmbeddedResource" or "None"))
         {
@@ -120,6 +130,10 @@ internal static class ProjectHealth
 
             if (include is null || !ProjectPackages.Literal(include) || ProjectPackages.Conditional(item))
                 continue;
+
+            if (item.Name.LocalName == "Content" && archiveCopy?.Attribute("DestinationFiles")?.Value == include &&
+                archiveCopy.Attribute("SourceFiles")?.Value is { } source && ProjectPackages.Literal(source))
+                include = source;
 
             var path = Path.GetFullPath(Path.Combine(root, include.Replace('\\', Path.DirectorySeparatorChar)));
 
@@ -292,20 +306,20 @@ internal sealed class CheckCommand : Command<CheckCommand.Settings>
     {
         try
         {
-            var project = ProjectCommand.Load(settings.Project);
+            var projects = ProjectCommand.LoadAll(settings.Project);
             AnsiConsole.MarkupLine("[bold]Gondwana Project Check[/]");
-            var result = Print(ProjectHealth.Inspect(project));
+            var result = Print(InspectProjects(projects));
 
             if (!settings.Fix)
                 return result;
 
             try
             {
-                var changes = ProjectHealth.Fix(project);
+                var changes = projects.SelectMany(ProjectHealth.Fix).ToList();
                 ProjectCommand.PrintChanges(changes);
 
                 if (changes.Count > 0)
-                    project.Save();
+                    ProjectPackages.SaveAll(projects);
             }
             catch (InvalidOperationException ex)
             {
@@ -313,12 +327,28 @@ internal sealed class CheckCommand : Command<CheckCommand.Settings>
             }
 
             AnsiConsole.WriteLine("Re-checking...");
-            return Print(ProjectHealth.Inspect(ProjectCommand.Load(settings.Project)));
+            return Print(InspectProjects(ProjectCommand.LoadAll(settings.Project)));
         }
         catch (Exception ex)
         {
             return ProjectCommand.Fail(ex);
         }
+    }
+
+    private static List<ProjectDiagnostic> InspectProjects(ProjectPackages[] projects)
+    {
+        var results = projects.SelectMany(ProjectHealth.Inspect).ToList();
+        var versions = projects.SelectMany(project => project.Packages)
+            .Select(package => package.Version)
+            .Where(ProjectPackages.ExactVersion)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        if (projects.Length > 1 && versions.Length > 1)
+            results.Add(new("Game packages", "Fail",
+                $"Versions differ across projects ({string.Join(", ", versions)}). Run gondwana upgrade --version <version> from the game root."));
+
+        return results;
     }
 
     private static int Print(IReadOnlyList<ProjectDiagnostic> results)

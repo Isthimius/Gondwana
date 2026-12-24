@@ -708,25 +708,25 @@ internal sealed class DoctorCommand : Command<DoctorCommand.Settings>
     {
         // An app-local native package is the preferred deployment, and need not be
         // loadable by the independently installed CLI. Never call cache presence a pass.
-        if (ProjectHelper.TryResolveProject(null, out var projectPath, out _))
+        try
         {
-            try
-            {
-                var project = new ProjectPackages(projectPath!);
+            var paths = GameSolution.Find(null)?.Projects ??
+                (ProjectHelper.TryResolveProject(null, out var projectPath, out _) ? [projectPath] : Array.Empty<string>());
 
-                if (project.Packages.Any(p => p.Name.Equals("Gondwana.Video", StringComparison.OrdinalIgnoreCase)) ||
-                    project.References.Contains("Gondwana.Video", StringComparer.OrdinalIgnoreCase) ||
-                    project.Packages.Any(p => p.Name.Equals(
-                        "Gondwana.Video.Widgets",
-                        StringComparison.OrdinalIgnoreCase)) ||
-                    project.References.Contains("Gondwana.Video.Widgets", StringComparer.OrdinalIgnoreCase))
+            foreach (var path in paths)
+            {
+                var project = new ProjectPackages(path);
+                var references = project.Packages.Select(p => p.Name).Concat(project.References);
+
+                if (references.Any(name => name.Equals("Gondwana.Video", StringComparison.OrdinalIgnoreCase)
+                                           || name.Equals("Gondwana.Video.Widgets", StringComparison.OrdinalIgnoreCase)))
                     return CheckResult.Warning(
                         "Gondwana.Video requires an app-local native runtime: Windows: dotnet add package VideoLAN.LibVLC.Windows; macOS: VideoLAN.LibVLC.Mac (match architecture); Linux: libvlc-dev and VLC plugins. Restore/build and run the VideoTest smoke procedure to verify the app's output. A CLI process cannot validate app-local deployment. See Gondwana.Video/README.md.");
             }
-            catch (Exception ex) when (ex is IOException or System.Xml.XmlException or UnauthorizedAccessException)
-            {
-                return CheckResult.Warning("Cannot inspect video deployment: " + ex.Message);
-            }
+        }
+        catch (Exception ex) when (ex is IOException or System.Xml.XmlException or UnauthorizedAccessException)
+        {
+            return CheckResult.Warning("Cannot inspect video deployment: " + ex.Message);
         }
 
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))

@@ -33,17 +33,10 @@
         <Compile Remove="templates/**" />
     </ItemGroup>
 
-	<ItemGroup>
-		<!-- Pack all template files into content/ in the nupkg -->
-		<Content Include="templates/**"
-		 Exclude="
-			templates/**/obj/**;
-			templates/**/bin/**;
-			templates/**/.vs/**;
-			templates/**/*.user;
-			templates/**/*.suo;
-			templates/**/MyGame.csproj" />
-	</ItemGroup>
+    <ItemGroup>
+        <Content Include="templates/gondwana-*/**"
+                 Exclude="templates/**/obj/**;templates/**/bin/**;templates/**/.vs/**;templates/**/*.user;templates/**/*.suo;templates/**/*.csproj;templates/**/wwwroot/assets/*.gaf" />
+    </ItemGroup>
 
     <ItemGroup>
         <None Include="README.md" Pack="true" PackagePath="" />
@@ -51,18 +44,26 @@
         <None Include="..\..\gondwana-logo.png" Pack="true" PackagePath="" Link="gondwana-logo.png" />
     </ItemGroup>
 
-    <!-- Pin the copies shipped by every pack, including local packs and runs that skip the build.
-         Keep the templates usable directly from source without modifying the checkout. -->
+    <!-- Ship self-contained templates from a single Shared source tree. Pin only the staged
+         copies so local packs (including those that skip the build) leave the source files untouched. -->
     <Target Name="PackGameTemplateProjects" DependsOnTargets="$(GetPackageVersionDependsOn)">
         <ItemGroup>
-            <_GameProject Include="templates/*/MyGame.csproj" />
+            <_GameProject Include="templates/gondwana-*/*/MyGame.*.csproj;templates/Shared/MyGame.Shared.csproj" />
+            <_SharedFile Include="templates/Shared/**"
+                         Exclude="templates/Shared/obj/**;templates/Shared/bin/**;templates/Shared/.vs/**;templates/Shared/*.csproj;templates/Shared/*.user;templates/Shared/*.suo" />
         </ItemGroup>
         <Copy SourceFiles="@(_GameProject)" DestinationFiles="@(_GameProject->'$(IntermediateOutputPath)%(Identity)')" />
         <XmlPoke XmlInputPath="$(IntermediateOutputPath)%(_GameProject.Identity)"
                  Query="/Project/ItemGroup/PackageReference[@Include='Gondwana' or starts-with(@Include,'Gondwana.')]/@Version"
                  Value="[$(PackageVersion)]" />
         <ItemGroup>
-            <TfmSpecificPackageFile Include="$(IntermediateOutputPath)%(_GameProject.Identity)" PackagePath="content/%(_GameProject.Identity)" />
+            <TfmSpecificPackageFile Include="$(IntermediateOutputPath)%(_GameProject.Identity)"
+                                    Condition="'%(_GameProject.Filename)' != 'MyGame.Shared'"
+                                    PackagePath="content/%(_GameProject.Identity)" />
+            <_SharedFile Include="$(IntermediateOutputPath)templates/Shared/MyGame.Shared.csproj" />
+            <TfmSpecificPackageFile Include="@(_SharedFile)" PackagePath="content/templates/gondwana-winforms/Shared/" />
+            <TfmSpecificPackageFile Include="@(_SharedFile)" PackagePath="content/templates/gondwana-avalonia/Shared/" />
+            <TfmSpecificPackageFile Include="@(_SharedFile)" PackagePath="content/templates/gondwana-blazor/Shared/" />
         </ItemGroup>
     </Target>
 

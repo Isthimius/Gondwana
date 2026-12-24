@@ -2,7 +2,7 @@ using System.Runtime.InteropServices.JavaScript;
 using Gondwana;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
-using MyGame;
+using MyGame.Blazor;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");

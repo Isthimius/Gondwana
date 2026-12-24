@@ -1,3 +1,8 @@
+Edit Shared/assets/MyGame.gaf in Gondwana Studio and open Main.gscn to change the starter scene.
+The build copies the archive to assets in the output directory.
+
+Optional loose files
+--------------------
 Place your game assets (PNG sprites, audio files, fonts, etc.) in this folder.
 
 After adding a file, register it in your .csproj so it is copied to the output directory:
@@ -8,13 +13,13 @@ After adding a file, register it in your .csproj so it is copied to the output d
         </Content>
     </ItemGroup>
 
-Then load it in MyGameHost.cs:
+Then load it in GameHost.cs:
 
     Tilesheets:  Engine.Managers.Tilesheets.LoadFromImageFile("name", @"assets\your-sprite.png")
     Fonts:       Engine.Managers.Fonts.LoadFromFile("name", @"assets\your-font.ttf")
 
 Audio requires an explicitly selected compatible backend. Configure it in
-MyGameHost.OnInitializing before loading sounds in LoadAssets, for example:
+GameHost.OnInitializing before loading sounds in LoadAssets, for example:
 
     Engine.Managers.AudioResources.LoadFromFile("name", "assets/your-audio.mp3")
 

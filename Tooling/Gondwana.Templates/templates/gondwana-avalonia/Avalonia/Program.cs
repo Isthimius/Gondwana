@@ -1,6 +1,6 @@
 using Avalonia;
 
-namespace MyGame;
+namespace MyGame.Avalonia;
 
 internal static class Program
 {

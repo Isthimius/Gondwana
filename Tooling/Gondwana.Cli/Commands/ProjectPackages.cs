@@ -172,6 +172,7 @@ internal sealed class ProjectPackages
         }
 
         References = Project.Descendants().Where(e => e.Name.LocalName == "ProjectReference")
+            .Where(e => !GameSolution.IsSharedReference(Path, Name(e)))
             .Select(e => System.IO.Path.GetFileNameWithoutExtension(Name(e).Replace('\\', '/'))).Where(IsGondwana)
             .ToList();
 
@@ -484,22 +485,37 @@ internal sealed class ProjectPackages
     /// <summary>
     /// Saves the current content to the destination file.
     /// </summary>
-    public void Save()
+    public void Save() => SaveAll([this]);
+
+    internal static void SaveAll(IEnumerable<ProjectPackages> projects)
     {
-        // Validate all owners before writing any of them; never overwrite concurrent edits.
-        foreach (var (path, bytes) in originals)
-            if (!File.ReadAllBytes(path).SequenceEqual(bytes))
-                throw new IOException($"{path} changed during inspection. Retry the command.");
+        // Validate every owner before writing. Several projects may share a
+        // directory-level props file and must agree on any edits to that file.
+        var edits = new Dictionary<string, (XDocument Document, byte[] Original)>();
 
-        foreach (var (path, document) in documents)
+        foreach (var project in projects)
         {
-            var oldDoc = XDocument.Load(new MemoryStream(originals[path]), LoadOptions.PreserveWhitespace);
+            foreach (var (path, document) in project.documents)
+            {
+                var original = project.originals[path];
 
-            if (XNode.DeepEquals(oldDoc, document))
-                continue;
+                if (!File.ReadAllBytes(path).SequenceEqual(original))
+                    throw new IOException($"{path} changed during inspection. Retry the command.");
 
-            var bytes = originals[path];
+                var oldDoc = XDocument.Load(new MemoryStream(original), LoadOptions.PreserveWhitespace);
 
+                if (XNode.DeepEquals(oldDoc, document))
+                    continue;
+
+                if (edits.TryGetValue(path, out var previous) && !XNode.DeepEquals(previous.Document, document))
+                    throw new InvalidOperationException($"Conflicting edits to {path}. Update shared versions manually.");
+
+                edits[path] = (document, original);
+            }
+        }
+
+        foreach (var (path, (document, bytes)) in edits)
+        {
             var encoding = bytes.Length >= 2 && bytes[0] == 0xff && bytes[1] == 0xfe ? Encoding.Unicode
                 : bytes.Length >= 2 && bytes[0] == 0xfe && bytes[1] == 0xff ? Encoding.BigEndianUnicode
                 : new UTF8Encoding(bytes.Length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf);

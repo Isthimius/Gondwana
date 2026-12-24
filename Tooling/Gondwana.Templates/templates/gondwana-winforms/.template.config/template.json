@@ -13,7 +13,21 @@
   "icon": "icon.png",
   "sourceName": "MyGame",
   "preferNameDirectory": true,
+  "primaryOutputs": [
+    { "path": "WinForms/MyGame.WinForms.csproj" },
+    { "path": "Shared/MyGame.Shared.csproj" }
+  ],
+  "guids": ["75340890-1B21-47F9-8C04-9EFE2C8C1B1D", "DD7D5445-4562-4024-B045-B4BF2204187C"],
+  "sources": [
+    { "copyOnly": ["**/*.gaf", "**/*.png"] }
+  ],
   "symbols": {
+    "ProjectFileName": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "identity",
+      "replaces": "__GameName__"
+    },
     "Backbuffer": {
       "type": "parameter",
       "datatype": "choice",

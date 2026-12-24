@@ -1,0 +1,107 @@
+using Spectre.Console;
+
+namespace Gondwana.Cli.Commands.New;
+
+/// <summary>Adds a new platform without regenerating an existing game's shared code or assets.</summary>
+internal static class AddGameHost
+{
+    internal static void Add(GameSolution game, string platform, string? backbuffer, bool skipWorkload)
+    {
+        if (backbuffer is not null && (platform == "Blazor" || backbuffer is not ("bitmap" or "gpu")))
+            throw new InvalidOperationException("Use --backbuffer bitmap or gpu with winforms or avalonia.");
+
+        if (skipWorkload && platform != "Blazor")
+            throw new InvalidOperationException("--skip-workload applies only to blazor.");
+
+        var destination = Path.Combine(game.Root, platform);
+
+        if (Path.Exists(destination))
+            throw new InvalidOperationException($"The {platform} path already exists. No files changed.");
+
+        var versions = game.Projects.Select(path => new ProjectPackages(path).AlignedVersion())
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+        if (versions.Length != 1)
+            throw new InvalidOperationException("Align the game projects with 'gondwana upgrade --version <version>' before adding a host.");
+
+        if (platform == "Blazor")
+        {
+            var prerequisites = NewBlazorCommand.CheckPrerequisites(game.Root, skipWorkload);
+
+            if (!prerequisites.CanCreate)
+                throw new InvalidOperationException(prerequisites.Message);
+
+            AnsiConsole.WriteLine(prerequisites.Message);
+        }
+
+        // Keep staging on the same volume as the game. The generated Shared
+        // project and starter archive are never copied into the existing game.
+        var staging = Path.Combine(game.Root, $".gondwana-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(staging);
+
+        try
+        {
+            var args = new List<string>
+            {
+                "new", $"gondwana-{platform.ToLowerInvariant()}", "-n", game.Name, "-o", staging, "--no-update-check"
+            };
+
+            if (backbuffer is not null)
+                args.AddRange(["--Backbuffer", backbuffer]);
+
+            if (ProcessHelper.RunLive("dotnet", args, game.Root) != 0)
+                throw new InvalidOperationException("Host generation failed. Check your installed Gondwana templates.");
+
+            var staged = new GameSolution(staging, game.Name);
+            var projectPath = staged.ProjectPath(platform);
+
+            if (!File.Exists(projectPath) || !File.Exists(staged.SharedProject))
+                throw new InvalidOperationException("A multi-project template is required. Run 'gondwana templates update'.");
+
+            var host = new ProjectPackages(projectPath);
+            var changes = host.Upgrade(versions[0].Trim('[', ']'));
+
+            if (changes.Count > 0)
+                host.Save();
+
+            Install(game, staged, platform);
+        }
+        finally
+        {
+            Directory.Delete(staging, recursive: true);
+        }
+    }
+
+    // Edit a copy of the user's solution in an identically shaped directory,
+    // so relative project paths survive the move and a failed sln add is safe.
+    private static void Install(GameSolution game, GameSolution staged, string platform)
+    {
+        var original = File.ReadAllBytes(game.SolutionPath);
+        File.WriteAllBytes(staged.SolutionPath, original);
+
+        var result = ProcessHelper.RunLive(
+            "dotnet",
+            ["sln", staged.SolutionPath, "add", staged.ProjectPath(platform), "--in-root"],
+            game.Root);
+
+        if (result != 0)
+            throw new InvalidOperationException($"Could not add {platform} to the solution.");
+
+        if (!File.ReadAllBytes(game.SolutionPath).SequenceEqual(original))
+            throw new IOException("The solution changed during host creation. Retry the command.");
+
+        var source = Path.Combine(staged.Root, platform);
+        var destination = Path.Combine(game.Root, platform);
+        Directory.Move(source, destination);
+
+        try
+        {
+            File.Move(staged.SolutionPath, game.SolutionPath, overwrite: true);
+        }
+        catch
+        {
+            Directory.Move(destination, source);
+            throw;
+        }
+    }
+}

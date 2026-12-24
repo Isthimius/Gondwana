@@ -69,7 +69,7 @@ your host after the first render. Dispose the host when the component is removed
 }
 ```
 
-The generated host's constructor forwards both dependencies:
+A minimal host forwards both dependencies to its base class.
 
 ```csharp
 internal MyGameHost(
@@ -88,7 +88,9 @@ while its GPU context is current.
 
 ### Loading browser assets
 
-Desktop filesystem paths passed to `LoadFromImageFile` do not fetch web assets.
+The two-project template stages `Shared/assets/MyGame.gaf` in `Blazor/wwwroot/assets/` for development and publishing. `GameRenderSurface.razor` downloads the archive before host initialization. Edit the source archive and use `Shared/GameContent.cs` to consume its entries. Keep the generated download and disposal code in place.
+
+The following standalone example illustrates loading a loose image in a custom host. Desktop filesystem paths passed to `LoadFromImageFile` do not fetch web assets.
 For example, place the quickstart image at `wwwroot/assets/spot_defaults.png`
 and request it as `assets/spot_defaults.png`, using forward slashes and matching
 filename case. Do not include `wwwroot` in the URL. A relative URL also respects
@@ -121,8 +123,7 @@ public void Dispose()
 }
 ```
 
-In your generated `MyGameHost`, replace the constructor and `LoadTilesheets`
-override with the following, and add the fields:
+In the example host, accept the image bytes in the constructor and decode them in `LoadTilesheets`.
 
 ```csharp
 private readonly byte[] _imageBytes;
@@ -150,7 +151,7 @@ continues when they return. Await downloads beforehand; do not make these hooks
 `async void`. The stream above stays open until the image has been decoded.
 Use the loaded tilesheet when creating your scene's sprites.
 
-A packed `.gaf` is optional. For multiple assets, the
+For another example of using a packed `.gaf`, the
 [Spot Blazor component](../Games/Spot/Blazor/Pages/Index.razor) demonstrates downloading
 a package, loading it with `AssetsFile.Load(stream)`, and passing the resulting
 `AssetsFile` to the host. The host then reads entries from the package during

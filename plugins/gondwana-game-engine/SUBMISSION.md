@@ -175,7 +175,7 @@ Use:
 
 **Prompt** `Build a Gondwana game for Avalonia and Blazor with a tiled garden and an animated bee. Award 10 points and play a sound each time the bee collects pollen.`
 
-1. Check that the project has one source `assets/<GameName>.gaf` shared by both hosts. Open it in Studio and verify the native definitions resolve their media and references inside the archive.
+1. Check that the project has one source `Shared/assets/<GameName>.gaf` shared by both hosts. Open it in Studio and verify the native definitions resolve their media and references inside the archive.
 2. Change a bee animation frame duration in Studio, save and reopen. Rebuild both hosts and check that each uses the new timing. Confirm the edited source archive is unchanged by clean, build and publish.
 3. Ask `Double the points for collecting pollen.` Verify both hosts now award 20 points and retain the edited frame duration.
 4. Repeat the initial prompt in a fresh project with `Use loose files instead.` Verify the explicit choice is honored.

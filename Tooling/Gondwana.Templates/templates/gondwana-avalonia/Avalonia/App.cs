@@ -1,7 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 
-namespace MyGame;
+namespace MyGame.Avalonia;
 
 internal sealed class App : Application
 {

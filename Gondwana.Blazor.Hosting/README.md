@@ -76,7 +76,7 @@ This is **opt-in** and may be called only once per game host. Do not call it
 for a canvas whose logical game size should follow its physical dimensions.
 
 The browser's responsive CSS is separate from the engine's logical resolution.
-The [Blazor template](../Tooling/Gondwana.Templates/templates/gondwana-blazor/GameRenderSurface.razor)
+The [Blazor template](../Tooling/Gondwana.Templates/templates/gondwana-blazor/Blazor/GameRenderSurface.razor)
 uses an aspect-preserving `Fit` layout capped at the configured desktop size.
 Its `LogicalWidth` and `LogicalHeight` constants drive **both** the CSS size
 and the host API call. To use a fixed-size or stretched layout instead, adjust

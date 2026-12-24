@@ -14,5 +14,20 @@
   "icon": "icon.png",
   "sourceName": "MyGame",
   "preferNameDirectory": true,
-  "symbols": {}
+  "primaryOutputs": [
+    { "path": "Blazor/MyGame.Blazor.csproj" },
+    { "path": "Shared/MyGame.Shared.csproj" }
+  ],
+  "guids": ["22DE5A69-DFDC-45ED-BF2E-E04A7422585E", "70562C52-8A52-4248-9BE1-255CCA121F62"],
+  "sources": [
+    { "copyOnly": ["**/*.gaf", "**/*.png"] }
+  ],
+  "symbols": {
+    "ProjectFileName": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "identity",
+      "replaces": "__GameName__"
+    }
+  }
 }

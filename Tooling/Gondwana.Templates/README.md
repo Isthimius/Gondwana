@@ -24,6 +24,46 @@ Installing templates leaves existing games unchanged. See [Migrating to Gondwana
 | Gondwana Avalonia Game | `gondwana-avalonia` | Starter cross-platform desktop game using Gondwana + Avalonia (Windows, macOS, Linux) |
 | Gondwana Blazor WebAssembly Game | `gondwana-blazor` | Starter browser-based game using Gondwana + Blazor WebAssembly with GPU-backed WebGL rendering |
 
+## What you get
+
+Each template creates one solution with **two projects**. The Shared class library contains your game. The executable host owns the platform window or browser component, render surface, device adapters and startup. The examples below use `MyGame` as the name. Choose one starting platform.
+
+| File in `MyGame/` | What to edit |
+|---|---|
+| `MyGame.sln` | Open this solution in your IDE. Select the host as the startup project. |
+| `Shared/MyGame.Shared.csproj` | Dependencies that every host can use on .NET 10 |
+| `Shared/Game.cs` | Initialization, simulation updates and cleanup |
+| `Shared/GameContent.cs` | Archive loading, tilesheets, animations and other assets |
+| `Shared/GameScene.cs` | Initial scene, views and scene binding |
+| `Shared/GameObjects.cs` | Sprites and direct drawings |
+| `Shared/GameInput.cs` | Input subscriptions and responses shared across hosts |
+| `Shared/assets/MyGame.gaf` | The editable source archive, including `Main.gscn` |
+| `<Platform>/MyGame.<Platform>.csproj` | The host and its reference to the Shared project |
+| `<Platform>/GameHost.cs` | Platform-specific hooks and calls into the shared game |
+
+The host still receives the engine lifecycle callbacks in order. Follow a call like `_game.Objects.CreateSprites()` to find the corresponding hook in `GameObjects.cs`. The empty hooks and commented examples give you places to start. Keep platform key codes and platform-only packages in the host.
+
+### Edit the starter scene
+
+The first run loads **Main**, an 8×8 grid of 64-pixel cells on an orthogonal layer named **Ground**. In [Gondwana Studio](https://github.com/Isthimius/Gondwana/wiki/Gondwana-Studio), open `Shared/assets/MyGame.gaf`, edit the packed `Main.gscn`, save the changes to the archive, then rebuild and run. No editor is required at runtime.
+
+Desktop builds copy the archive to `assets/` beside the executable. Blazor stages it under `Blazor/wwwroot/assets/` and downloads it before the host initializes. Edit only the source in `Shared/assets/`. Keep the archive in source control.
+
+### Add another platform
+
+Install the [Gondwana CLI](https://github.com/Isthimius/Gondwana/blob/master/Tooling/Gondwana.Cli/README.md) with `dotnet tool install --global Gondwana.Cli`. For example, from a **WinForms** game's root directory, run the following.
+
+```bash
+gondwana add avalonia --backbuffer gpu
+gondwana add blazor
+gondwana run --project Avalonia
+gondwana run blazor
+```
+
+Each addition uses the same Shared project and archive. You can also start with Avalonia or Blazor and use `gondwana add winforms`. With two desktop hosts, pass `--project WinForms` or `--project Avalonia` to desktop run and publish commands. A browser host requires the .NET 10 WebAssembly workload.
+
+Installing a new template package does not convert a game created with an older single-project template. The paths below apply to the two-project layout.
+
 ## Usage
 
 ### WinForms (Windows only)
@@ -31,33 +71,31 @@ Installing templates leaves existing games unchanged. See [Migrating to Gondwana
 ```bash
 dotnet new gondwana-winforms -n MyGame
 cd MyGame
-dotnet run
+dotnet run --project WinForms
 ```
 
-This scaffolds a ready-to-run WinForms project containing:
+The `WinForms/` folder contains the platform project.
 
-- `MyGame.csproj` — targets `net10.0-windows` with the five Gondwana packages pre-referenced
+- `MyGame.WinForms.csproj` — targets `net10.0-windows` with WinForms support
 - `Program.cs` — `[STAThread]` WinForms entry point
 - `GameWindow.cs` — `Form` wired to the engine lifecycle (`OnLoad` → host, `OnShown` → `Initialize`, `OnFormClosed` → `Dispose`)
-- `MyGameHost.cs` — `WinFormsGameHost` subclass (or `WinFormsGpuGameHost` with `--Backbuffer gpu`) with `// TODO` override stubs for loading tilesheets, building the scene, and handling keyboard input
-- `assets/README.txt` — instructions for adding sprites and other asset files
+- `GameHost.cs` — `WinFormsGameHost` subclass (or `WinFormsGpuGameHost` with `--Backbuffer gpu`) with lifecycle overrides that delegate to the shared game
 
 ### Avalonia (Windows, macOS, Linux)
 
 ```bash
 dotnet new gondwana-avalonia -n MyGame
 cd MyGame
-dotnet run
+dotnet run --project Avalonia
 ```
 
-This scaffolds a ready-to-run Avalonia project containing:
+The `Avalonia/` folder contains the platform project.
 
-- `MyGame.csproj` — targets `net10.0` with the Gondwana and `Avalonia.Desktop` packages pre-referenced
+- `MyGame.Avalonia.csproj` — targets `net10.0` with the Gondwana and `Avalonia.Desktop` packages pre-referenced
 - `Program.cs` — Avalonia `AppBuilder` entry point using `UsePlatformDetect()`
 - `App.cs` — `Application` subclass that creates the main window on startup
 - `GameWindow.cs` — `Window` wired to the engine lifecycle (`OnOpened` → host + `Initialize`, `OnClosed` → `Dispose`)
-- `MyGameHost.cs` — `AvaloniaBitmapGameHost` subclass (or `AvaloniaGpuGameHost` with `--Backbuffer gpu`) with `// TODO` override stubs for loading tilesheets, building the scene, and handling keyboard input
-- `assets/README.txt` — instructions for adding sprites and other asset files
+- `GameHost.cs` — `AvaloniaBitmapGameHost` subclass (or `AvaloniaGpuGameHost` with `--Backbuffer gpu`) with lifecycle overrides that delegate to the shared game
 
 ### Choosing a desktop backbuffer
 
@@ -80,15 +118,15 @@ Omitting `--Backbuffer` is equivalent to passing `--Backbuffer bitmap`.
 
 When `--Backbuffer gpu` is used:
 - `GameWindow.cs` uses `WinFormGpuRenderSurfaceControl` / `AvaloniaGpuRenderSurfaceControl` instead of the bitmap variant.
-- `MyGameHost.cs` derives from `WinFormsGpuGameHost` / `AvaloniaGpuGameHost` instead of `WinFormsGameHost` / `AvaloniaBitmapGameHost`.
+- `GameHost.cs` derives from `WinFormsGpuGameHost` / `AvaloniaGpuGameHost` instead of `WinFormsGameHost` / `AvaloniaBitmapGameHost`.
 
 ### Blazor WebAssembly (browser-based)
 
-When creating projects with `gondwana new blazor`, the CLI validates the selected .NET 10 SDK and offers to install missing `wasm-tools`; use `--skip-workload` to bypass that check. Direct `dotnet new gondwana-blazor` usage still requires manual workload setup.
+With `gondwana new blazor` or `gondwana add blazor`, the CLI validates the selected .NET 10 SDK and offers to install missing `wasm-tools`; use `--skip-workload` to bypass that check. Direct `dotnet new gondwana-blazor` usage still requires manual workload setup.
 
 New Blazor projects require a **.NET 10 SDK (10.0.100 or later in the 10.0 line)**.
 Use the latest serviced .NET 10 SDK and its `wasm-tools` workload. Run these
-commands from the generated project directory, using a .NET 10 SDK (the repository's `global.json` also selects .NET 10):
+commands from a directory where you want to create your game.
 
 ```bash
 dotnet new gondwana-blazor -n MyGame
@@ -98,27 +136,26 @@ dotnet workload install wasm-tools            # installed for the selected SDK
 dotnet workload list                          # must list wasm-tools
 dotnet restore
 dotnet build
-dotnet run                                    # serve locally and run in your browser
+dotnet run --project Blazor                   # serve locally and run in your browser
 ```
 
 Build and publish for browser:
 
 ```bash
-dotnet publish -f net10.0-browser -c Release
-# Output: bin/Release/net10.0-browser/publish/wwwroot/
+dotnet publish Blazor/MyGame.Blazor.csproj -f net10.0-browser -c Release
+# Output: Blazor/bin/Release/net10.0-browser/publish/wwwroot/
 ```
 
-This scaffolds a Blazor WebAssembly project using Gondwana's GPU-backed WebGL rendering path and containing:
+The `Blazor/` folder contains the WebAssembly project, which uses Gondwana's GPU-backed WebGL renderer.
 
-- `MyGame.csproj` — targets `net10.0-browser` with Blazor WebAssembly and Gondwana packages
+- `MyGame.Blazor.csproj` — targets `net10.0-browser` with Blazor WebAssembly and Gondwana packages
 - `Program.cs` — Blazor WebAssembly entry point with audio module import
 - `App.razor` — Root Blazor Router component
 - `Pages/Index.razor` — Main page (routed to "/") containing the game
 - `GameRenderSurface.razor` — responsive GPU canvas, stable logical-resolution setup, and loading/error overlay; change `LogicalWidth`/`LogicalHeight` here
-- `MyGameHost.cs` — `BlazorGpuGameHost` subclass with `// TODO` stubs for loading assets and building the scene
+- `GameHost.cs` — `BlazorGpuGameHost` subclass that passes downloaded content to the shared game
 - `wwwroot/index.html` — pre-WASM HTML loading indicator
 - `wwwroot/css/startup.css` — responsive layout plus shared pre-WASM and Blazor loader styles
-- `assets/README.txt` — instructions for adding sprites and other assets
 
 ### Responsive presentation and loading
 
@@ -148,7 +185,7 @@ The Blazor template intentionally uses WebGL as the default and expected browser
 Do not manually copy that file or exclude NuGet `contentFiles`. If native startup
 reports `DllNotFoundException: libSkiaSharp`, check the generated target framework,
 `dotnet --version`, any ancestor `global.json`, and the workload selected by that
-SDK. Check `obj/project.assets.json` for `SkiaSharp.NativeAssets.WebAssembly`,
+SDK. Check `Blazor/obj/project.assets.json` for `SkiaSharp.NativeAssets.WebAssembly`,
 then clean, restore and rebuild. A .NET 10 SDK with `wasm-tools` is the tested
 configuration for this template; an installed SDK 8 workload does not substitute
 for the SDK 10 workload. See Microsoft's

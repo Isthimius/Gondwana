@@ -1,3 +1,8 @@
+Edit Shared/assets/MyGame.gaf in Gondwana Studio and open Main.gscn to change the starter scene.
+The build copies the archive to wwwroot/assets. Changes to that copy will be overwritten.
+
+Optional loose files
+--------------------
 Place browser assets in this wwwroot/assets folder: PNG images, GAF packages,
 fonts, or audio.
 The Blazor SDK includes wwwroot files automatically; no Content Include or
@@ -9,7 +14,7 @@ GameRenderSurface.razor contains DownloadAssetsAsync:
 Use app-relative URLs, forward slashes, and exact filename case.
 Do not include wwwroot in the URL or use a leading slash.
 
-MyGameHost.LoadTilesheets contains the matching commented examples.
+GameHost.LoadTilesheets contains the matching commented examples.
 Choose one for the "bubble" tilesheet, or use distinct names for multiple sheets.
 The GAF example expects an Image entry named spot_defaults.png.
 Change filenames and frame dimensions for your own assets.

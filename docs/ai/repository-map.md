@@ -139,7 +139,7 @@ The `gondwana` command-line tool.
 
 ### `Tooling/Gondwana.Templates/`
 
-`dotnet new` templates and therefore an important source for current recommended project boilerplate.
+`dotnet new` solutions pair a Shared project (gameplay and the Studio-editable GAF) with a WinForms, Avalonia or Blazor host. See the [template guide](../../Tooling/Gondwana.Templates/README.md) for generated file paths, lifecycle hooks and adding hosts to an existing game.
 
 ### Studio and asset tooling
 

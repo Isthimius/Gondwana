@@ -16,7 +16,7 @@ internal sealed class RunDesktopCommand : Command<RunDesktopCommand.Settings>
         /// </summary>
         [CommandOption("-p|--project")]
         [Description(
-            "Path to the .csproj file or directory containing a single .csproj. Defaults to the current directory.")]
+            "Game root, host directory or .csproj file. Defaults to the current directory.")]
         public string? Project { get; init; }
 
         /// <summary>
@@ -39,38 +39,9 @@ internal sealed class RunDesktopCommand : Command<RunDesktopCommand.Settings>
     /// <inheritdoc/>
     public override int Execute(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
-        var projectPath = settings.Project ?? Directory.GetCurrentDirectory();
-
-        string? csprojPath;
-
-        if (File.Exists(projectPath) && projectPath.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
+        if (!ProjectHelper.TryResolveProject(settings.Project, out var csprojPath, out var error, ProjectTarget.Desktop))
         {
-            csprojPath = projectPath;
-        }
-        else if (Directory.Exists(projectPath))
-        {
-            var found = Directory.GetFiles(projectPath, "*.csproj");
-
-            if (found.Length == 0)
-            {
-                AnsiConsole.MarkupLine("[red]No .csproj found in the specified directory.[/]");
-                AnsiConsole.MarkupLine("[dim]Pass -p|--project <path-to.csproj> to specify the project.[/]");
-                return 1;
-            }
-
-            if (found.Length > 1)
-            {
-                AnsiConsole.MarkupLine(
-                    "[red]Multiple .csproj files found. Pass -p|--project <path-to.csproj> to specify one.[/]");
-
-                return 1;
-            }
-
-            csprojPath = found[0];
-        }
-        else
-        {
-            AnsiConsole.MarkupLine($"[red]Project path not found: {Markup.Escape(projectPath)}[/]");
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(error)}[/]");
             return 1;
         }
 

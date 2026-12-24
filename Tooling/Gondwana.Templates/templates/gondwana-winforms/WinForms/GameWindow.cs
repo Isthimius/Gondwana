@@ -4,7 +4,7 @@ using System.Windows.Forms;
 using Gondwana.WinForms.Rendering;
 using Microsoft.Extensions.Logging;
 
-namespace MyGame;
+namespace MyGame.WinForms;
 
 internal sealed class GameWindow : Form
 {
@@ -15,7 +15,7 @@ internal sealed class GameWindow : Form
     // SkiaSharp-backed render surface provided by Gondwana.WinForms.
     private readonly WinFormBitmapRenderSurfaceControl _renderSurface = new();
 //#endif
-    private MyGameHost? _host;
+    private GameHost? _host;
 
     internal GameWindow()
     {
@@ -35,7 +35,7 @@ internal sealed class GameWindow : Form
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
-        _host = new MyGameHost(_renderSurface);
+        _host = new GameHost(_renderSurface);
     }
 
     // Initialize AFTER the form is visible so SynchronizationContext is available,

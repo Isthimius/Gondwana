@@ -74,7 +74,9 @@ internal sealed class NewAvaloniaCommand : Command<NewAvaloniaCommand.Settings>
         {
             NewSolutionHelper.CreateHoldingSolution(settings.Name, settings.Output ?? settings.Name);
             AnsiConsole.MarkupLine($"[green]Project '{Markup.Escape(settings.Name)}' created successfully.[/]");
-            AnsiConsole.MarkupLine($"[dim]cd {Markup.Escape(settings.Output ?? settings.Name)} && dotnet run[/]");
+            var directory = settings.Output ?? settings.Name;
+            var run = GameSolution.Find(directory) is null ? "dotnet run" : "dotnet run --project Avalonia";
+            AnsiConsole.MarkupLine($"[dim]cd \"{Markup.Escape(directory)}\" && {run}[/]");
         }
         else
         {

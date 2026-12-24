@@ -65,11 +65,11 @@ The goal is for generated code to resemble what a developer creating a new Gondw
 
 ### Game Asset Default
 
-For a new game or playable demo, deliver **one Studio-editable `assets/<GameName>.gaf`** by default, even when the prompt says nothing about assets. The template supplies the host. Its loose-file examples do not override this default.
+For a new game or playable demo, deliver **one Studio-editable `Shared/assets/<GameName>.gaf`** by default, even when the prompt says nothing about assets. Start with the generated shared project and its packed `Main.gscn`. Keep platform-specific startup in the host project and gameplay in `Shared/`.
 
 - Keep gameplay rules and procedural behavior in C#. Use Gondwana's public serializers and `AssetsFile` to pack the applicable native definitions for tilesheets (`.gts`), animations and state machines (`.gani`), sprite templates (`.gspr`), scenes and placements (`.gscn`), sounds (`.gsnd`) and supported video (`.gvid`). Include the media and preserve the authoring references so Studio can resolve dependencies within the archive.
 - Load those definitions at runtime so an edit in Studio changes the game without editing C#. Keep Studio optional and store saves and scores separately.
-- Keep one authoritative archive in the game project, using the shared project for multiple hosts. Copy it to desktop output under `assets/` and stage it in Blazor `wwwroot/assets/` as needed. Build, clean, publish and game startup must never regenerate, overwrite or delete the source archive.
+- Use the same source archive in `Shared/` for every host. Copy it to desktop output under `assets/` and stage it in Blazor `wwwroot/assets/` as needed. Build, clean, publish and game startup must never regenerate, overwrite or delete the source archive.
 - Preserve manual edits on follow-up requests. Change only the requested entries or members. Verify that a representative edit to a copy survives save, reopen and rebuild and reaches the running game. See [Maze Chase](Games/MazeChase/Shared/README.md#edit-the-shipped-game-in-studio) for the content workflow.
 
 Honor explicit user preferences and preserve existing projects' asset layouts unless asked to migrate. Small instructional snippets and purely procedural examples with no authored assets need no archive.

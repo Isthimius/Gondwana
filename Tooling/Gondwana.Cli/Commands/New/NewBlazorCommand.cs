@@ -61,34 +61,7 @@ internal sealed class NewBlazorCommand : Command<NewBlazorCommand.Settings>
             return 1;
         }
 
-        var sdkVersion = ProcessHelper.Run(
-            "dotnet",
-            "--version",
-            out var sdkExitCode,
-            sdkWorkingDirectory);
-
-        var prerequisites = BlazorScaffoldPrerequisites.Prepare(
-            sdkVersion,
-            sdkExitCode,
-            settings.SkipWorkload,
-            checkWorkload: () =>
-            {
-                var success = ProjectHelper.TryGetInstalledWorkloadVersion(
-                    "wasm-tools",
-                    out var version,
-                    out var error,
-                    sdkWorkingDirectory);
-
-                return new BlazorWorkloadProbe(success, version, error);
-            },
-            confirmInstall: () => AnsiConsole.Confirm(
-                "The .NET 10 wasm-tools workload is missing or incompatible. Install it now?",
-                defaultValue: true),
-            installWorkload: () => ProcessHelper.RunLive(
-                "dotnet",
-                new[] { "workload", "install", "wasm-tools" },
-                sdkWorkingDirectory),
-            canPrompt: !Console.IsInputRedirected && !Console.IsOutputRedirected);
+        var prerequisites = CheckPrerequisites(sdkWorkingDirectory, settings.SkipWorkload);
 
         if (!prerequisites.CanCreate)
         {
@@ -122,10 +95,10 @@ internal sealed class NewBlazorCommand : Command<NewBlazorCommand.Settings>
                     "[yellow]Blazor environment not fully verified: install wasm-tools before building.[/]");
 
             AnsiConsole.MarkupLine(
-                $"[dim]Run: cd {Markup.Escape(settings.Output ?? settings.Name)} && gondwana run blazor[/]");
+                $"[dim]Run: cd \"{Markup.Escape(settings.Output ?? settings.Name)}\" && gondwana run blazor[/]");
 
             AnsiConsole.MarkupLine(
-                $"[dim]Publish: cd {Markup.Escape(settings.Output ?? settings.Name)} && gondwana publish blazor[/]");
+                $"[dim]Publish: cd \"{Markup.Escape(settings.Output ?? settings.Name)}\" && gondwana publish blazor[/]");
         }
         else
         {
@@ -134,5 +107,37 @@ internal sealed class NewBlazorCommand : Command<NewBlazorCommand.Settings>
         }
 
         return exitCode;
+    }
+
+    internal static BlazorPrerequisiteResult CheckPrerequisites(string sdkWorkingDirectory, bool skipWorkload)
+    {
+        var sdkVersion = ProcessHelper.Run(
+            "dotnet",
+            "--version",
+            out var sdkExitCode,
+            sdkWorkingDirectory);
+
+        return BlazorScaffoldPrerequisites.Prepare(
+            sdkVersion,
+            sdkExitCode,
+            skipWorkload,
+            checkWorkload: () =>
+            {
+                var success = ProjectHelper.TryGetInstalledWorkloadVersion(
+                    "wasm-tools",
+                    out var version,
+                    out var error,
+                    sdkWorkingDirectory);
+
+                return new BlazorWorkloadProbe(success, version, error);
+            },
+            confirmInstall: () => AnsiConsole.Confirm(
+                "The .NET 10 wasm-tools workload is missing or incompatible. Install it now?",
+                defaultValue: true),
+            installWorkload: () => ProcessHelper.RunLive(
+                "dotnet",
+                new[] { "workload", "install", "wasm-tools" },
+                sdkWorkingDirectory),
+            canPrompt: !Console.IsInputRedirected && !Console.IsOutputRedirected);
     }
 }

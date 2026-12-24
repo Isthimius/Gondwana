@@ -11,6 +11,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\Shared\__GameName__.Shared.csproj" />
         <!-- Keep Gondwana packages aligned. Use gondwana upgrade to change versions together. -->
         <PackageReference Include="Gondwana" Version="[2.7.0]" />
         <PackageReference Include="Gondwana.Hosting" Version="[2.7.0]" />
@@ -43,5 +44,18 @@
         CopyToOutputDirectory on a desktop assets folder does not expose a web URL.
         See GameRenderSurface.razor for HTTP downloads before host initialization.
     -->
+
+    <!-- Both the development server and publish need the file under the physical web root. -->
+    <ItemGroup>
+        <Content Remove="wwwroot/assets/__GameName__.gaf" />
+        <Content Include="wwwroot/assets/__GameName__.gaf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <Target Name="StageGameArchive" BeforeTargets="PrepareForBuild">
+        <Copy SourceFiles="../Shared/assets/__GameName__.gaf" DestinationFiles="wwwroot/assets/__GameName__.gaf" SkipUnchangedFiles="true" />
+        <ItemGroup>
+            <FileWrites Include="$(MSBuildProjectDirectory)/wwwroot/assets/__GameName__.gaf" />
+        </ItemGroup>
+    </Target>
 
 </Project>

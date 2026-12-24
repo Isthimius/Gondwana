@@ -31,6 +31,14 @@ internal static class NewSolutionHelper
         string? dotnetWorkingDirectory = null)
     {
         var fullProjectDirectory = Path.GetFullPath(projectDirectory);
+        // Current templates ship the solution itself, including both project
+        // references. Keep the single-project fallback for older installations.
+        if (GameSolution.Find(fullProjectDirectory) is { } game && game.Name == projectName)
+        {
+            AnsiConsole.MarkupLine($"[green]Solution:[/] [dim]{Markup.Escape(game.SolutionPath)}[/]");
+            return;
+        }
+
         var projectPath = Path.Combine(fullProjectDirectory, $"{projectName}.csproj");
         var defaultSolutionPath = Path.Combine(fullProjectDirectory, $"{projectName}.sln");
         var createdNewSolution = false;

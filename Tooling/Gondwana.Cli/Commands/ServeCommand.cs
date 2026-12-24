@@ -67,7 +67,7 @@ internal sealed class ServeCommand : AsyncCommand<ServeCommand.Settings>
             return root;
         }
 
-        if (!ProjectHelper.TryResolveProject(settings.Project, out var project, out var error))
+        if (!ProjectHelper.TryResolveProject(settings.Project, out var project, out var error, ProjectTarget.Browser))
             throw new InvalidOperationException(error);
 
         if (!ProjectHelper.TryResolveBrowserFramework(
