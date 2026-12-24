@@ -47,18 +47,18 @@ $ChangelogProjects = @(
     [pscustomobject]@{ Path = "Demos/VideoTest"; RootName = "Demos / VideoTest"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
     [pscustomobject]@{ Path = "Demos/WidgetsTest"; RootName = "Demos / WidgetsTest"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
 
-    # game projects - individual changelogs but not root changelog
-    [pscustomobject]@{ Path = "Games/MazeChase.Shared"; RootName = "Games / MazeChase.Shared"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
-    [pscustomobject]@{ Path = "Games/MazeChase.WinForms"; RootName = "Games / MazeChase.WinForms"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
-    [pscustomobject]@{ Path = "Games/MazeChase.Avalonia"; RootName = "Games / MazeChase.Avalonia"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
-    [pscustomobject]@{ Path = "Games/MazeChase.Blazor"; RootName = "Games / MazeChase.Blazor"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
-    [pscustomobject]@{ Path = "Games/Slider.WinForms"; RootName = "Games / Slider.WinForms"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
-    [pscustomobject]@{ Path = "Games/Slider.Blazor"; RootName = "Games / Slider.Blazor"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
-    [pscustomobject]@{ Path = "Games/Slider.Shared"; RootName = "Games / Slider.Shared"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
-    [pscustomobject]@{ Path = "Games/Spot.Avalonia"; RootName = "Games / Spot.Avalonia"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
-    [pscustomobject]@{ Path = "Games/Spot.Blazor"; RootName = "Games / Spot.Blazor"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
-    [pscustomobject]@{ Path = "Games/Spot.Shared"; RootName = "Games / Spot.Shared"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
-    [pscustomobject]@{ Path = "Games/Spot.WinForms"; RootName = "Games / Spot.WinForms"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
+    # Game projects have individual changelogs. Search both earlier layouts for commits across the moves.
+    [pscustomobject]@{ Path = "Games/MazeChase/Shared"; PreviousPaths = @("Games/MazeChase.Shared", "Demos/MazeChase.Shared"); RootName = "Games / MazeChase.Shared"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
+    [pscustomobject]@{ Path = "Games/MazeChase/WinForms"; PreviousPaths = @("Games/MazeChase.WinForms", "Demos/MazeChase.WinForms"); RootName = "Games / MazeChase.WinForms"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
+    [pscustomobject]@{ Path = "Games/MazeChase/Avalonia"; PreviousPaths = @("Games/MazeChase.Avalonia", "Demos/MazeChase.Avalonia"); RootName = "Games / MazeChase.Avalonia"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
+    [pscustomobject]@{ Path = "Games/MazeChase/Blazor"; PreviousPaths = @("Games/MazeChase.Blazor", "Demos/MazeChase.Blazor"); RootName = "Games / MazeChase.Blazor"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
+    [pscustomobject]@{ Path = "Games/Slider/WinForms"; PreviousPaths = @("Games/Slider.WinForms", "Demos/Slider.WinForms"); RootName = "Games / Slider.WinForms"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
+    [pscustomobject]@{ Path = "Games/Slider/Blazor"; PreviousPaths = @("Games/Slider.Blazor", "Demos/Slider.Blazor"); RootName = "Games / Slider.Blazor"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
+    [pscustomobject]@{ Path = "Games/Slider/Shared"; PreviousPaths = @("Games/Slider.Shared", "Demos/Slider.Shared"); RootName = "Games / Slider.Shared"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
+    [pscustomobject]@{ Path = "Games/Spot/Avalonia"; PreviousPaths = @("Games/Spot.Avalonia", "Demos/Spot.Avalonia"); RootName = "Games / Spot.Avalonia"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
+    [pscustomobject]@{ Path = "Games/Spot/Blazor"; PreviousPaths = @("Games/Spot.Blazor", "Demos/Spot.Blazor"); RootName = "Games / Spot.Blazor"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
+    [pscustomobject]@{ Path = "Games/Spot/Shared"; PreviousPaths = @("Games/Spot.Shared", "Demos/Spot.Shared"); RootName = "Games / Spot.Shared"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
+    [pscustomobject]@{ Path = "Games/Spot/WinForms"; PreviousPaths = @("Games/Spot.WinForms", "Demos/Spot.WinForms"); RootName = "Games / Spot.WinForms"; GenerateChangelog = $true; IncludeInRootChangelog = $false },
 
     # tooling projects - individual changelogs and root changelog
     [pscustomobject]@{ Path = "Tooling/Studio/Plugin/Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics"; RootName = "Tooling / Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics"; GenerateChangelog = $true; IncludeInRootChangelog = $true },

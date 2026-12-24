@@ -167,18 +167,23 @@ function Normalize-GeneratedContent {
 }
 
 function Get-BootstrapSkips {
-    param([string]$Project)
+    param([string[]]$ProjectPaths)
 
     # Excluding CHANGELOG.md from the path filter would also remove the
     # commits carrying stable tags. Leave them in the walk to establish
     # release boundaries, then suppress only their notes-only entries.
-    $changelog = "$Project/CHANGELOG.md"
-    $notes = @(git -C $repoRoot rev-list HEAD -- $changelog)
-    if ($LASTEXITCODE -ne 0) { throw "Failed to read history for '$changelog'." }
+    $changelogs = @($ProjectPaths | ForEach-Object { "$_/CHANGELOG.md" })
+    $notes = @(git -C $repoRoot rev-list HEAD -- @changelogs)
+    if ($LASTEXITCODE -ne 0) { throw "Failed to read changelog history for '$($ProjectPaths[0])'." }
     if ($notes.Count -eq 0) { return }
 
-    $changes = @(git -C $repoRoot rev-list HEAD -- "$Project/" ":(exclude)$changelog")
-    if ($LASTEXITCODE -ne 0) { throw "Failed to read history for '$Project'." }
+    # A move can touch notes in one directory and code in another.
+    $sourcePaths = foreach ($path in $ProjectPaths) {
+        "$path/"
+        ":(exclude)$path/CHANGELOG.md"
+    }
+    $changes = @(git -C $repoRoot rev-list HEAD -- @sourcePaths)
+    if ($LASTEXITCODE -ne 0) { throw "Failed to read history for '$($ProjectPaths[0])'." }
     foreach ($id in $notes) {
         if ($id -notin $changes) { "--skip-commit=$id" }
     }
@@ -249,7 +254,10 @@ foreach ($group in $selectedGroups) {
         continue
     }
 
-    $includePath = "$project/**/*"
+    $projectPaths = @($project)
+    if ($group.PreviousPaths) {
+        $projectPaths += $group.PreviousPaths
+    }
     $changelogPath = Join-Path $projectFolder "CHANGELOG.md"
     $existingContent = if (Test-Path $changelogPath) {
         Get-Content $changelogPath -Raw
@@ -271,16 +279,19 @@ foreach ($group in $selectedGroups) {
 
     Write-Host ""
     Write-Host "--- $project ---"
-    Write-Host "  include-path : $includePath"
     Write-Host "  changelog    : $changelogPath"
     Write-Host "  mode         : $mode"
 
     # Attach the glob to the option so PowerShell cannot expand it before git-cliff runs.
-    $baseCliffArgs = @("--config", $CliffConfigPath, "--repository", ".", "--include-path=$includePath")
+    $baseCliffArgs = @("--config", $CliffConfigPath, "--repository", ".")
+    foreach ($path in $projectPaths) {
+        Write-Host "  include-path : $path/**/*"
+        $baseCliffArgs += "--include-path=$path/**/*"
+    }
 
     try {
         if ($changelogIsNew) {
-            $cliffArgs = @($baseCliffArgs) + @(Get-BootstrapSkips -Project $project)
+            $cliffArgs = @($baseCliffArgs) + @(Get-BootstrapSkips -ProjectPaths $projectPaths)
             if ($Tag) {
                 $cliffArgs += $release.Arguments
             }

@@ -164,7 +164,7 @@ With NAudio or Browser Audio configured, use an open `AssetsFile` to load raw `A
 var clips = Engine.Instance.Managers.AudioResources.LoadFromEngineAssetsFile(assetsFile);
 ```
 
-For authored keys and playback settings, load the [[GSND definition|GSND-Files]] instead. The [Maze Chase content loader](https://github.com/Isthimius/Gondwana/blob/master/Games/MazeChase.Shared/Content/MazeContent.cs) registers a streamed archive with a source path, reads `sound.gsnd` and materializes its resources through `Engine.Instance.Serializers.Audio`.
+For authored keys and playback settings, load the [[GSND definition|GSND-Files]] instead. The [Maze Chase content loader](https://github.com/Isthimius/Gondwana/blob/master/Games/MazeChase/Shared/Content/MazeContent.cs) registers a streamed archive with a source path, reads `sound.gsnd` and materializes its resources through `Engine.Instance.Serializers.Audio`.
 
 ### URIs
 
@@ -229,7 +229,7 @@ The core package intentionally does not silently choose an audio backend. Loadin
 
 Check `Engine.Instance.Managers.AudioResources.IsBackendConfigured` before loading optional audio. To change backends, unload all resources first. The manager rejects replacement while tracks remain loaded.
 
-Avalonia hosts choose their own backend. For example, the [Maze Chase Avalonia host](https://github.com/Isthimius/Gondwana/blob/master/Games/MazeChase.Avalonia/MazeHost.cs) registers a [game-specific SDL audio implementation](https://github.com/Isthimius/Gondwana/blob/master/Games/MazeChase.Shared/Host/SdlAudio.cs) when available. The `Gondwana.Input.SDL2` package handles controllers and provides no audio backend.
+Avalonia hosts choose their own backend. For example, the [Maze Chase Avalonia host](https://github.com/Isthimius/Gondwana/blob/master/Games/MazeChase/Avalonia/MazeHost.cs) registers a [game-specific SDL audio implementation](https://github.com/Isthimius/Gondwana/blob/master/Games/MazeChase/Shared/Host/SdlAudio.cs) when available. The `Gondwana.Input.SDL2` package handles controllers and provides no audio backend.
 
 See also:
 

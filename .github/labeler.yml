@@ -230,11 +230,14 @@ audio:
       - '**/*Gondwana.Audio*/**'
       - '!**/CHANGELOG.md'
 
-# Cover the current test tree and future Gondwana.Testing projects.
+# Cover shared tests, each game's tests, and future Gondwana.Testing projects.
 testing:
   - changed-files:
     - all-globs-to-any-file:
       - 'Testing/**'
+      - '!**/CHANGELOG.md'
+    - all-globs-to-any-file:
+      - 'Games/*/Tests/**'
       - '!**/CHANGELOG.md'
     - all-globs-to-any-file:
       - '**/Gondwana.Testing*/**'
