@@ -110,51 +110,51 @@ The window or browser component calls `Initialize()` on your game host. Follow t
 
 ### Which methods can I override?
 
-Read down the chart in call order. **Fixed** methods are non-virtual. **Sealed** means the platform host overrides the method and prevents `GameHost` from overriding it again.
+Read down the chart in call order. A `🔒` marks a step you can't override on the indicated hosts. **Fixed** methods are non-virtual. **Sealed** means the platform host overrides the method and prevents `GameHost` from overriding it again.
 
 The `↪ virtual` markers show the hooks your template already overrides. The generated `GameHost` class is itself sealed, so edit those methods directly in `GameHost.cs`. Follow their calls into `Shared/` for game logic.
 
 ```text
-Initialize                                fixed
+Initialize                                🔒 fixed
   → OnInitializing                        ↪ virtual
-  → ConfigureLogging                      fixed
-  → ConfigurePlatform                     sealed except on Avalonia GPU
+  → ConfigureLogging                      🔒 fixed
+  → ConfigurePlatform                     🔒 sealed except on Avalonia GPU
       → OnConfigurePlatform               ↪ virtual
-  → ConfigureInput                        fixed
-      → ConfigureKeyboard                 sealed except on Avalonia GPU
+  → ConfigureInput                        🔒 fixed
+      → ConfigureKeyboard                 🔒 sealed except on Avalonia GPU
           → OnKeyboardAdapterInitialized  ↪ virtual
-      → ConfigureMouse                    sealed except on Avalonia GPU
+      → ConfigureMouse                    🔒 sealed except on Avalonia GPU
           → OnMouseAdapterInitialized     ↪ virtual
-      → ConfigureGamepads                 sealed on Blazor and Avalonia bitmap
+      → ConfigureGamepads                 🔒 sealed on Blazor and Avalonia bitmap
           → OnGamepadManagerInitialized   ↪ virtual (WinForms, Avalonia GPU)
           → OnConfigureGamepads           ↪ virtual (Blazor, Avalonia bitmap)
-      → ConfigureTouch                    sealed on Blazor and Avalonia bitmap
+      → ConfigureTouch                    🔒 sealed on Blazor and Avalonia bitmap
           → OnTouchAdapterInitialized     ↪ virtual
-      → OnInputConfigured                 sealed
-  → InitializeGameContent                 fixed
-      → LoadContent                       fixed
+      → OnInputConfigured                 🔒 sealed
+  → InitializeGameContent                 🔒 fixed
+      → LoadContent                       🔒 fixed
           → LoadAssets                    ↪ virtual
           → LoadTilesheets                ↪ virtual
           → LoadAnimationCycles           ↪ virtual
-      → CreateSceneGraph                  fixed
+      → CreateSceneGraph                  🔒 fixed
           → CreateInitialScene            ↪ virtual
           → CreateInitialViews            ↪ virtual
           → OnSceneGraphCreated           ↪ virtual
-      → BindScene                         sealed except on Avalonia GPU
+      → BindScene                         🔒 sealed except on Avalonia GPU
       → OnSceneBound                      ↪ virtual
-      → InitializeSceneObjects            fixed
+      → InitializeSceneObjects            🔒 fixed
           → CreateSprites                 ↪ virtual
           → CreateDirectDrawings          ↪ virtual
-  → InitializeEngine                      fixed
+  → InitializeEngine                      🔒 fixed
       → OnEngineInitialized               ↪ virtual
-  → StartEngine                           fixed
+  → StartEngine                           🔒 fixed
       → OnEngineStarted                   ↪ virtual
   → OnInitialized                         ↪ virtual
 
-Dispose                                   fixed
+Dispose                                   🔒 fixed
   → OnDisposing                           ↪ virtual
   → UnhookEvents                          ↪ virtual
-  → OnDisposed                            ↪ virtual (desktop), sealed (Blazor)
+  → OnDisposed                            ↪ virtual (desktop), 🔒 sealed (Blazor)
       → OnBlazorDisposed                  ↪ virtual (Blazor)
 ```
 
