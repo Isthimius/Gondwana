@@ -50,6 +50,59 @@ public sealed class ProjectDevelopmentTests : IDisposable
         return app.Run(args);
     }
 
+    [Theory]
+    [InlineData("Game", "bogus", false)]
+    [InlineData("Game", "gpu", true)]
+    [InlineData("../Game", null, false)]
+    [InlineData("sub\\Game", null, false)]
+    public void NewDesktopPairRejectsInvalidOptionsBeforeGeneration(string name, string? backbuffer, bool skipWorkload)
+    {
+        var settings = new NewMultiPlatformCommand.Settings
+        {
+            Name = name,
+            Output = Path.Combine(root, "game"),
+            Backbuffer = backbuffer,
+            SkipWorkload = skipWorkload
+        };
+
+        Assert.Throws<InvalidOperationException>(() =>
+            NewMultiPlatformCommand.Create(settings, ["WinForms", "Avalonia"], CancellationToken.None));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(root));
+    }
+
+    [Fact]
+    public void NewMultipleHostsCleansStagingWhenCancelled()
+    {
+        var settings = new NewMultiPlatformCommand.Settings { Name = "Game", Output = root };
+
+        Assert.Throws<OperationCanceledException>(() =>
+            NewMultiPlatformCommand.Create(settings, GameSolution.Platforms, new CancellationToken(canceled: true)));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(root));
+    }
+
+    [Fact]
+    public void NewMultipleHostsPreservesExistingFilesAndChecksConflictsBeforeMoving()
+    {
+        var staging = Directory.CreateDirectory(Path.Combine(root, "staging")).FullName;
+        Directory.CreateDirectory(Path.Combine(staging, "Shared"));
+        File.WriteAllText(Path.Combine(staging, "Game.sln"), "solution");
+        File.WriteAllText(Path.Combine(staging, "icon.png"), "starter");
+        var icon = Path.Combine(root, "icon.png");
+        File.WriteAllText(icon, "existing");
+
+        Assert.Throws<IOException>(() => NewMultiPlatformCommand.InstallIntoExistingDirectory(staging, root));
+        Assert.Equal("existing", File.ReadAllText(icon));
+        Assert.False(Directory.Exists(Path.Combine(root, "Shared")));
+        Assert.False(File.Exists(Path.Combine(root, "Game.sln")));
+
+        File.Move(icon, Path.Combine(root, "custom.png"));
+        NewMultiPlatformCommand.InstallIntoExistingDirectory(staging, root);
+        Assert.Equal("existing", File.ReadAllText(Path.Combine(root, "custom.png")));
+        Assert.Equal("starter", File.ReadAllText(icon));
+        Assert.True(Directory.Exists(Path.Combine(root, "Shared")));
+        Assert.Equal("solution", File.ReadAllText(Path.Combine(root, "Game.sln")));
+    }
+
     /// <summary>
     /// Verifies that Doctor enforces the SDK baseline of Gondwana 2.7.
     /// </summary>
