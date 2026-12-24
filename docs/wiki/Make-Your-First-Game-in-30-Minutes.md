@@ -112,28 +112,51 @@ The window or browser component calls `Initialize()` on your game host. Follow t
 
 Read down the chart in call order. **Fixed** methods are non-virtual. **Sealed** means the platform host overrides the method and prevents `GameHost` from overriding it again.
 
-The right column shows the hooks your template already overrides. The generated `GameHost` class is itself sealed, so edit those methods directly in `GameHost.cs`. Follow their calls into `Shared/` for game logic.
+The `↪ virtual` markers show the hooks your template already overrides. The generated `GameHost` class is itself sealed, so edit those methods directly in `GameHost.cs`. Follow their calls into `Shared/` for game logic.
 
-| Host step | Step status | Overridable hooks in `GameHost.cs`, in order |
-|---|---|---|
-| `Initialize()` begins | Fixed | `OnInitializing()` |
-| `ConfigureLogging()` | Fixed | — |
-| `ConfigurePlatform()` | Sealed except on Avalonia GPU | `OnConfigurePlatform()` |
-| `ConfigureInput()` | Fixed | — |
-| ↳ `ConfigureKeyboard()` | Sealed except on Avalonia GPU | `OnKeyboardAdapterInitialized()` |
-| ↳ `ConfigureMouse()` | Sealed except on Avalonia GPU | `OnMouseAdapterInitialized()` |
-| ↳ `ConfigureGamepads()` | Sealed on Blazor and Avalonia bitmap | `OnConfigureGamepads()` on those two hosts, `OnGamepadManagerInitialized()` elsewhere |
-| ↳ `ConfigureTouch()` | Sealed on Blazor and Avalonia bitmap | `OnTouchAdapterInitialized()` |
-| ↳ `OnInputConfigured()` | Sealed on all hosts | — |
-| `InitializeGameContent()` | Fixed | — |
-| ↳ `LoadContent()` | Fixed | `LoadAssets()`, `LoadTilesheets()`, `LoadAnimationCycles()` |
-| ↳ `CreateSceneGraph()` | Fixed | `CreateInitialScene()`, `CreateInitialViews()`, `OnSceneGraphCreated()` |
-| ↳ `BindScene()` | Sealed except on Avalonia GPU | `OnSceneBound()` runs after binding |
-| ↳ `InitializeSceneObjects()` | Fixed | `CreateSprites()`, `CreateDirectDrawings()` |
-| `InitializeEngine()` | Fixed | `OnEngineInitialized()` |
-| `StartEngine()` | Fixed | `OnEngineStarted()` |
-| `Initialize()` finishes | Fixed | `OnInitialized()` |
-| `Dispose()` at shutdown | Fixed | `OnDisposing()`, `UnhookEvents()`, then `OnDisposed()` on desktop or `OnBlazorDisposed()` on Blazor |
+```text
+Initialize                                fixed
+  → OnInitializing                        ↪ virtual
+  → ConfigureLogging                      fixed
+  → ConfigurePlatform                     sealed except on Avalonia GPU
+      → OnConfigurePlatform               ↪ virtual
+  → ConfigureInput                        fixed
+      → ConfigureKeyboard                 sealed except on Avalonia GPU
+          → OnKeyboardAdapterInitialized  ↪ virtual
+      → ConfigureMouse                    sealed except on Avalonia GPU
+          → OnMouseAdapterInitialized     ↪ virtual
+      → ConfigureGamepads                 sealed on Blazor and Avalonia bitmap
+          → OnGamepadManagerInitialized   ↪ virtual (WinForms, Avalonia GPU)
+          → OnConfigureGamepads           ↪ virtual (Blazor, Avalonia bitmap)
+      → ConfigureTouch                    sealed on Blazor and Avalonia bitmap
+          → OnTouchAdapterInitialized     ↪ virtual
+      → OnInputConfigured                 sealed
+  → InitializeGameContent                 fixed
+      → LoadContent                       fixed
+          → LoadAssets                    ↪ virtual
+          → LoadTilesheets                ↪ virtual
+          → LoadAnimationCycles           ↪ virtual
+      → CreateSceneGraph                  fixed
+          → CreateInitialScene            ↪ virtual
+          → CreateInitialViews            ↪ virtual
+          → OnSceneGraphCreated           ↪ virtual
+      → BindScene                         sealed except on Avalonia GPU
+      → OnSceneBound                      ↪ virtual
+      → InitializeSceneObjects            fixed
+          → CreateSprites                 ↪ virtual
+          → CreateDirectDrawings          ↪ virtual
+  → InitializeEngine                      fixed
+      → OnEngineInitialized               ↪ virtual
+  → StartEngine                           fixed
+      → OnEngineStarted                   ↪ virtual
+  → OnInitialized                         ↪ virtual
+
+Dispose                                   fixed
+  → OnDisposing                           ↪ virtual
+  → UnhookEvents                          ↪ virtual
+  → OnDisposed                            ↪ virtual (desktop), sealed (Blazor)
+      → OnBlazorDisposed                  ↪ virtual (Blazor)
+```
 
 For example, in Step 6d you'll register the arrow keys in `OnKeyboardAdapterInitialized()`. At that point the platform has already connected its keyboard adapter. Follow `_game.Input` into `Shared/GameInput.cs` to see how Wanderer handles those keys.
 
