@@ -11,6 +11,9 @@ internal static class AssetPlanMessages
             return MessageSeverity.Error;
 
         if (line.StartsWith("Delete:", StringComparison.Ordinal) ||
+            line.StartsWith("Replace:", StringComparison.Ordinal) ||
+            line.StartsWith("Changes remain unsaved until Save.", StringComparison.Ordinal) ||
+            line.StartsWith("Move commits to disk.", StringComparison.Ordinal) ||
             line.StartsWith("Delete entire archive:", StringComparison.Ordinal) ||
             line.StartsWith("Deletion commits to disk.", StringComparison.Ordinal) ||
             line.StartsWith("Retire whole archive:", StringComparison.Ordinal) ||

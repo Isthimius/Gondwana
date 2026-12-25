@@ -80,7 +80,7 @@ The Core transformer above only transforms documents. `Gondwana.Tooling.Assets` 
 | `PackDefinitionDocument` | Typed document access through Core serializers |
 | `SemanticPackPlan` | Packaging inventory and dependency resolution, also reused by import/export |
 | `SemanticUnpackPlan` | Copy/export selection, semantic preparation, staged loose output |
-| `AssetImportPlan` | Prepared additions to a borrowed, current in-memory archive |
+| `AssetImportPlan` | Prepared additions and explicit replacements in the current in-memory archive |
 | `DefinitionReferenceDiscovery` | Exact typed inbound references across every member in the declared scope |
 | `AssetRelocationPlan` / `AssetDeletionPlan` | Side-effect-free plans and reviewed physical operations |
 | `AssetFileTransaction` | Shared move/delete staging, snapshot checks, recovery and rollback |
@@ -106,7 +106,7 @@ This is **not** a globally atomic filesystem transaction across process crashes 
 
 Deletion uses the same transaction. Internal references owned by documents also being deleted do not block; surviving inbound references do. Force authorizes only the reviewed dangling edges and leaves their owning documents unchanged. It cannot bypass incomplete scans or unrelated invalid content. Deleting the last entry retains the container. Subsequent operations may reject a graph containing deliberately broken references until the author fixes them.
 
-Copy/export uses staged output and backups for ordinary rollback; it does not claim the move/delete recovery-manifest protocol. Import rolls back prepared in-memory additions without saving. None of these operations claims global crash atomicity.
+Copy/export uses staged output and backups for ordinary rollback; it does not claim the move/delete recovery-manifest protocol. An Add that fails rolls back new entries and restores replaced bytes in memory without saving. None of these operations claims global crash atomicity.
 
 ### Intentional limitations
 

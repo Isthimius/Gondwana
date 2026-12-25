@@ -283,6 +283,9 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         _searchTextBox.BackColor = ToolingAppearance.Palette.Surface;
         _searchTextBox.ForeColor = ToolingAppearance.Palette.Foreground;
 
+        ReviewImportSources = dialog => dialog.ShowDialog(this);
+        ReviewImportPreview = dialog => dialog.ShowDialog(this);
+        InitializeFileDrop();
         History.Changed += HistoryChanged;
         RefreshEntries();
     }
@@ -646,10 +649,10 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         base.Dispose(disposing);
     }
 
-    /// <summary>Applies a reviewed plan to the current borrowed archive and marks successful additions dirty once.</summary>
+    /// <summary>Applies a reviewed plan to the current borrowed archive and marks successful additions and replacements dirty once.</summary>
     /// <param name="plan">The prepared plan for this archive instance.</param>
     /// <param name="cancellation">Cancellation token.</param>
-    /// <returns>The number of new entries.</returns>
+    /// <returns>The number of added or replaced entries.</returns>
     public int ApplyImport(AssetImportPlan plan, CancellationToken cancellation = default)
     {
         RequireUsableArchive();
@@ -662,7 +665,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
                     : $"Imported {count} asset(s) without Undo (history budget). Earlier history cleared; Save to persist.",
                 History.CanUndo ? MessageSeverity.Success : MessageSeverity.Warning);
         else
-            SetStatus("No new entries imported; archive and history unchanged.", MessageSeverity.Info);
+            SetStatus("No changes to import. Archive and history unchanged.", MessageSeverity.Info);
 
         return count;
     }
@@ -699,29 +702,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         if (dialog.ShowDialog(this) != DialogResult.OK)
             return;
 
-        using var typePicker = new AssetTypePickerForm(dialog.FileNames);
-
-        if (typePicker.ShowDialog(this) != DialogResult.OK)
-            return;
-
-        try
-        {
-            var plan = AssetImportPlan.Create(_assetsFile, typePicker.Sources, typePicker.ImportDependencies);
-            using var preview = new AssetImportPreviewForm(plan);
-
-            if (preview.ShowDialog(this) != DialogResult.OK)
-                return;
-
-            ApplyImport(plan);
-        }
-        catch (OperationCanceledException)
-        {
-            SetStatus("Import cancelled; archive and history unchanged.", MessageSeverity.Warning);
-        }
-        catch (Exception ex)
-        {
-            ShowError("Failed to import one or more assets.", ex);
-        }
+        ReviewFiles(dialog.FileNames);
     }
 
     private void ReplaceSelectedAsset()
@@ -740,26 +721,14 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         if (dialog.ShowDialog(this) != DialogResult.OK)
             return;
 
-        try
-        {
-            ReplaceAsset(selected.AssetType, selected.AssetName, File.ReadAllBytes(dialog.FileName));
-        }
-        catch (OperationCanceledException)
-        {
-            SetStatus("Replacement cancelled; archive and history unchanged.", MessageSeverity.Warning);
-        }
-        catch (Exception ex)
-        {
-            ShowError("Failed to replace asset.", ex);
-        }
+        ReviewFiles(dialog.FileNames, new() { AssetType = selected.AssetType, AssetName = selected.AssetName });
     }
 
     /// <summary>Commits a reviewed entry move after protecting dirty/open documents, then refreshes the borrowed archive.</summary>
     /// <param name="plan">Prepared move transaction.</param>
     public void ApplyRelocation(AssetRelocationPlan plan)
     {
-        ValidateRelocation?.Invoke(plan);
-        ValidateDiskOperation(plan.AffectedFiles, plan.RetiredFiles);
+        ValidateRelocationPlan(plan);
         plan.Commit();
         RefreshAfterDiskOperation("Move committed. In-scope references updated.");
     }
@@ -777,6 +746,12 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
     }
 
     // Run the same read-only checks for preview and commit. Files can change while the dialog is open.
+    private void ValidateRelocationPlan(AssetRelocationPlan plan)
+    {
+        ValidateRelocation?.Invoke(plan);
+        ValidateDiskOperation(plan.AffectedFiles, plan.RetiredFiles);
+    }
+
     internal void ValidateDeletionPlan(AssetDeletionPlan plan)
     {
         ValidateDeletion?.Invoke(plan);

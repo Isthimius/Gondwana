@@ -64,17 +64,27 @@ internal static class AssetOperationDialog
 
     internal static Form CreateReview(string title, IEnumerable<string> lines, string action, int dpi, string? blocker = null)
     {
+        var preview = new Form();
+        ConfigureReview(preview, title, lines, action, dpi, blocker);
+        return preview;
+    }
+
+    internal static void ConfigureReview(
+        Form preview,
+        string title,
+        IEnumerable<string> lines,
+        string action,
+        int dpi,
+        string? blocker = null)
+    {
         int Px(int logical) => ToolbarSizing.Pixels(logical, dpi);
 
-        var preview = new Form
-        {
-            Icon = ToolingBranding.CreateIcon(),
-            Text = title,
-            AutoScaleMode = AutoScaleMode.None,
-            MinimumSize = new Size(Px(400), Px(220)),
-            Size = new Size(950, 550),
-            StartPosition = FormStartPosition.CenterParent
-        };
+        preview.Icon = ToolingBranding.CreateIcon();
+        preview.Text = title;
+        preview.AutoScaleMode = AutoScaleMode.None;
+        preview.MinimumSize = new Size(Px(400), Px(220));
+        preview.Size = new Size(950, 550);
+        preview.StartPosition = FormStartPosition.CenterParent;
 
         bool deleting = action is "Delete" or "Delete anyway…";
         var text = new ValidationTextBox { AccessibleName = title, WordWrap = true };
@@ -121,7 +131,5 @@ internal static class AssetOperationDialog
 
         text.SetDiagnostics(messages);
         text.ScrollToCaret();
-
-        return preview;
     }
 }

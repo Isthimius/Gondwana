@@ -3,39 +3,47 @@ using Gondwana.Assets;
 namespace Gondwana.Tooling.Assets;
 
 /// <summary>A reviewed loose input and its exact destination identity.</summary>
-/// <param name="FilePath">The source file, never modified.</param>
+/// <param name="FilePath">The loose source. Add keeps it. Move removes it only on a successful disk commit.</param>
 /// <param name="AssetType">The selected asset type.</param>
 /// <param name="EntryName">The destination entry name.</param>
 public sealed record AssetImportSource(string FilePath, AssetTypes AssetType, string EntryName);
 
-/// <summary>Prepares semantic additions against a borrowed archive's current in-memory state.</summary>
+/// <summary>Prepares semantic imports against a borrowed archive's current in-memory state.</summary>
 public sealed class AssetImportPlan
 {
     private readonly AssetsFile _destination;
     private readonly Dictionary<AssetsFileEntry, byte[]> _before;
-    private readonly IReadOnlyDictionary<AssetsFileEntry, byte[]> _additions;
     private readonly string _path;
 
     private AssetImportPlan(
         AssetsFile destination,
         Dictionary<AssetsFileEntry, byte[]> before,
-        IReadOnlyDictionary<AssetsFileEntry, byte[]> additions,
+        IReadOnlyDictionary<AssetsFileEntry, byte[]> writes,
         IReadOnlyList<string> preview)
     {
         _destination = destination;
         _path = destination.SourcePath!;
         _before = before;
-        _additions = additions;
+        Writes = writes;
+        ReplacementCount = writes.Keys.Count(before.ContainsKey);
         Preview = preview;
     }
 
-    /// <summary>Gets additions, reused entries, rewritten references, and remaining external dependencies.</summary>
+    /// <summary>Gets additions, replacements, reused entries, rewritten references, and external dependencies.</summary>
     public IReadOnlyList<string> Preview { get; }
 
-    internal IReadOnlyDictionary<AssetsFileEntry, byte[]> Additions => _additions;
+    internal IReadOnlyDictionary<AssetsFileEntry, byte[]> Writes { get; }
 
-    /// <summary>Gets the number of new physical entries; existing entries are never replaced.</summary>
-    public int AdditionCount => _additions.Count;
+    internal IEnumerable<KeyValuePair<AssetsFileEntry, byte[]>> Additions =>
+        Writes.Where(pair => !_before.ContainsKey(pair.Key));
+
+    internal byte[]? Original(AssetsFileEntry key) => _before.GetValueOrDefault(key);
+
+    /// <summary>Gets the number of new physical entries.</summary>
+    public int AdditionCount => Writes.Count - ReplacementCount;
+
+    /// <summary>Gets the number of selected existing entries whose stored bytes will change.</summary>
+    public int ReplacementCount { get; }
 
     /// <summary>Gets whether this plan belongs to the supplied borrowed archive instance.</summary>
     /// <param name="archive">The editor's current archive.</param>
@@ -57,7 +65,28 @@ public sealed class AssetImportPlan
         AssetsFile destination,
         IEnumerable<AssetImportSource> sources,
         bool importDependencies,
-        CancellationToken cancellation = default)
+        CancellationToken cancellation = default) =>
+        Prepare(destination, sources, importDependencies, allowReplacements: false, cancellation);
+
+    /// <summary>Allows replacement of explicit selections only. Inspect the preview before applying.</summary>
+    /// <param name="destination">The borrowed current archive, including unsaved edits.</param>
+    /// <param name="sources">Reviewed loose inputs with unique typed destination names.</param>
+    /// <param name="importDependencies">Whether to copy dependencies without replacing conflicting entries.</param>
+    /// <param name="cancellation">Cancellation token.</param>
+    /// <returns>A plan listing each replacement and excluding unchanged bytes from writes.</returns>
+    public static AssetImportPlan CreateWithReplacements(
+        AssetsFile destination,
+        IEnumerable<AssetImportSource> sources,
+        bool importDependencies,
+        CancellationToken cancellation = default) =>
+        Prepare(destination, sources, importDependencies, allowReplacements: true, cancellation);
+
+    private static AssetImportPlan Prepare(
+        AssetsFile destination,
+        IEnumerable<AssetImportSource> sources,
+        bool importDependencies,
+        bool allowReplacements,
+        CancellationToken cancellation)
     {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(sources);
@@ -69,29 +98,30 @@ public sealed class AssetImportPlan
 
         var before = Snapshot(destination);
 
-        var (additions, preview) = SemanticPackPlan.PrepareImport(
+        var (writes, preview) = SemanticPackPlan.PrepareImport(
             destination,
             before,
             sources.ToArray(),
             importDependencies,
+            allowReplacements,
             cancellation);
 
         return new(
             destination,
             before,
-            additions,
+            writes,
             preview);
     }
 
-    /// <summary>Applies all prepared additions or rolls them back; never saves or disposes the borrowed archive.</summary>
+    /// <summary>Applies all prepared writes or rolls them back without saving or disposing the borrowed archive.</summary>
     /// <param name="cancellation">Cancellation token.</param>
-    /// <returns>The number of added entries.</returns>
+    /// <returns>The number of added and replaced entries.</returns>
     public int Apply(CancellationToken cancellation = default) => ApplyCore(null, cancellation);
 
     /// <summary>Executes the transaction with an optional per-entry writer for fault-injection tests.</summary>
     /// <param name="cancellation">Cancellation token.</param>
     /// <param name="write">Optional writer; null uses the archive's ordinary byte add operation.</param>
-    /// <returns>The number of added entries.</returns>
+    /// <returns>The number of added and replaced entries.</returns>
     internal int ApplyCore(Action<AssetsFileEntry, byte[]>? write, CancellationToken cancellation)
     {
         cancellation.ThrowIfCancellationRequested();
@@ -100,7 +130,7 @@ public sealed class AssetImportPlan
 
         try
         {
-            foreach (var pair in _additions)
+            foreach (var pair in Writes)
             {
                 cancellation.ThrowIfCancellationRequested();
                 attempted.Add(pair.Key);
@@ -108,10 +138,7 @@ public sealed class AssetImportPlan
                 if (write is not null)
                     write(pair.Key, pair.Value);
                 else
-                {
-                    using var stream = new MemoryStream(pair.Value, writable: false);
-                    _destination.Add(pair.Key.AssetType, pair.Key.AssetName, stream);
-                }
+                    Store(pair.Key, pair.Value);
             }
 
             cancellation.ThrowIfCancellationRequested();
@@ -119,12 +146,23 @@ public sealed class AssetImportPlan
         catch
         {
             foreach (var key in attempted)
-                _destination.Remove(key.AssetType, key.AssetName);
+            {
+                if (_before.TryGetValue(key, out var original))
+                    Store(key, original);
+                else
+                    _destination.Remove(key.AssetType, key.AssetName);
+            }
 
             throw;
         }
 
-        return _additions.Count;
+        return Writes.Count;
+    }
+
+    private void Store(AssetsFileEntry key, byte[] bytes)
+    {
+        using var stream = new MemoryStream(bytes, writable: false);
+        _destination.Add(key.AssetType, key.AssetName, stream);
     }
 
     internal void ValidateCurrent()

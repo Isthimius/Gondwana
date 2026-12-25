@@ -25,7 +25,8 @@ The editor follows the same WinForms workspace model as the Gondwana Tilesheets 
 
 - **File → Open working directory** selects the directory shown in the **Asset files**
   tree. **F5** refreshes it, and subdirectories load as they are expanded.
-- The tree shows `.gaf` and `.zip` asset containers. Selecting a file opens it.
+- Select a `.gaf` or `.zip` to open it. Loose files appear after the archives in
+  each folder. Drag one onto an open archive to add or move it.
 - **File → Open** can open several asset files at once.
 - Every open asset file has its own document tab and independent filters, grid, status,
   and in-memory `AssetsFile` instance.
@@ -72,9 +73,8 @@ as callbacks instead of being hard-wired to `MainForm`.
 - The dockable **Preview** shows selection metadata, raw images/icons, GTS images, audio/GSND and video playback, GANI animation, static GSCN scenes, and representative GSPR frames. Text is bounded; unsupported formats retain metadata. See asset previews below.
 - Use the **Type** selector to show all entries or only one `AssetTypes` value.
   The **Search** box filters the current list by asset name as you type.
-- **Add / Import** reviews each file's inferred type and entry name, offers dependency import or external-reference preservation, and previews the prepared changes before applying them.
-- **Replace** keeps the selected asset's type and name while replacing its stored
-  contents from another file. This is byte replacement, not semantic import; it does not validate inbound relationships or repair removed logical members.
+- **Add / Import** reviews file types and entry names. Choose **Add…** to keep the loose files or **Move…** to remove them after the archive and reference updates succeed.
+- **Replace** fixes the destination to the selected type and name and offers the same choice. **Add…** here copies raw bytes without updating references.
 - **Rename / Move…** reviews the search scope and inbound/outbound reference updates, then commits a recoverable disk transaction.
 - **Export** writes one complete entry to a loose file. Native documents are rebased through the shared semantic export planner; omitted dependencies stay packed. Save a dirty archive before exporting native definitions. Double-clicking a GVID exports it for editing in the Video plugin. Double-clicking a built-in definition in Studio opens its packed editor after the archive is saved; other rows and standalone double-clicks perform the same export. The source archive and dirty state are unchanged.
 - **Delete** reviews inbound references before committing removal; surviving references block deletion unless explicitly authorized.
@@ -113,7 +113,7 @@ A few behaviors are worth noting:
   enumerated.
 - **Save As** copies every entry from the currently open asset file into the new
   destination; it does not merely copy the container file on disk.
-- Add / Import and Replace modify the current in-memory archive; use **Save** to persist them. Rename / Move and Delete commit to disk after review, then refresh the borrowed archive and leave it clean. Save the archive first. For moves, close other authoring documents. For deletes, review the open documents listed in the preview.
+- **Add** leaves unsaved edits. **Move**, **Rename / Move…** and **Delete** commit to disk after review and refresh the archive. Save the archive before disk operations. For moves, close other authoring documents. For deletes, review the open documents listed in the preview.
 - The shared control exposes `IsDirty` and `Changed`; document hosts own close/save routing. Save pending changes before closing the standalone editor.
 
 ## Current scope
@@ -152,7 +152,9 @@ when changing asset-file behavior:
 2. Dock, float, close, and restore the **Asset files** workspace; rearrange multiple
    open asset documents.
 3. Create both plain and password-protected asset files.
-4. Import multiple assets and assign a type.
+4. Drop a loose file from Studio and the standalone tree. Try **Cancel** and **Add**.
+   On disposable test files, verify that **Move and replace** removes only the
+   selected source after confirmation. Try a multi-file import and assign a type.
 5. Filter by type and search by name independently in two open documents.
 6. Replace, rename, export, and delete an entry.
 7. Save, reopen, and verify the resulting entries.
@@ -232,23 +234,32 @@ Changes are saved after a short settling interval and flushed on disposal.
 
 ## Semantic GAF Add / Import
 
-The standalone Assets editor and Studio use the same `AssetEditorControl` workflow:
+Open the destination archive in Studio or the standalone Assets editor. Save edits to loose files first. Both editors read the files from disk.
 
-1. Select one or more loose files in **Add / Import**.
-2. Review the proposed type and destination entry name for each file. Common media types are inferred individually. GTS, GANI, GSCN, GSPR, GSND, and GVID types are fixed to their native definition types; unknown files default to Misc and can be corrected.
-3. Choose **Import dependencies** to copy the known recursive dependency closure, or **Keep external references** to preserve dependencies outside the destination GAF. Explicitly selected files are still imported in either mode.
-4. Review additions, reused entries, physical reference transformations, and remaining external dependencies. **Import** applies the prepared plan; **Cancel** leaves the archive and dirty state unchanged.
-5. **Save** persists the changes. Import does not save automatically, move/delete source files, or change the borrowed archive instance or its password/encryption settings.
+1. Choose **Add / Import** for one or more files, or drag a loose file from Studio’s **Working Directory** or the standalone **Asset files** tree onto the open archive’s grid or **Preview**. You can drag directly from Studio to a separate standalone window. Windows File Explorer also supports dropping several files at once. Folders, archives, packed entries and individual definition members are excluded from file drops.
+2. Check each **Asset type** and **Destination entry**. GTS, GANI, GSCN, GSPR, GSND and GVID keep their native types. You can correct inferred media types and the `Misc` fallback for unknown files. To target an existing entry directly, start with **Replace** instead. This locks the selected type and name.
+3. Choose **Add…** or **Move…** to preview the changes. The editor warns when both the type and entry name match an existing entry. To keep both versions, change the destination name in **Add / Import**. If the preview lists replacements, the confirmation reads **Add and replace** or **Move and replace**. **Cancel** at either step leaves the archive and loose files unchanged.
+
+| Choice | Loose files and dependencies | When changes take effect |
+| --- | --- | --- |
+| **Add…** | Keeps the originals. Check **Import dependencies with Add** to copy referenced files recursively. Leave it unchecked to keep unselected dependencies external. | Changes stay in memory until **Save**. |
+| **Move…** | Updates discovered references in scope and removes only the selected loose files after all writes succeed. Clear the dependency checkbox to enable Move. | Confirmation commits to disk, refreshes the archive and clears its Undo history. |
+
+**Before moving**, save the archive and close other authoring documents, including any open in another application. Check the scope and affected files in the preview. Studio uses its working directory. The standalone editor uses its own workspace directory, even for a drag from Studio. References outside the inspected scope and arbitrary game code can still point to the old path.
+
+**Replace → Add…** copies the exact bytes into the selected entry without dependency processing. Check that other documents can still resolve any members they use. **Replace → Move…** uses the same reference checks and disk transaction as other moves.
+
+### How Add / Import handles dependencies
 
 Each native file remains one document containing all its logical members, in order. Member identities, animation assignments, scene relationships, and audio and video URIs are preserved. References use the current destination GAF path; externally retained paths are rebased relative to its directory. Known dependencies in subdirectories retain paths relative to the first selected file's directory. Dependencies outside that directory use `dependencies/<AssetType>/<filename>`; resources copied from another GAF use `dependencies/<archive-name>/<entry-name>`. All names are shown in the preview.
 
-Existing entries are resolved against the current in-memory archive, including unsaved edits. Exact typed packed references can reuse existing members; logical-only references require a unique member among selected/current documents. A leaf resource at the planned exact typed entry is reused only when its bytes are identical. Reused native documents are checked recursively against their existing references; any external dependencies they already have remain external and appear in the preview, even with Import dependencies selected. Basename matches alone never establish equivalence. Missing/ambiguous sources and conflicting native documents fail clearly. Existing entries are never replaced by Add / Import; change the destination name or supply an explicit source. This workflow does not certify the safety of the separate existing **Replace** command.
+**Add** checks the current archive, including unsaved edits. Only explicitly selected files can replace matching entries. Identical prepared bytes are reused. When replacing a definition, Add checks references to its logical members in the destination archive. It does not scan other archives or loose files for incoming references. A dependency discovered during import cannot overwrite a conflicting entry. Select that file explicitly to assign a different name or review a replacement.
 
-Only explicit physical dependencies are followed recursively; the importer does not scan neighboring folders or arbitrary project code to guess missing source metadata. Include the relevant files in the selection or author explicit sources. Referenced external archives use the destination password when opening is required; archives requiring a different password are not supported by this workflow. URI resources are not downloaded.
+Exact typed packed references can reuse existing members. Logical references require a unique member among selected and existing documents. Reused native documents keep their external dependencies, which appear in the preview even when dependency copying is enabled. A matching filename alone cannot resolve a missing or ambiguous source.
 
-The UI-independent `Gondwana.Tooling.Assets` library owns the dependency analysis shared by CLI and editors, using Core document serializers and relocation. It buffers a snapshot and all prepared additions before applying them. A stale preview is rejected if archive contents changed. Cancellation or an ordinary multi-entry write failure removes attempted additions, preserving unrelated edits. Apply on the editor thread; this does not provide concurrent-writer synchronization or recovery from process termination/out-of-memory failure.
+The importer follows explicit file references recursively. It does not scan neighboring folders or game code to guess missing sources. Include the relevant files in the selection or author explicit sources. Referenced external archives use the destination password when opening is required; archives requiring a different password are not supported by this workflow. URI resources are not downloaded.
 
-Add / Import remains copy behavior. Reference-aware Move, portable Save As, and reference-aware Delete are described below.
+The shared `Gondwana.Tooling.Assets` library prepares the additions and replacements against a snapshot. If the archive changes after preview, prepare a new plan. Cancellation or an ordinary write failure rolls back attempted additions and restores replaced bytes, preserving unrelated edits. Apply the plan on the editor thread. The in-memory operation provides no concurrent-writer synchronization or crash recovery.
 
 ## Reference-aware Rename / Move
 
@@ -284,9 +295,9 @@ Choose **View → Theme → Dark, Dark Blue, or Light**. The choice is shared ac
 ## GAF document undo and redo
 
 **Edit → Undo** (Ctrl+Z) and **Edit → Redo** (Ctrl+Y or Ctrl+Shift+Z) target the
-active archive. Add/Import, including approved dependencies, is one step; reused
-entries survive Undo. Replace restores exact bytes for the same typed nested
-entry name. Identical replacement and zero-addition import create no step. Raw
+active archive. **Add** records new entries, copied dependencies and replacements
+in one step. Undo removes additions, restores the previous bytes of replaced
+entries and leaves reused entries alone. Unchanged bytes create no step. Raw
 native-definition replacement does not discover logical members or rewrite
 inbound references. The asset grid, type selector, and toolbar route document
 shortcuts; Search keeps native text Undo. Filters, selection where possible,
@@ -377,7 +388,7 @@ backward seeks reconstruct it from the beginning and may take longer. Changing
 selection or stopping during a seek keeps that player paused and releases it
 when the decoder finishes, without resuming the retired preview.
 
-GVID metadata is stored as `VideoDefinition`. **Import dependencies** copies local clips into typed `Video` entries and rewrites the references. Select a definition and clip to preview local media with its volume, looping and speed defaults. URI clips remain external.
+GVID metadata is stored as `VideoDefinition`. **Import dependencies with Add** copies local clips into typed `Video` entries and rewrites the references. Select a definition and clip to preview local media with its volume, looping and speed defaults. URI clips remain external.
 
 Video entries use Gondwana.Video's VLC backend, with Play/Resume, Pause, Stop,
 seekable progress when the codec permits it, volume and independent Mute.

@@ -1,3 +1,4 @@
+using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
@@ -12,12 +13,6 @@ public sealed class AssetWorkspaceControl : UserControl
     /// <summary>File-dialog filter for GAF and ZIP archives, with an all-files fallback.</summary>
     public const string AssetFileFilter =
         "Asset Files (*.gaf;*.zip)|*.gaf;*.zip|All Files (*.*)|*.*";
-
-    private static readonly HashSet<string> AssetFileExtensions =
-        new(StringComparer.OrdinalIgnoreCase)
-        {
-            ".gaf", ".zip"
-        };
 
     private readonly TreeView _tree = new()
     {
@@ -80,6 +75,12 @@ public sealed class AssetWorkspaceControl : UserControl
             }
         };
 
+        _tree.ItemDrag += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left && e.Item is TreeNode node && CreateFileDrag(node) is { } data)
+                _tree.DoDragDrop(data, DragDropEffects.Copy);
+        };
+
         _tree.NodeMouseClick += (_, e) =>
         {
             if (e.Button == MouseButtons.Right)
@@ -87,6 +88,7 @@ public sealed class AssetWorkspaceControl : UserControl
         };
 
         var context = new ContextMenuStrip();
+        context.Opening += (_, e) => e.Cancel = _tree.SelectedNode?.Tag is not string path || !IsAssetFile(path);
 
         context.Items.Add(
             "Open asset file",
@@ -169,8 +171,15 @@ public sealed class AssetWorkspaceControl : UserControl
         }
     }
 
-    internal static bool IsAssetFile(string path) =>
-        AssetFileExtensions.Contains(Path.GetExtension(path));
+    internal static bool IsAssetFile(string path) => AssetArchiveFormat.IsArchive(path);
+
+    internal static DataObject? CreateFileDrag(TreeNode node)
+    {
+        if (node.Tag is not string path || IsAssetFile(path) || !File.Exists(path))
+            return null;
+
+        return new DataObject(DataFormats.FileDrop, new[] { path });
+    }
 
     private static void FillDirectory(
         TreeNode parent,
@@ -201,14 +210,14 @@ public sealed class AssetWorkspaceControl : UserControl
             }
 
             foreach (var file in Directory.EnumerateFiles(path)
-                         .Where(IsAssetFile)
-                         .OrderBy(Path.GetFileName))
+                         .OrderByDescending(IsAssetFile)
+                         .ThenBy(Path.GetFileName))
             {
                 parent.Nodes.Add(
                     new TreeNode(Path.GetFileName(file))
                     {
                         Tag = file,
-                        ToolTipText = file
+                        ToolTipText = IsAssetFile(file) ? file : $"Drag to an open archive to add or move this file.\n{file}"
                     });
             }
         }
