@@ -156,8 +156,8 @@ retain the entire-project scan. Ordinary media entries offer project diagnostics
 
 Read-only commands and previews operate on saved files; unsaved edits are not
 included. Supported content mutations require explicit confirmation and Save All
-if documents are dirty. Move/delete commits additionally require open documents
-to be closed, matching Studio's existing relocation/deletion policy. Editors
+if documents are dirty. Console move and delete commits require all authoring tabs
+to be closed. The GAF delete dialog can check individual open documents. Editors
 are disabled during mutations; the archive-reader gate is held for the child
 process. Afterward, Studio invalidates dependency and package caches, verifies
 accepted source versions, and refreshes the browser. Open editor models are not

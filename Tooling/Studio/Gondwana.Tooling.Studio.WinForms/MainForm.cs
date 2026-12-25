@@ -615,7 +615,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     {
         using var dialog = new OpenFileDialog
         {
-            Title = "Delete content (save and close documents first)",
+            Title = "Delete content (save changes and close affected documents first)",
             Filter = "All content|*.*",
             Multiselect = true,
             InitialDirectory = Browser.WorkingDirectory
@@ -643,14 +643,81 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 _packages.Clear();
                 Browser.RefreshDirectory();
                 _output.Log("Deletion committed within scope: " + plan.Scope);
-            });
+            },
+            knownPasswords: null,
+            validate: plan => ValidateDeletion(plan, null));
     }
 
     /// <summary>Protects open editor models before reference-aware deletion.</summary>
     /// <param name="plan">Reviewed deletion.</param>
     /// <param name="currentArchive">Optional clean archive allowed to refresh itself.</param>
-    internal void ValidateDeletion(AssetDeletionPlan plan, string? currentArchive) =>
-        ValidateContentOperation(currentArchive);
+    internal void ValidateDeletion(AssetDeletionPlan plan, string? currentArchive)
+    {
+        var targets = plan.Targets.ToHashSet(DocumentLocationComparer.Instance);
+        var owners = plan.BlockingReferences.Select(reference => reference.Document)
+            .ToHashSet(DocumentLocationComparer.Instance);
+        var archives = plan.WholeArchives.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var affected = plan.AffectedFiles.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var blockers = new List<string>();
+        using var versions = new DocumentSourceVersion.ReadBatch();
+
+        bool Removed(AssetLocation location) => archives.Contains(location.Path) || targets.Contains(location);
+
+        // A file watcher may not have delivered the edit yet. Packed tabs own one
+        // entry, so a change to a different entry alone does not make them stale.
+        bool MatchesSavedContent(StudioDocument model, AssetLocation location)
+        {
+            var current = versions.Read(location, model.ArchivePassword);
+            return current.Status == DocumentSourceStatus.Available &&
+                   current.ContentHash == model.AcceptedSource?.ContentHash;
+        }
+
+        foreach (var tab in _documents)
+        {
+            var model = tab.Document;
+            var location = model.Location;
+
+            if (tab.Saves.Busy)
+                blockers.Add($"Wait for {model.Caption} to finish saving.");
+            else if (location is null || model.Dirty())
+                blockers.Add($"Save or close {model.Caption} so its references can be checked.");
+            else if (Removed(location))
+                blockers.Add($"Close {model.Caption} before deleting it.");
+            else if (model.Kind == "asset" && string.Equals(location.Path, currentArchive, StringComparison.OrdinalIgnoreCase))
+                continue; // The initiating GAF editor verifies its bytes and reloads after commit.
+            else if (model.Kind == "plugin")
+                blockers.Add($"Close {model.Caption} because the plugin lists preview inputs only.");
+            else if (model.SourceProblem is not null || model.PreviewStale || !MatchesSavedContent(model, location))
+                blockers.Add($"Reload or close {model.Caption} before deleting content.");
+            else if (owners.Contains(location) ||
+                     (location.AssetEntryName is null && affected.Contains(location.Path)) ||
+                     (model.Kind == "asset" && owners.Any(owner => StringComparer.OrdinalIgnoreCase.Equals(owner.Path, location.Path))))
+                blockers.Add($"Close {model.Caption} because this deletion affects it.");
+            else
+            {
+                // A clean document can live outside the disk scan or have an indirect dependency.
+                // Inspect the live inputs without accepting new baselines or touching the editor.
+                var captured = CaptureSourceRegistrations(model, null);
+
+                try
+                {
+                    var inventory = ReadSourceRegistrations(captured, CancellationToken.None).Inventory;
+
+                    if (!inventory.Complete)
+                        blockers.Add($"Close {model.Caption} because its references could not be verified.");
+                    else if (inventory.Versions.Keys.Any(Removed))
+                        blockers.Add($"Close {model.Caption} because it uses content selected for deletion.");
+                }
+                finally
+                {
+                    captured.Credentials.Clear();
+                }
+            }
+        }
+
+        if (blockers.Count != 0)
+            throw new InvalidOperationException(string.Join(Environment.NewLine, blockers));
+    }
 
     /// <summary>Protects authoritative editor state before a filesystem relocation.</summary>
     /// <param name="plan">Reviewed relocation.</param>

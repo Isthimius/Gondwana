@@ -95,7 +95,7 @@ Move/delete scope is one GAF/ZIP or an explicit recursive directory. Discovery i
 
 Each scanned archive needs its own credential. Move/delete CLI commands accept an absolute-path/password JSON map; desktop prompts request individual missing credentials. Pack/unpack currently use their single supplied password for external archives. These are distinct credential workflows, not an assumption that every archive shares a password.
 
-Save the active archive and close other authoring documents before desktop Move/Delete. Whole-archive operations require closing that archive too. CLI cannot inspect other processes' editors; save/close them before committing. Add/Import instead uses the current in-memory archive and leaves changes unsaved. Canceling review does not mark a document dirty.
+Save the active archive first. Close other authoring documents for moves and standalone deletes. The Studio delete preview allows saved, unrelated native tabs to remain open and identifies tabs that require attention. Whole-archive operations require closing that archive too. CLI cannot inspect other processes' editors; save/close them before committing. Add/Import instead uses the current in-memory archive and leaves changes unsaved. Canceling review does not mark a document dirty.
 
 ### Transactions and recovery
 

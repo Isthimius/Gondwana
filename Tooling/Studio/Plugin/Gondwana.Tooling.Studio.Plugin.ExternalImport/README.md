@@ -50,7 +50,7 @@ Services are called only from UI-thread completion polling.
 ## Use and validation
 
 Choose source/output, Analyze, review diagnostics and proposed files, then Import.
-Overwrite is opt-in. Errors prevent writing; warnings explain omitted behavior.
+Overwrite is opt-in. Blue messages provide information, amber warnings explain omitted behavior, and red errors prevent writing. The green summary counts files written.
 See the [support matrix](../../../../docs/wiki/External-Asset-Importing.md) for exact limits, naming, relative image dependencies and playback semantics.
 
 Headless tests generate their own XML, PNG and binary ASE fixtures; they assert
