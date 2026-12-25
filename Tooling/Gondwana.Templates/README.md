@@ -33,8 +33,8 @@ Each `dotnet new` template creates one solution with **two projects**. The Share
 | `MyGame.sln` | Open this solution in your IDE. Select the host as the startup project. |
 | `Shared/MyGame.Shared.csproj` | Dependencies that every host can use on .NET 10 |
 | `Shared/Game.cs` | Initialization, simulation updates and cleanup |
-| `Shared/GameContent.cs` | Archive loading, tilesheets, animations and other assets |
-| `Shared/GameScene.cs` | Initial scene, views and scene binding |
+| `Shared/GameContent.cs` | Open the archive and load extra assets such as raw images |
+| `Shared/GameScene.cs` | Load packed definitions, select the initial scene and configure views |
 | `Shared/GameObjects.cs` | Sprites and direct drawings |
 | `Shared/GameInput.cs` | Input subscriptions and responses shared across hosts |
 | `Shared/assets/MyGame.gaf` | The editable source archive, including `Main.gscn` |
@@ -46,6 +46,15 @@ The host still receives the engine lifecycle callbacks in order. Follow a call l
 ### Edit the starter scene
 
 The first run loads **Main**, an 8×8 grid of 64-pixel cells on an orthogonal layer named **Ground**. In [Gondwana Studio](https://github.com/Isthimius/Gondwana/wiki/Gondwana-Studio), open `Shared/assets/MyGame.gaf`, edit the packed `Main.gscn`, save the changes to the archive, then rebuild and run. No editor is required at runtime.
+
+All three hosts call `GameContent.LoadAssets` to open the archive. In `GameScene.CreateInitialScene`, the shared code loads the packed definitions once and selects the starting scene by ID.
+
+```csharp
+var loaded = Engine.Instance.Serializers.LoadAll(content.Archive);
+Current = loaded.Scenes["Main"];
+```
+
+If you rename the scene ID in Studio, update `"Main"` here. The earlier `LoadTilesheets` and `LoadAnimationCycles` hooks are for extra content such as a raw image with no tilesheet definition or a cycle created in code. Leave the packed definitions to `LoadAll` to avoid registering them twice.
 
 Desktop builds copy the archive to `assets/` beside the executable. Blazor stages it under `Blazor/wwwroot/assets/` and downloads it before the host initializes. Edit only the source in `Shared/assets/`. Keep the archive in source control.
 

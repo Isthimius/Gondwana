@@ -192,7 +192,7 @@ public sealed partial class AnimationDefinitionSerializer
     public AnimationDefinitionDocument LoadDocument(AssetsFile assetsFile, string entryName) =>
         LoadDocumentCore(assetsFile, entryName, runtimeOnly: false);
 
-    private static AnimationDefinitionDocument LoadDocumentCore(
+    internal static AnimationDefinitionDocument LoadDocumentCore(
         AssetsFile assetsFile,
         string entryName,
         bool runtimeOnly,

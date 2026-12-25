@@ -9,13 +9,13 @@ public sealed class GameObjects(GameScene scene, GameContent content)
     public Scene Scene => scene.Current;
     public GameContent Content => content;
 
-    // TODO: Place sprites into the scene.
-    // Scene is already created and bound when this runs.
-    // Example:
-    //   var frame = new Frame(mySheet, 0, 0);
-    //   var sprite = SpriteManager.Instance.CreateSprite(Scene![0], frame);
-    //   sprite.SetPosition(new(0, 0));
-    //   sprite.Visible = true;
+    // TODO: Spawn any extra sprites needed at runtime.
+    // The bound scene already includes the sprites placed in Studio.
+    // Example after adding a sprite template named "hero" to the archive:
+    //   var sprites = Engine.Instance.Managers.Sprites;
+    //   var hero = sprites.GetTemplate("hero") ?? throw new InvalidOperationException("Missing hero");
+    //   var ground = Scene["Ground"] ?? throw new InvalidOperationException("Missing Ground");
+    //   sprites.CreateSprite(hero, ground, new(0, 0));
     public void CreateSprites()
     {
     }

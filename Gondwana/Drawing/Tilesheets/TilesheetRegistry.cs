@@ -569,7 +569,7 @@ public sealed class TilesheetRegistry : IDisposable
             assetsFile,
             trackProvenance: trackProvenance);
 
-    private IReadOnlyList<Tilesheet> LoadAllDefinitions(
+    internal IReadOnlyList<Tilesheet> LoadAllDefinitions(
         TilesheetDefinitionDocument document,
         string? directory,
         AssetsFile? archive,
