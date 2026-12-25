@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Reflection;
+using System.Text;
 using Gondwana.Assets;
 using Gondwana.Audio.GSND;
 using Gondwana.Drawing.Sprites.GSPR;
@@ -133,20 +134,39 @@ public sealed partial class CompositionTests
     [Fact]
     public void DependencySummaryMatchesAnOutsideScopeImageWarning() => RunSta(root =>
     {
-        string file = Path.Combine(root, "terrain.gts");
-        using var image = new Bitmap(16, 16);
-        image.Save(Path.Combine(root, "terrain.png"), System.Drawing.Imaging.ImageFormat.Png);
-        File.WriteAllText(
-            file,
-            TilesheetDefinitionSerializer.Instance.ToDocumentJson(
-                new()
-                {
-                    Definitions = [new() { Name = "terrain", Image = new() { FilePath = "terrain.png" } }]
-                }));
+        string scope = Path.Combine(root, "definitions.gaf");
+        string artwork = Path.Combine(root, "artwork.gaf");
+        string file = Path.Combine(root, "terrain.png");
 
-        var target = new ResourceAddress(new AssetLocation(AssetTypes.TilesheetDefinition, file));
+        using (var image = new Bitmap(16, 16))
+            image.Save(file, System.Drawing.Imaging.ImageFormat.Png);
+
+        using (var archive = AssetsFile.LoadOrCreate(artwork, null, false, register: false))
+        {
+            archive.Add(AssetTypes.Image, file, "terrain.png");
+            archive.Save();
+        }
+
+        var sheet = new TilesheetDefinition
+        {
+            Name = "terrain",
+            Image = new() { AssetsFilePath = artwork, AssetEntryName = "terrain.png" },
+            Regions = [new() { Name = "default", Area = new Rectangle(0, 0, 16, 16), TileSize = new Size(16, 16) }]
+        };
+
+        using (var archive = AssetsFile.LoadOrCreate(scope, null, false, register: false))
+        {
+            using var bytes = new MemoryStream(Encoding.UTF8.GetBytes(TilesheetDefinitionSerializer.Instance.ToJson(sheet)));
+            archive.Add(AssetTypes.TilesheetDefinition, "terrain.gts", bytes);
+            archive.Save();
+        }
+
+        var scan = DefinitionReferenceDiscovery.Inspect(scope);
+        Assert.True(scan.IsComplete, string.Join(Environment.NewLine, scan.Problems));
+        var reference = Assert.Single(scan.References);
+        Assert.False(scan.IsWithinScope(reference.Target));
         using var panel = new DependencyExplorerPanel();
-        panel.ShowResults(target, DefinitionReferenceDiscovery.Inspect(file), dirty: false);
+        panel.ShowResults(new ResourceAddress(reference.Document), scan, dirty: false);
         var status = panel.Controls.OfType<Label>().Single();
         var tree = panel.Controls.OfType<TreeView>().Single();
         var dependency = Assert.Single(tree.Nodes[0].Nodes.Cast<TreeNode>());
