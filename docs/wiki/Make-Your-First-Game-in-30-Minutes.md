@@ -106,7 +106,7 @@ The window or browser component calls `Initialize()` on your game host. Follow t
 
 1. The platform sets up input adapters. `OnKeyboardAdapterInitialized` is the point to register keys.
 2. The host supplies the archive to `GameContent.LoadAssets`. Desktop builds copy it beside the executable in `assets/`. Blazor stages a copy under `wwwroot/assets/` and downloads it before initialization. The game can then decode assets synchronously in `LoadTilesheets`.
-3. `GameScene.CreateInitialScene` loads the starter scene. Once the scene is bound, `GameObjects.CreateSprites` can place the player on its layer.
+3. `GameScene.CreateInitialScene` calls `LoadAll` to load the archive's definitions and picks the scene with ID `Main`. Once the scene is bound, `GameObjects.CreateSprites` can place the player on its layer.
 4. `OnEngineInitialized` runs before the simulation starts. We'll connect the input and movement handlers here.
 5. The host calls `UnhookEvents` during disposal. This is where we'll remove our subscriptions.
 
@@ -179,7 +179,7 @@ In `Shared/GameContent.cs`, keep the generated imports and `Engine` property. Ad
 public Tilesheet Bubble { get; private set; } = null!;
 ```
 
-Inside `LoadTilesheets()`, decode the image from the already open archive.
+Step 3 added a raw PNG with no tilesheet definition. Decode it from the open archive inside `LoadTilesheets()`. Leave any packed tilesheet definitions to `LoadAll` in the next step to avoid loading them twice.
 
 ```csharp
 using var image = Archive.Get(AssetTypes.Image, "spot_defaults.png")
@@ -193,7 +193,14 @@ The image stream stays open until decoding finishes. Each source frame is 93×96
 <a id="blazor-step-6b"></a>
 ### Step 6b — Use the starter scene
 
-Open `Shared/GameScene.cs` and inspect `CreateInitialScene()`. It already loads **Main** from the archive. Leave that method in place. The movement code below reads the row and column counts from the layer, so it will respect later board-size edits in Studio.
+Open `Shared/GameScene.cs` and inspect `CreateInitialScene()`. Leave the generated method in place. These two lines load the definitions and choose the board.
+
+```csharp
+var loaded = Engine.Instance.Serializers.LoadAll(content.Archive);
+Current = loaded.Scenes["Main"];
+```
+
+`Main.gscn` is the packed file name. `Main` is the scene ID inside it. The movement code below reads the row and column counts from the layer, so it will respect later board-size edits in Studio.
 
 <a id="blazor-step-6c"></a>
 ### Step 6c — Place the sprite

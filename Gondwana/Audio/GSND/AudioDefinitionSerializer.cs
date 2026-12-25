@@ -225,7 +225,15 @@ public sealed partial class AudioDefinitionSerializer
         AudioDefinition definition,
         bool overwriteExisting,
         string? baseDirectory,
-        bool trackProvenance)
+        bool trackProvenance) =>
+        LoadIntoManager(definition, overwriteExisting, baseDirectory, trackProvenance, archive: null);
+
+    private IReadOnlyList<AudioResource> LoadIntoManager(
+        AudioDefinition definition,
+        bool overwriteExisting,
+        string? baseDirectory,
+        bool trackProvenance,
+        AssetsFile? archive)
     {
         ArgumentNullException.ThrowIfNull(definition);
 
@@ -278,7 +286,7 @@ public sealed partial class AudioDefinitionSerializer
                         resourceDefinition.PlaybackSpeed),
 
                 AudioResourceSourceKind.PackedAsset =>
-                    LoadPackedResource(resourceDefinition, baseDirectory, manager),
+                    LoadPackedResource(resourceDefinition, baseDirectory, manager, archive),
 
                 _ => throw new InvalidDataException(
                     $"Unknown GSND source kind '{resourceDefinition.SourceKind}'.")
@@ -327,15 +335,12 @@ public sealed partial class AudioDefinitionSerializer
     private static AudioResource LoadPackedResource(
         AudioResourceDefinition definition,
         string? baseDirectory,
-        AudioResourceManager manager)
+        AudioResourceManager manager,
+        AssetsFile? archive)
     {
         var assetsPath = ResolveReferencePath(definition.AssetsFilePath!, baseDirectory);
 
-        var assetsFile = AssetManager.Instance.GetAll().FirstOrDefault(file => !string.IsNullOrWhiteSpace(file.SourcePath) &&
-                                                                          string.Equals(
-                                                                              Path.GetFullPath(file.SourcePath),
-                                                                              Path.GetFullPath(assetsPath),
-                                                                              StringComparison.OrdinalIgnoreCase))
+        var assetsFile = AssetManager.Instance.FindBySourcePath(assetsPath, archive)
                          ?? throw new InvalidDataException(
                              $"GSND resource '{definition.Key}' references assets file '{assetsPath}', but it is not loaded.");
 

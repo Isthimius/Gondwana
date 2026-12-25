@@ -216,7 +216,7 @@ public sealed partial class SceneDefinitionSerializer
         return changes;
     }
 
-    private static void RollbackScenes(IEnumerable<Scene> scenes, Exception failure)
+    internal static void RollbackScenes(IEnumerable<Scene> scenes, Exception failure)
     {
         var errors = new List<Exception>();
 

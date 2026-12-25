@@ -273,6 +273,16 @@ Gondwana's development tooling is optional and is not required by the engine at 
 
 > **Platform note:** Gondwana Studio and the standalone authoring editors currently use WinForms and therefore run on Windows. Gondwana games themselves can target Windows, Linux, macOS, and WebAssembly through the appropriate platform adapters.
 
+### Test a game against a local engine build
+
+To try unpublished changes, run this in PowerShell from the Gondwana repository root.
+
+```powershell
+.\Tooling\scripts\Reinstall-Gondwana-Local.ps1
+```
+
+The script registers a local NuGet source for your user account, installs the global CLI and templates, and checks that a new game restores against the matching engine and platform packages. Existing games keep their exact package versions. See [Tooling Scripts](docs/wiki/Tooling-Scripts.md#reinstall-gondwana-localps1) to point an existing game at the new build.
+
 ### Publish and deploy from the CLI
 
 Blazor/WebAssembly games can be published and deployed directly from the command line.

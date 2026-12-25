@@ -1,8 +1,10 @@
+using Gondwana.Assets;
 using Gondwana.Audio.GSND;
 using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Scenes.GSCN;
+using Gondwana.Serialization;
 using Gondwana.Video.GVID;
 
 namespace Gondwana;
@@ -11,6 +13,23 @@ namespace Gondwana;
 public sealed class EngineSerializers
 {
     internal EngineSerializers() { }
+
+    /// <summary>Loads every packed native definition in dependency order on the engine thread.</summary>
+    /// <param name="archive">The caller-owned archive. Keep it open while its assets are in use.</param>
+    /// <param name="trackProvenance">Retain source information for round trips through the authoring tools.</param>
+    /// <returns>The newly loaded content, including live scenes indexed by their logical IDs.</returns>
+    /// <remarks>
+    /// Existing registrations can supply external dependencies. Duplicate keys are rejected.
+    /// Raw media stays in the archive. Video and backend-free audio remain available as definitions.
+    /// Packed images and audio use this archive for references to its own source path.
+    /// The caller selects the initial scene and binds it to a host.
+    /// </remarks>
+    /// <exception cref="InvalidDataException">A definition is invalid, unresolved or conflicts with another registration.</exception>
+    public LoadedContent LoadAll(AssetsFile archive, bool trackProvenance = true)
+    {
+        ArgumentNullException.ThrowIfNull(archive);
+        return new ArchiveContentLoader(this, archive, trackProvenance).Load();
+    }
 
     /// <summary>Gets the tilesheets serializer shared with independent authoring workflows.</summary>
     public TilesheetDefinitionSerializer Tilesheets { get; } = TilesheetDefinitionSerializer.Instance;

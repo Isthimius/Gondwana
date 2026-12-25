@@ -9,7 +9,7 @@ Commands written `.\Script.ps1` assume you are inside `Tooling/scripts/`; from t
 ## Quick navigation
 
 - [Developer setup](#setup-gondwana-devps1) and [formatting](#format-codeps1)
-- [Local CLI](#reinstall-gondwana-clips1) and [template iteration](#reinstall-gondwana-templatesps1)
+- [Local game development](#reinstall-gondwana-localps1), [CLI](#reinstall-gondwana-clips1), and [templates](#reinstall-gondwana-templatesps1)
 - [Project](#generate-project-changelogsps1) and [root changelogs](#generate-root-changelogps1)
 - [Changelog configuration](#changelog-projectgroupsps1-support-file), [navigation helpers](#changelog-tableofcontentsps1-support-file), and [release notes](#extract-releasenotesps1)
 - [Local release orchestration](#releaseps1) and [template package checks](#test-templatepackagereferencesps1)
@@ -106,6 +106,26 @@ Choose exactly one scope. The script writes changes in place; review `git diff` 
 
 ---
 
+### `Reinstall-Gondwana-Local.ps1`
+
+Use this script to create and restore games against an unpublished Gondwana build. Run it from the repository root with PowerShell 5.1 or later and the .NET 10 SDK.
+
+```powershell
+.\Tooling\scripts\Reinstall-Gondwana-Local.ps1
+```
+
+The script packs the runtime libraries, CLI, and templates at the same version. It registers the feed as a user-level NuGet source, reinstalls the global `gondwana` tool and templates, then runs `gondwana new all` and restores the generated solution in a temporary directory.
+
+| Parameter | Description | Default |
+|---|---|---|
+| `-Configuration` | Build configuration passed to `dotnet pack`. | `Release` |
+| `-PackageOutput` | Local feed directory, absolute or relative to the repository root. | `.local-nuget` |
+| `-SourceName` | Name of the NuGet source registered for the current user. | `Gondwana-Local` |
+
+Existing games keep their package references. To switch one to the installed version, including any commit suffix, follow [Updating an existing game](../../docs/wiki/Tooling-Scripts.md#updating-an-existing-game).
+
+---
+
 ### `Reinstall-Gondwana-Cli.ps1`
 
 Packs `Tooling/Gondwana.Cli` and reinstalls the global `gondwana` tool from the newly built local package feed. Useful for repeated local CLI testing when a package version has not changed.
@@ -156,7 +176,7 @@ Packs `Tooling/Gondwana.Templates` and reinstalls the exact freshly packed templ
 4. Installs the archive directly with `dotnet new install <path-to-nupkg> --force` and a temporary `NUGET_PACKAGES` directory.
 5. Prints the installed template package version and the currently available Gondwana templates.
 
-The reinstall script packs only the templates. To restore a game generated from a local build, also pack the matching runtime and host projects from the same commit and configuration into a local feed. Include that feed and your usual third-party sources in the game’s NuGet configuration.
+This script packs only the templates. Use [`Reinstall-Gondwana-Local.ps1`](#reinstall-gondwana-localps1) when you also need matching engine and platform packages for game restore.
 
 **Prerequisites:**
 - .NET 10 SDK
