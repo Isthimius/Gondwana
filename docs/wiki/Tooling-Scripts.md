@@ -14,6 +14,7 @@ Tooling/scripts/
 ├── Generate-Root-Changelog.ps1
 ├── Publish-WindowsTooling.ps1
 ├── Reinstall-Gondwana-Cli.ps1
+├── Reinstall-Gondwana-Local.ps1
 ├── Reinstall-Gondwana-Templates.ps1
 ├── Setup-Gondwana-Dev.ps1
 ├── Test-ChangelogConfiguration.ps1
@@ -40,6 +41,7 @@ Their purpose is to make repository operations repeatable instead of relying on 
 - [Running the tools](#running-the-tools)
 - [Setup-Gondwana-Dev.ps1](#setup-gondwana-devps1)
 - [Format-Code.ps1](#format-codeps1)
+- [Reinstall-Gondwana-Local.ps1](#reinstall-gondwana-localps1)
 - [Reinstall-Gondwana-Cli.ps1](#reinstall-gondwana-clips1)
 - [Reinstall-Gondwana-Templates.ps1](#reinstall-gondwana-templatesps1)
 - [Changelog tooling](#changelog-tooling)
@@ -62,6 +64,7 @@ Their purpose is to make repository operations repeatable instead of relying on 
 |---|---|
 | Set up a new Gondwana development machine | `Setup-Gondwana-Dev.ps1` |
 | Reformat repository C# source locally | `Format-Code.ps1` |
+| Create and restore a game against an unpublished engine build | `Reinstall-Gondwana-Local.ps1` |
 | Test changes to the `gondwana` CLI locally | `Reinstall-Gondwana-Cli.ps1` |
 | Test changes to Gondwana `dotnet new` templates locally | `Reinstall-Gondwana-Templates.ps1` |
 | Generate or preview project-specific changelogs | `Generate-Project-Changelogs.ps1` |
@@ -88,6 +91,7 @@ DEVELOPMENT SETUP
 LOCAL ITERATION
 ├── Format-Code.ps1
 ├── Reinstall-Gondwana-Cli.ps1
+├── Reinstall-Gondwana-Local.ps1
 └── Reinstall-Gondwana-Templates.ps1
 
 CHANGELOG / RELEASE MANAGEMENT
@@ -225,6 +229,48 @@ Formatting changes are written in place. Review `git diff` afterward; a failed r
 
 ---
 
+# `Reinstall-Gondwana-Local.ps1`
+
+Use this script when you want to try a game with the engine, CLI, and templates from the same checkout. Run it from the Gondwana repository root with PowerShell 5.1 or later and the .NET 10 SDK.
+
+```powershell
+.\Tooling\scripts\Reinstall-Gondwana-Local.ps1
+```
+
+The script packs the runtime libraries, CLI, and templates at one version and registers the local feed as a NuGet source for your user account. It reinstalls the global CLI and templates, then runs `gondwana new all` in a temporary directory and restores the resulting solution. That checks Shared, WinForms, Avalonia, and Blazor together.
+
+| Parameter | Purpose | Default |
+|---|---|---|
+| `-Configuration` | Build configuration passed to `dotnet pack` | `Release` |
+| `-PackageOutput` | Local feed directory, absolute or relative to the repository root | `.local-nuget` |
+| `-SourceName` | NuGet source name for the current user | `Gondwana-Local` |
+
+Local builds keep a commit suffix even on `master` to avoid replacing a released package. A rerun preserves older versions in the feed and refreshes cached copies of the same local version when the package bytes changed. If the directory is already registered, the script reuses and enables that source. If the requested source name points elsewhere, choose another `-SourceName` for this checkout.
+
+The check skips the WebAssembly workload prompt. It verifies package restore for all three hosts. Install `wasm-tools` to build the native Blazor game.
+
+## Updating an existing game
+
+Reinstalling leaves existing solutions unchanged. Generated projects pin the exact template version. For example, a reference to `[2.7.1-g7196d25f]` requires that specific build. A different commit or plain `2.7.1` cannot satisfy it.
+
+To move to the new build, open PowerShell in the **game solution directory**. Enter the package version printed by the installer, including any suffix and omitting the square brackets.
+
+```powershell
+$version = Read-Host 'Local Gondwana package version'
+gondwana upgrade --version $version --dry-run
+```
+
+Review the proposed changes for Shared and each host. To apply them, run the following in the same shell.
+
+```powershell
+gondwana upgrade --version $version
+dotnet restore
+```
+
+If restore still fails, run `dotnet nuget list source` from the game directory. Check that the local feed is enabled and that the game's `NuGet.Config` allows Gondwana packages from it. Keep your usual sources available for third-party dependencies.
+
+---
+
 # `Reinstall-Gondwana-Cli.ps1`
 
 This script supports local development of:
@@ -278,7 +324,7 @@ Tooling/Gondwana.Templates
 
 without publishing a new template package.
 
-The reinstall script packs only the templates. To restore a game generated from a local build, also pack the matching runtime and host projects from the same commit and configuration into a local feed. Include that feed and your usual third-party sources in the game’s NuGet configuration.
+This script packs only the templates. Use [`Reinstall-Gondwana-Local.ps1`](#reinstall-gondwana-localps1) when you also need matching engine and platform packages for game restore.
 
 It:
 
@@ -308,12 +354,13 @@ Examples:
     -PackageOutput artifacts\local-templates
 ```
 
-The practical difference between the two reinstall scripts is the .NET installation mechanism:
+Choose the script according to what you need to install.
 
-| Script | Installation mechanism |
+| Script | Installs |
 |---|---|
-| `Reinstall-Gondwana-Cli.ps1` | `dotnet tool` |
-| `Reinstall-Gondwana-Templates.ps1` | `dotnet new` |
+| `Reinstall-Gondwana-Local.ps1` | Local runtime packages, user-level NuGet source, global CLI, and templates |
+| `Reinstall-Gondwana-Cli.ps1` | Global CLI via `dotnet tool` |
+| `Reinstall-Gondwana-Templates.ps1` | Templates via `dotnet new` |
 
 ---
 
@@ -868,7 +915,7 @@ That matters for:
 - changelog generation
 - releases
 
-The local reinstall scripts mostly modify disposable developer state and can normally be rerun after a failure.
+You can rerun the local reinstall scripts after a failure. The global CLI, installed templates, and user-level NuGet source persist across shells. Before deleting a local feed, remove its registration with `dotnet nuget remove source Gondwana-Local`, substituting your source name if you used `-SourceName`. Games pinned to unpublished versions may still need packages from that feed.
 
 The release and publication tools operate on persistent repository or public package state and therefore include stronger validation, preview, conflict/race detection, or explicit confirmation.
 
