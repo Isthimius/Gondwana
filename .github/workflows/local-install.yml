@@ -47,7 +47,19 @@ jobs:
       - name: Reinstall the same version with PowerShell 7 and verify source reuse
         shell: pwsh
         run: |
+          # Exercise a stale copy of this exact build in a disposable cache.
+          $env:NUGET_PACKAGES = Join-Path $env:RUNNER_TEMP 'test cache'
+          $feed = Join-Path $env:GITHUB_WORKSPACE '.local-nuget/test feed'
+          $core = Get-ChildItem -LiteralPath $feed | Where-Object { $_.Name -match '^Gondwana\.[0-9].*\.nupkg$' }
+          $version = $core.Name -replace '^Gondwana\.|\.nupkg$', ''
+          $stale = New-Item -ItemType Directory -Path "$env:NUGET_PACKAGES/gondwana/$version" -Force
+          Set-Content -LiteralPath "$stale/$($core.Name)" -Value 'stale cached bytes'
+          Set-Content -LiteralPath "$stale/stale.txt" -Value 'old extraction'
+          Set-Content -LiteralPath "$env:NUGET_PACKAGES/gondwana/keep.txt" -Value 'unrelated cache data'
+
           ./Tooling/scripts/Reinstall-Gondwana-Local.ps1 -PackageOutput '.local-nuget/test feed'
+          if (Test-Path -LiteralPath "$stale/stale.txt") { throw 'Stale package remained in the cache.' }
+          if (!(Test-Path -LiteralPath "$env:NUGET_PACKAGES/gondwana/keep.txt")) { throw 'Cleared unrelated cache data.' }
           if (!(Test-Path -LiteralPath '.local-nuget/test feed/keep.txt')) { throw 'Feed was replaced.' }
           [xml] $config = Get-Content -Raw -LiteralPath "$env:APPDATA/NuGet/NuGet.Config"
           $sources = $config.SelectNodes("/configuration/packageSources/add[@key='Gondwana-Local']")
