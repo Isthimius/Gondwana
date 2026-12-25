@@ -1,0 +1,53 @@
+name: Local Gondwana install
+
+on:
+  pull_request:
+    paths:
+      - 'Tooling/scripts/Reinstall-Gondwana-Local.ps1'
+      - '.github/workflows/local-install.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-install:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # The runner is disposable. Exercise the real per-user configuration,
+      # global tool and installed templates without publishing anything.
+      - name: Install from outside the repository using Windows PowerShell
+        shell: powershell
+        working-directory: ${{ runner.temp }}
+        run: |
+          & "$env:GITHUB_WORKSPACE/Tooling/scripts/Reinstall-Gondwana-Local.ps1" -PackageOutput '.local-nuget/test feed'
+          $feed = "$env:GITHUB_WORKSPACE/.local-nuget/test feed"
+          $core = @(Get-ChildItem -LiteralPath $feed | Where-Object { $_.Name -match '^Gondwana\.[0-9].*\.nupkg$' })
+          if ($core.Count -ne 1) { throw 'Expected one local engine package.' }
+          if ($core[0].Name -notmatch '^Gondwana\.(.+)\.nupkg$') { throw 'No engine version.' }
+          $version = $Matches[1]
+          foreach ($project in Get-ChildItem "$env:GITHUB_WORKSPACE/Gondwana*/*.csproj") {
+              if (!(Test-Path -LiteralPath "$feed/$($project.BaseName).$version.nupkg")) {
+                  throw "Missing runtime package for $project"
+              }
+          }
+          Set-Content -LiteralPath "$feed/keep.txt" -Value 'existing content'
+          dotnet nuget disable source Gondwana-Local
+
+      - name: Reinstall the same version with PowerShell 7 and verify source reuse
+        shell: pwsh
+        run: |
+          ./Tooling/scripts/Reinstall-Gondwana-Local.ps1 -PackageOutput '.local-nuget/test feed'
+          if (!(Test-Path -LiteralPath '.local-nuget/test feed/keep.txt')) { throw 'Feed was replaced.' }
+          [xml] $config = Get-Content -Raw -LiteralPath "$env:APPDATA/NuGet/NuGet.Config"
+          $sources = $config.SelectNodes("/configuration/packageSources/add[@key='Gondwana-Local']")
+          if ($sources.Count -ne 1) { throw 'Expected exactly one local source.' }
