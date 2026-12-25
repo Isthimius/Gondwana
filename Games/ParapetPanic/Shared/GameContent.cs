@@ -4,7 +4,7 @@ using Gondwana.Drawing.Tilesheets;
 
 namespace ParapetPanic.Shared;
 
-/// <summary>Owns the Studio archive and loads reusable definitions before scene creation.</summary>
+/// <summary>Opens the Studio archive and owns it for the lifetime of the game.</summary>
 public sealed class GameContent : IDisposable
 {
     public const string ArchiveName = "ParapetPanic.gaf";
@@ -13,9 +13,8 @@ public sealed class GameContent : IDisposable
 
     public AssetsFile Archive => _archive ?? throw new InvalidOperationException("Load assets first.");
 
-    // TODO: Load non-tilesheet assets such as audio, fonts, and data files.
-    // Engine.Managers.Assets.LoadOrCreate(...) loads a registered archive.
-    // Engine.Managers also exposes Scenes, Animations, Timers and RenderSurfaces.
+    // GameScene.CreateInitialScene calls LoadAll once for the archive's definitions.
+    // Use these earlier hooks only for additional content, such as fonts or raw images.
     public void LoadAssets(Stream stream)
     {
         // The host supplies a local file or the bytes already downloaded by the browser.
@@ -24,16 +23,18 @@ public sealed class GameContent : IDisposable
             sourcePath: stream is FileStream file ? file.Name : Path.GetFullPath(Path.Combine("assets", ArchiveName)));
     }
 
-    // TODO: Load tilesheets from the assets\ folder.
-    // A Tilesheet is an image atlas; TileSize tells Gondwana the size of one frame.
-    // Example:
-    //   var sheet = new Tilesheet("mySprite", @"assets\my-sprite.png");
-    //   sheet.TileSize = new System.Drawing.Size(64, 64);
+    // TODO: Decode any extra images that have no packed tilesheet definition.
+    // Example with an Image entry named hero.png in the archive:
+    //   using var image = Archive.Get(AssetTypes.Image, "hero.png")
+    //       ?? throw new InvalidOperationException("Missing hero.png");
+    //   var sheet = Engine.Managers.Tilesheets.LoadFromStream("hero", image);
+    //   sheet.DefaultRegion.TileSize = new System.Drawing.Size(64, 64);
     public void LoadTilesheets()
     {
     }
 
-    // TODO: Load animation cycle definitions after tilesheets are available.
+    // TODO: Define additional cycles in code using the sheets created above.
+    // Leave packed animations and their tilesheets to LoadAll.
     public void LoadAnimationCycles()
     {
     }
