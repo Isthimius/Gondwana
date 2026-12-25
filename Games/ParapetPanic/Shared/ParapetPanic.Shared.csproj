@@ -7,7 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Keep Gondwana packages aligned. Use gondwana upgrade to change versions together. -->
-    <PackageReference Include="Gondwana" Version="[2.7.1-g7196d25f]" />
-    <PackageReference Include="Gondwana.Widgets" Version="[2.7.1-g7196d25f]" />
+    <PackageReference Include="Gondwana" Version="[2.7.1-g3bfa21b5]" />
+    <PackageReference Include="Gondwana.Widgets" Version="[2.7.1-g3bfa21b5]" />
   </ItemGroup>
 </Project>

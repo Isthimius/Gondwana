@@ -11,12 +11,12 @@
   <ItemGroup>
     <ProjectReference Include="..\Shared\ParapetPanic.Shared.csproj" />
     <!-- Keep Gondwana packages aligned. Use gondwana upgrade to change versions together. -->
-    <PackageReference Include="Gondwana" Version="[2.7.1-g7196d25f]" />
-    <PackageReference Include="Gondwana.Hosting" Version="[2.7.1-g7196d25f]" />
-    <PackageReference Include="Gondwana.Blazor" Version="[2.7.1-g7196d25f]" />
-    <PackageReference Include="Gondwana.Blazor.Hosting" Version="[2.7.1-g7196d25f]" />
-    <PackageReference Include="Gondwana.Audio.Browser" Version="[2.7.1-g7196d25f]" />
-    <PackageReference Include="Gondwana.Widgets" Version="[2.7.1-g7196d25f]" />
+    <PackageReference Include="Gondwana" Version="[2.7.1-g3bfa21b5]" />
+    <PackageReference Include="Gondwana.Hosting" Version="[2.7.1-g3bfa21b5]" />
+    <PackageReference Include="Gondwana.Blazor" Version="[2.7.1-g3bfa21b5]" />
+    <PackageReference Include="Gondwana.Blazor.Hosting" Version="[2.7.1-g3bfa21b5]" />
+    <PackageReference Include="Gondwana.Audio.Browser" Version="[2.7.1-g3bfa21b5]" />
+    <PackageReference Include="Gondwana.Widgets" Version="[2.7.1-g3bfa21b5]" />
     <!-- Blazor WebAssembly -->
     <!-- Keep the Blazor runtime and development server on the same published patch.
 		     A floating 10.* range can select partially published Microsoft releases and break restore. -->

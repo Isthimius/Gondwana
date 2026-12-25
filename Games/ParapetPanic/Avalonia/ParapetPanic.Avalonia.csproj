@@ -9,11 +9,11 @@
   <ItemGroup>
     <ProjectReference Include="..\Shared\ParapetPanic.Shared.csproj" />
     <!-- Keep Gondwana packages aligned. Use gondwana upgrade to change versions together. -->
-    <PackageReference Include="Gondwana" Version="[2.7.1-g7196d25f]" />
-    <PackageReference Include="Gondwana.Hosting" Version="[2.7.1-g7196d25f]" />
-    <PackageReference Include="Gondwana.Avalonia" Version="[2.7.1-g7196d25f]" />
-    <PackageReference Include="Gondwana.Avalonia.Hosting" Version="[2.7.1-g7196d25f]" />
-    <PackageReference Include="Gondwana.Widgets" Version="[2.7.1-g7196d25f]" />
+    <PackageReference Include="Gondwana" Version="[2.7.1-g3bfa21b5]" />
+    <PackageReference Include="Gondwana.Hosting" Version="[2.7.1-g3bfa21b5]" />
+    <PackageReference Include="Gondwana.Avalonia" Version="[2.7.1-g3bfa21b5]" />
+    <PackageReference Include="Gondwana.Avalonia.Hosting" Version="[2.7.1-g3bfa21b5]" />
+    <PackageReference Include="Gondwana.Widgets" Version="[2.7.1-g3bfa21b5]" />
     <!--
             Avalonia.Desktop provides the AppBuilder.UsePlatformDetect() bootstrapper
             for Windows, macOS, and Linux desktop targets.
