@@ -22,6 +22,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         : $"{_records.Count} asset(s)";
 
     string? IEditorStatusSource.StatusMessage => _statusMessage;
+    MessageSeverity IEditorStatusSource.StatusSeverity => _statusSeverity;
 
     /// <summary>Gets the pane titles accepted by the pane visibility methods.</summary>
     public static IReadOnlyList<string> PaneNames { get; } =
@@ -110,6 +111,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
 
     private readonly DataGridView _grid;
     private string _statusMessage = string.Empty;
+    private MessageSeverity _statusSeverity;
     private readonly ToolStripComboBox _typeComboBox;
     private readonly ToolStripTextBox _searchTextBox;
 
@@ -240,7 +242,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
             {
                 if (IsDirty || !File.Exists(FilePath))
                 {
-                    SetStatus("Save this archive before opening a packed definition.");
+                    SetStatus("Save this archive before opening a packed definition.", MessageSeverity.Warning);
                     return;
                 }
 
@@ -424,7 +426,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
 
             SaveCopyTo(destination, password, encrypt);
             WorkspaceChanged();
-            SetStatus($"Saved copy: {destination}");
+            SetStatus($"Saved copy: {destination}", MessageSeverity.Success);
         }
         catch (InvalidDataException ex)
         {
@@ -553,7 +555,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
             }
         }
 
-        SetStatus($"Saved: {FilePath}");
+        SetStatus($"Saved: {FilePath}", MessageSeverity.Success);
     }
 
     /// <summary>
@@ -620,7 +622,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         _edits.AcceptSavedArchive(_assetsFile);
         SourceSaved?.Invoke();
         WorkspaceChanged();
-        SetStatus($"Saved: {FilePath}");
+        SetStatus($"Saved: {FilePath}", MessageSeverity.Success);
     }
 
     /// <inheritdoc/>
@@ -657,9 +659,10 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
             SetStatus(
                 History.CanUndo
                     ? $"Imported {count} asset(s). Undo available; Save to persist."
-                    : $"Imported {count} asset(s) without Undo (history budget). Earlier history cleared; Save to persist.");
+                    : $"Imported {count} asset(s) without Undo (history budget). Earlier history cleared; Save to persist.",
+                History.CanUndo ? MessageSeverity.Success : MessageSeverity.Warning);
         else
-            SetStatus("No new entries imported; archive and history unchanged.");
+            SetStatus("No new entries imported; archive and history unchanged.", MessageSeverity.Info);
 
         return count;
     }
@@ -678,7 +681,8 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         SetStatus(
             !changed ? "Replacement identical; archive and history unchanged." :
             History.CanUndo ? $"Replaced: {name}. Undo available; Save to persist." :
-            $"Replaced: {name} without Undo (history budget). Earlier history cleared; Save to persist.");
+            $"Replaced: {name} without Undo (history budget). Earlier history cleared; Save to persist.",
+            !changed ? MessageSeverity.Info : History.CanUndo ? MessageSeverity.Success : MessageSeverity.Warning);
 
         return changed;
     }
@@ -712,7 +716,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         }
         catch (OperationCanceledException)
         {
-            SetStatus("Import cancelled; archive and history unchanged.");
+            SetStatus("Import cancelled; archive and history unchanged.", MessageSeverity.Warning);
         }
         catch (Exception ex)
         {
@@ -742,7 +746,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         }
         catch (OperationCanceledException)
         {
-            SetStatus("Replacement cancelled; archive and history unchanged.");
+            SetStatus("Replacement cancelled; archive and history unchanged.", MessageSeverity.Warning);
         }
         catch (Exception ex)
         {
@@ -856,7 +860,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         History.ResetSaved();
         SourceSaved?.Invoke();
         WorkspaceChanged();
-        SetStatus(status + " Committed disk operation; not locally undoable. Earlier history cleared.");
+        SetStatus(status + " Committed disk operation; not locally undoable. Earlier history cleared.", MessageSeverity.Warning);
     }
 
     private void RenameSelectedAsset()
@@ -937,7 +941,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
                 dialog.FileName,
                 overwrite: true);
 
-            SetStatus($"Exported: {selected.AssetName}");
+            SetStatus($"Exported: {selected.AssetName}", MessageSeverity.Success);
         }
         catch (Exception ex)
         {
@@ -1069,9 +1073,10 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
             Enabled ? History : null,
             () => Enabled) || base.ProcessCmdKey(ref msg, keyData);
 
-    private void SetStatus(string message)
+    private void SetStatus(string message, MessageSeverity severity = MessageSeverity.Normal)
     {
         _statusMessage = message;
+        _statusSeverity = severity;
     }
 
     private void ShowError(string message, Exception ex) => ShowError(message + Environment.NewLine + Environment.NewLine + ex.Message);
@@ -1085,6 +1090,6 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
             MessageBoxButtons.OK,
             MessageBoxIcon.Error);
 
-        SetStatus(message);
+        SetStatus(message, MessageSeverity.Error);
     }
 }

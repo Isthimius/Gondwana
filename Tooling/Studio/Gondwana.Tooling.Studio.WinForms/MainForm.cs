@@ -242,7 +242,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         ReportError = ex =>
         {
             _output.Log($"Error: {ex.Message}");
-            _statusBar.Report($"Error: {ex.Message}");
+            _statusBar.Report($"Error: {ex.Message}", MessageSeverity.Error);
 
             ThemedMessageBox.Show(
                 this,
@@ -608,7 +608,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         InvalidateDependencies();
         _packages.Clear();
         Browser.RefreshDirectory();
-        _output.Log("Move committed within scope: " + plan.Scope);
+        _output.Log("Success: Move committed within scope: " + plan.Scope);
     }
 
     private void DeleteContent()
@@ -642,7 +642,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 InvalidateDependencies();
                 _packages.Clear();
                 Browser.RefreshDirectory();
-                _output.Log("Deletion committed within scope: " + plan.Scope);
+                _output.Log("Success: Deletion committed within scope: " + plan.Scope);
             },
             knownPasswords: null,
             validate: plan => ValidateDeletion(plan, null));
@@ -1173,8 +1173,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             if (model.Kind == "asset")
                 Browser.RefreshDirectory(); // authenticated archives can now be browsed without another prompt
 
-            _output.Log($"Opened {model.Path() ?? document.Text}");
-            _statusBar.Report($"Opened: {model.Caption}");
+            _output.Log($"Info: Opened {model.Path() ?? document.Text}");
+            _statusBar.Report($"Opened: {model.Caption}", MessageSeverity.Info);
 
             return document;
         }
@@ -1319,8 +1319,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
             await RunSaveUiAsync(() =>
             {
-                _output.Log($"Saved {model.Tooltip}");
-                _statusBar.Report($"Saved: {model.Caption}");
+                _output.Log($"Success: Saved {model.Tooltip}");
+                _statusBar.Report($"Saved: {model.Caption}", MessageSeverity.Success);
             });
 
             return true;

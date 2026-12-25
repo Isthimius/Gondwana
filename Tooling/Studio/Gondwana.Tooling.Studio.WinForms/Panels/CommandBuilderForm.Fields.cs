@@ -210,7 +210,7 @@ internal sealed partial class CommandBuilderForm
         _commands.Enabled = false;
         _edit.Enabled = false;
         ValidatePreview();
-        _feedback.Text = "Reading archive entry metadata…";
+        SetFeedback("Reading archive entry metadata…", MessageSeverity.Info);
 
         try
         {

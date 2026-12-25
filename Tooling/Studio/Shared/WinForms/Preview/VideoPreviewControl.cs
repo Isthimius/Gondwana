@@ -79,6 +79,7 @@ internal sealed class VideoPreviewControl : UserControl
             _volume.Value = (int)Math.Round(volume * 100);
 
         _play.Enabled = source is not null;
+        MessageColors.SetSeverity(_status, MessageSeverity.Info);
         _status.Text = source is null ? "Select a video resource." : "Press Play to load video and metadata.";
     }
 
@@ -95,6 +96,7 @@ internal sealed class VideoPreviewControl : UserControl
 
         float volume = _volume.Value / 100f;
         bool muted = _mute.Checked;
+        MessageColors.SetSeverity(_status, MessageSeverity.Normal);
         _timer.Start();
         await RunAsync(playback => playback.PlayAsync(volume, muted));
     }
@@ -151,6 +153,7 @@ internal sealed class VideoPreviewControl : UserControl
         if (status.Error is { } error)
         {
             Stop();
+            MessageColors.SetSeverity(_status, MessageSeverity.Error);
             _status.Text = "Playback unavailable: " + error;
             return;
         }
@@ -182,6 +185,7 @@ internal sealed class VideoPreviewControl : UserControl
         _presenter = null;
         _ = playback?.Retire();
         _position.Value = 0;
+        MessageColors.SetSeverity(_status, MessageSeverity.Normal);
         _status.Text = "Stopped";
         SetControlsEnabled(true);
         _canvas.Invalidate();

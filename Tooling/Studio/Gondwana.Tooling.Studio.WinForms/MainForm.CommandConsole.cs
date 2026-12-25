@@ -118,7 +118,7 @@ public sealed partial class MainForm
         }
         catch (Exception)
         {
-            _output.Log("CLI content changed or may have changed. Refresh Studio to verify sources.");
+            _output.Log("Warning: CLI content changed or may have changed. Refresh Studio to verify sources.");
         }
         finally
         {

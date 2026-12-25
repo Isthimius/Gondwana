@@ -17,8 +17,11 @@ public sealed class OutputPanelTests
     [InlineData("13:14:15 Warning: Missing reference.", "Warning")]
     [InlineData("13:14:15 [WARN] Missing reference.", "Warning")]
     [InlineData("13:14:15   warn: Indented warning.", "Warning")]
-    [InlineData("13:14:15 Info: Validation passed.", "Important")]
-    [InlineData("13:14:15 [IMPORTANT] Working directory changed.", "Important")]
+    [InlineData("13:14:15 Info: Validation passed.", "Info")]
+    [InlineData("13:14:15 [IMPORTANT] Working directory changed.", "Info")]
+    [InlineData("13:14:15 Success: Saved project.", "Success")]
+    [InlineData("13:14:15 [SUCCESS] Exported file.", "Success")]
+    [InlineData("13:14:15 Saved success.gscn", "Normal")]
     [InlineData("13:14:15 Opened errors.gscn", "Normal")]
     [InlineData("13:14:15 Imported warning-texture.png", "Normal")]
     [InlineData("13:14:15 Validation passed.", "Normal")]
@@ -43,9 +46,9 @@ public sealed class OutputPanelTests
             var timestamp = line[..line.IndexOf(' ')];
             Assert.Equal(3, timestamp.Split(separator, StringSplitOptions.None).Length);
             Assert.EndsWith(" Error: Unable to save", line);
-            Assert.Equal(OutputSeverity.Error, OutputPanel.Classify(line));
+            Assert.Equal(MessageSeverity.Error, OutputPanel.Classify(line));
             // Previously logged colon-based lines remain recognizable even after changing culture.
-            Assert.Equal(OutputSeverity.Warning, OutputPanel.Classify("13:14:15 Warning: Missing reference."));
+            Assert.Equal(MessageSeverity.Warning, OutputPanel.Classify("13:14:15 Warning: Missing reference."));
         }
         finally
         {
@@ -60,11 +63,11 @@ public sealed class OutputPanelTests
     public void SeverityColorsRemainLegibleInAllThemes(ToolingTheme theme)
     {
         var palette = ToolingPalette.For(theme);
-        Assert.Equal(palette.Foreground, OutputPanel.ColorFor(OutputSeverity.Normal, theme));
+        Assert.Equal(palette.Foreground, MessageColors.For(MessageSeverity.Normal, theme));
 
-        foreach (var severity in new[] { OutputSeverity.Warning, OutputSeverity.Error, OutputSeverity.Important })
+        foreach (var severity in new[] { MessageSeverity.Warning, MessageSeverity.Error, MessageSeverity.Info, MessageSeverity.Success })
         {
-            var color = OutputPanel.ColorFor(severity, theme);
+            var color = MessageColors.For(severity, theme);
             Assert.NotEqual(palette.Foreground, color);
             Assert.True(Contrast(color, palette.Background) >= 4.5, $"{theme} {severity} background contrast");
             Assert.True(Contrast(color, palette.Surface) >= 4.5, $"{theme} {severity} surface contrast");
@@ -80,31 +83,31 @@ public sealed class OutputPanelTests
         using var panel = new OutputPanel(vm);
         var box = Assert.IsType<RichTextBox>(Assert.Single(panel.Controls));
 
-        AssertLineColor("Normal message", OutputSeverity.Normal);
-        AssertLineColor("Warning: Preview incomplete", OutputSeverity.Warning);
+        AssertLineColor("Normal message", MessageSeverity.Normal);
+        AssertLineColor("Warning: Preview incomplete", MessageSeverity.Warning);
 
         vm.Log("Error: Unable to save");
         vm.Log("Info: Scan completed");
-        AssertLineColor("Error: Unable to save", OutputSeverity.Error);
-        AssertLineColor("Info: Scan completed", OutputSeverity.Important);
-        AssertLineColor("Normal message", OutputSeverity.Normal);
+        AssertLineColor("Error: Unable to save", MessageSeverity.Error);
+        AssertLineColor("Info: Scan completed", MessageSeverity.Info);
+        AssertLineColor("Normal message", MessageSeverity.Normal);
 
         // An insertion in the middle must repaint subsequent entries instead of appending.
         vm.Lines.Insert(1, "12:00:00 [WARN] Inserted warning");
-        AssertLineColor("Inserted warning", OutputSeverity.Warning);
-        AssertLineColor("Error: Unable to save", OutputSeverity.Error);
+        AssertLineColor("Inserted warning", MessageSeverity.Warning);
+        AssertLineColor("Error: Unable to save", MessageSeverity.Error);
 
         vm.Lines.Clear();
         vm.Log("Error: Fresh state");
         Assert.DoesNotContain("Preview incomplete", box.Text);
-        AssertLineColor("Fresh state", OutputSeverity.Error);
+        AssertLineColor("Fresh state", MessageSeverity.Error);
 
-        void AssertLineColor(string needle, OutputSeverity severity)
+        void AssertLineColor(string needle, MessageSeverity severity)
         {
             int index = box.Text.IndexOf(needle, StringComparison.Ordinal);
             Assert.True(index >= 0, $"Missing: {needle}");
             box.Select(index, needle.Length);
-            Assert.Equal(OutputPanel.ColorFor(severity, ToolingAppearance.Current), box.SelectionColor);
+            Assert.Equal(MessageColors.For(severity, ToolingAppearance.Current), box.SelectionColor);
         }
     });
 
@@ -112,12 +115,13 @@ public sealed class OutputPanelTests
     public void SeverityColorsSurviveThemingAndOwnerDisableEnableCycle() => Sta(() =>
     {
         var vm = new OutputViewModel();
-        List<(string Message, OutputSeverity Severity)> messages =
+        List<(string Message, MessageSeverity Severity)> messages =
         [
-            ("Opened island.gscn", OutputSeverity.Normal),
-            ("Info: Working directory selected", OutputSeverity.Important),
-            ("Warning: Preview incomplete", OutputSeverity.Warning),
-            ("Error: Unable to load source", OutputSeverity.Error)
+            ("Opened island.gscn", MessageSeverity.Normal),
+            ("Info: Working directory selected", MessageSeverity.Info),
+            ("Warning: Preview incomplete", MessageSeverity.Warning),
+            ("Success: Saved island.gscn", MessageSeverity.Success),
+            ("Error: Unable to load source", MessageSeverity.Error)
         ];
 
         foreach (var message in messages)
@@ -135,11 +139,11 @@ public sealed class OutputPanelTests
         // Workspace startup and refresh disable the shell while output continues.
         owner.Enabled = false;
         Assert.False(box.Enabled);
-        messages.Add(("Warning: Dependency unavailable during loading", OutputSeverity.Warning));
+        messages.Add(("Warning: Dependency unavailable during loading", MessageSeverity.Warning));
         vm.Log(messages[^1].Message);
         owner.Enabled = true;
         Assert.True(box.Enabled);
-        messages.Add(("Info: Refresh completed", OutputSeverity.Important));
+        messages.Add(("Info: Refresh completed", MessageSeverity.Info));
         vm.Log(messages[^1].Message);
         ToolingAppearance.Apply(owner);
         AssertTextAndColors();
@@ -153,7 +157,7 @@ public sealed class OutputPanelTests
                 int index = box.Text.IndexOf(message.Message, StringComparison.Ordinal);
                 Assert.True(index >= 0, $"Missing: {message.Message}");
                 box.Select(index, message.Message.Length);
-                Assert.Equal(OutputPanel.ColorFor(message.Severity, ToolingAppearance.Current), box.SelectionColor);
+                Assert.Equal(MessageColors.For(message.Severity, ToolingAppearance.Current), box.SelectionColor);
             }
         }
     });
@@ -187,9 +191,9 @@ public sealed class OutputPanelTests
         Assert.True(warning >= 0);
         Assert.True(error > warning);
         box.Select(warning, "Warning:".Length);
-        Assert.Equal(OutputPanel.ColorFor(OutputSeverity.Warning, ToolingAppearance.Current), box.SelectionColor);
+        Assert.Equal(MessageColors.For(MessageSeverity.Warning, ToolingAppearance.Current), box.SelectionColor);
         box.Select(error, "Error:".Length);
-        Assert.Equal(OutputPanel.ColorFor(OutputSeverity.Error, ToolingAppearance.Current), box.SelectionColor);
+        Assert.Equal(MessageColors.For(MessageSeverity.Error, ToolingAppearance.Current), box.SelectionColor);
     });
 
     private static double Contrast(Color a, Color b)

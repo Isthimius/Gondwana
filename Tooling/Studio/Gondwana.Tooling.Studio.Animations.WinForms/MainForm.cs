@@ -475,7 +475,7 @@ internal sealed partial class MainForm : Form
 
             if (!DefinitionMember.Select(AssetTypes.AnimationDefinition, member, tab.Document.Definitions,
                     definition => definition.Key, tab.Editor.SelectDefinition, () => tab.Document.Definition))
-                _statusBar.Report($"Animation '{member}' could not be selected in {tab.Document.FilePath}.");
+                _statusBar.Report($"Animation '{member}' could not be selected in {tab.Document.FilePath}.", MessageSeverity.Warning);
         });
 
     private void NewDocument()

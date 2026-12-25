@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using System.Text;
 using Gondwana.Tooling.Studio.Core.Extensibility;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
@@ -133,6 +133,7 @@ internal sealed partial class PluginManagerPanel
                 await OnUi(() =>
                 {
                     StatusLabel.Text = "Saving reviewed package operation…";
+                    MessageColors.SetSeverity(StatusLabel, MessageSeverity.Info);
                     return true;
                 });
 
@@ -191,6 +192,7 @@ internal sealed partial class PluginManagerPanel
                 UpdateActions();
                 EnabledChoice.Enabled = false;
                 StatusLabel.Text = "Inspecting and staging plugin files. Current plugins remain unchanged…";
+                MessageColors.SetSeverity(StatusLabel, MessageSeverity.Info);
                 UseWaitCursor = true;
                 return true;
             }))
@@ -238,7 +240,10 @@ internal sealed partial class PluginManagerPanel
                 operation.State,
                 operation.Diagnostic ?? "Applies before discovery at the next safe startup.");
 
-            PendingGrid.Rows[index].Tag = operation;
+            var row = PendingGrid.Rows[index];
+            row.Tag = operation;
+            row.Cells[2].Style.ForeColor = MessageColors.For(OperationSeverity(operation));
+            row.Cells[3].Style.ForeColor = row.Cells[2].Style.ForeColor;
 
             if (operation.PluginId == selected)
                 restore = PendingGrid.Rows[index];
@@ -273,36 +278,57 @@ internal sealed partial class PluginManagerPanel
         };
     }
 
+    internal static MessageSeverity OperationSeverity(PluginPackageOperation operation) => operation.State switch
+    {
+        PluginPackageOperationState.Failed or PluginPackageOperationState.RecoveryRequired => MessageSeverity.Error,
+        PluginPackageOperationState.Committed when operation.Diagnostic is null => MessageSeverity.Success,
+        PluginPackageOperationState.Applying => MessageSeverity.Info,
+        _ => MessageSeverity.Warning
+    };
+
     private void ShowPendingDetails()
     {
         if (PendingGrid.CurrentRow?.Tag is not PluginPackageOperation operation)
             return;
 
-        DetailsBox.Text =
-            $"Package operation: {operation.Kind}\r\nPlugin: {operation.Name}\r\nID: {operation.PluginId}\r\nInstalled version: {operation.PreviousVersion ?? operation.Version}\r\nProposed version: {operation.Version}\r\nState: {operation.State}\r\nDestination: {Path.Combine(_operations!.PluginRoot, operation.Folder)}\r\nDiagnostics: {operation.Diagnostic ?? "Restart required; close all Studio instances before restarting."}\r\nActivation preferences are unchanged. Current plugin instances remain loaded until exit.";
+        var severity = OperationSeverity(operation);
+        DetailsBox.SetDiagnostics(
+        [
+            ($"Package operation: {operation.Kind}", MessageSeverity.Info),
+            ($"Plugin: {operation.Name}", MessageSeverity.Normal),
+            ($"ID: {operation.PluginId}", MessageSeverity.Normal),
+            ($"Installed version: {operation.PreviousVersion ?? operation.Version}", MessageSeverity.Normal),
+            ($"Proposed version: {operation.Version}", MessageSeverity.Normal),
+            ($"State: {operation.State}", severity),
+            ($"Destination: {Path.Combine(_operations!.PluginRoot, operation.Folder)}", MessageSeverity.Normal),
+            ($"Diagnostics: {operation.Diagnostic ?? "Restart required; close all Studio instances before restarting."}", severity),
+            ("Activation preferences are unchanged. Current plugin instances remain loaded until exit.", MessageSeverity.Normal)
+        ]);
+        DetailsBox.Select(0, 0);
     }
 
-    internal static string PreviewText(PluginPackagePreview preview)
+    private static IEnumerable<(string Text, MessageSeverity Severity)> PreviewMessages(PluginPackagePreview preview)
     {
-        var text = new StringBuilder();
         var m = preview.Manifest;
-        text.AppendLine($"{preview.Operation.Kind}: {m.Name}");
-
-        text.AppendLine(
-            $"ID: {m.Id}\r\nVersion: {m.Version}\r\nInstalled version: {preview.Operation.PreviousVersion ?? "Not applicable"}\r\nChange: {preview.VersionChange}");
-
-        text.AppendLine(
-            $"Author: {m.Author ?? "Not declared"}\r\nDescription: {m.Description ?? "Not declared"}\r\nEntry assembly: {m.EntryAssembly}\r\nContract: {m.ContractVersion} (Studio supports {PluginManifest.SupportedContractVersion})");
-
-        text.AppendLine(
-            $"Destination: {preview.Destination}\r\nDependency/support files: {string.Join(", ", preview.Dependencies)}");
-
-        text.AppendLine(
-            "\r\nChanges take effect before discovery at the next safe startup. Close all other Studio instances first. Activation preferences are preserved.");
-
-        text.AppendLine("\r\n" + PluginPackagePreview.TrustWarning);
-        return text.ToString();
+        yield return ($"{preview.Operation.Kind}: {m.Name}", MessageSeverity.Info);
+        yield return ($"ID: {m.Id}", MessageSeverity.Normal);
+        yield return ($"Version: {m.Version}", MessageSeverity.Normal);
+        yield return ($"Installed version: {preview.Operation.PreviousVersion ?? "Not applicable"}", MessageSeverity.Normal);
+        yield return ($"Change: {preview.VersionChange}", MessageSeverity.Info);
+        yield return ($"Author: {m.Author ?? "Not declared"}", MessageSeverity.Normal);
+        yield return ($"Description: {m.Description ?? "Not declared"}", MessageSeverity.Normal);
+        yield return ($"Entry assembly: {m.EntryAssembly}", MessageSeverity.Normal);
+        yield return ($"Contract: {m.ContractVersion} (Studio supports {PluginManifest.SupportedContractVersion})", MessageSeverity.Normal);
+        yield return ($"Destination: {preview.Destination}", MessageSeverity.Normal);
+        yield return ($"Dependency/support files: {string.Join(", ", preview.Dependencies)}", MessageSeverity.Normal);
+        yield return ("", MessageSeverity.Normal);
+        yield return ("Changes take effect before discovery at the next safe startup. Close all other Studio instances first. Activation preferences are preserved.", MessageSeverity.Warning);
+        yield return ("", MessageSeverity.Normal);
+        yield return (PluginPackagePreview.TrustWarning, MessageSeverity.Warning);
     }
+
+    internal static string PreviewText(PluginPackagePreview preview) =>
+        string.Join(Environment.NewLine, PreviewMessages(preview).Select(message => message.Text));
 
     private static bool ShowPreview(PluginPackagePreview preview)
     {
@@ -317,14 +343,8 @@ internal sealed partial class PluginManagerPanel
             MaximizeBox = false
         };
 
-        var details = new TextBox
-        {
-            Multiline = true,
-            ReadOnly = true,
-            Dock = DockStyle.Fill,
-            ScrollBars = ScrollBars.Both,
-            Text = PreviewText(preview)
-        };
+        var details = new ValidationTextBox { AccessibleName = "Plugin package review and trust warning" };
+        details.SetDiagnostics(PreviewMessages(preview));
 
         var consent = new CheckBox
         {

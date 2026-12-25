@@ -1,7 +1,5 @@
 namespace Gondwana.Tooling.Studio.Shared.WinForms;
 
-internal enum MessageSeverity { Normal, Info, Success, Warning, Error }
-
 /// <summary>Read-only validation messages with theme-aware severity colors.</summary>
 internal sealed class ValidationTextBox : RichTextBox
 {
@@ -43,7 +41,7 @@ internal sealed class ValidationTextBox : RichTextBox
             if (line.Length > 0)
             {
                 Select(offset, line.Length);
-                SelectionColor = ColorFor(severity, ToolingAppearance.Current);
+                SelectionColor = MessageColors.For(severity, ToolingAppearance.Current);
             }
 
             offset += line.Length + 1;
@@ -76,19 +74,6 @@ internal sealed class ValidationTextBox : RichTextBox
         return MessageSeverity.Normal;
     }
 
-    internal static Color ColorFor(string message, ToolingTheme theme) => ColorFor(SeverityFor(message), theme);
-
-    private static Color ColorFor(MessageSeverity severity, ToolingTheme theme)
-    {
-        bool light = theme == ToolingTheme.Light;
-
-        return severity switch
-        {
-            MessageSeverity.Success => light ? Color.FromArgb(0, 116, 48) : Color.FromArgb(112, 214, 134),
-            MessageSeverity.Info => light ? Color.FromArgb(0, 86, 173) : Color.FromArgb(114, 186, 255),
-            MessageSeverity.Warning => light ? Color.FromArgb(143, 95, 0) : Color.FromArgb(255, 206, 99),
-            MessageSeverity.Error => light ? Color.FromArgb(178, 34, 34) : Color.FromArgb(255, 111, 112),
-            _ => ToolingPalette.For(theme).Foreground
-        };
-    }
+    internal static Color ColorFor(string message, ToolingTheme theme) =>
+        MessageColors.For(SeverityFor(message), theme);
 }

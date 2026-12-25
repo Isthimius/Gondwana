@@ -5,7 +5,9 @@ public sealed class ThemeStripRenderer(ToolingPalette palette)
 {
     protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
     {
-        e.TextColor = !e.Item.Enabled ? palette.DisabledForeground : palette.Foreground;
+        e.TextColor = !e.Item.Enabled
+            ? palette.DisabledForeground
+            : MessageColors.StyledColor(e.Item, palette.Foreground);
         base.OnRenderItemText(e);
     }
 

@@ -73,7 +73,7 @@ internal sealed class AssetPreviewSession : IDisposable
                         var imageSource = string.IsNullOrWhiteSpace(sheet.Image?.AssetEntryName)
                             ? sheet.Image?.FilePath
                             : $"{sheet.Image.AssetsFilePath ?? Path.GetFileName(Resource.Path)} :: {sheet.Image.AssetEntryName}";
-                        content.Metadata = $"{sheet.Name} · {content.Image.Width} × {content.Image.Height}\n{imageSource}";
+                        content.Description = $"{sheet.Name} · {content.Image.Width} × {content.Image.Height}\n{imageSource}";
                         break;
                     case VideoDefinition video:
                         var clip = selected as VideoResourceDefinition ?? video.Resources.FirstOrDefault()
@@ -82,12 +82,12 @@ internal sealed class AssetPreviewSession : IDisposable
                         if (clip.Validate().FirstOrDefault() is { } error)
                             throw new InvalidDataException(error);
 
-                        content.Metadata = $"{video.Key} · {clip.Key}\nVolume {clip.Volume:0.##} · Speed {clip.PlaybackSpeed:0.##}× · Loop {clip.IsLooping}";
+                        content.Description = $"{video.Key} · {clip.Key}\nVolume {clip.Volume:0.##} · Speed {clip.PlaybackSpeed:0.##}× · Loop {clip.IsLooping}";
 
                         if (clip.ResolveLocation(Resource.BaseDirectory) is { } location)
                             content.Video = LocalVideo(new(location.Path, AssetTypes.Video, location.AssetEntryName), clip);
                         else
-                            content.Metadata += "\nURI playback is unavailable in archive previews.";
+                            content.Warnings.Add("URI playback is unavailable in archive previews.");
 
                         break;
                     case AudioDefinition audio:
@@ -98,10 +98,10 @@ internal sealed class AssetPreviewSession : IDisposable
                             Resource.BaseDirectory,
                             Resource.ArchivePath,
                             Packages));
-                        content.Metadata = $"{audio.Key} · {sound.Key}\nVolume {sound.Volume:0.##} · Pan {sound.Pan:0.##} · Speed {sound.PlaybackSpeed:0.##}×";
+                        content.Description = $"{audio.Key} · {sound.Key}\nVolume {sound.Volume:0.##} · Pan {sound.Pan:0.##} · Speed {sound.PlaybackSpeed:0.##}×";
                         break;
                     case Gondwana.Drawing.Animation.AnimationStateMachineDefinition machine:
-                        content.Metadata = $"{machine.Key} · Default state: {machine.DefaultState}\n{machine.States.Count} states · {machine.Transitions.Count} transitions";
+                        content.Description = $"{machine.Key} · Default state: {machine.DefaultState}\n{machine.States.Count} states · {machine.Transitions.Count} transitions";
                         break;
                     case AnimationDefinition animation:
                         LoadAnimation(content, animation);
@@ -150,7 +150,7 @@ internal sealed class AssetPreviewSession : IDisposable
     private void LoadAnimation(AssetPreviewContent content, AnimationDefinition animation)
     {
         content.Animation = animation;
-        content.Metadata = $"{animation.Key} · {animation.Frames.Count} frames · {animation.CycleType}";
+        content.Description = $"{animation.Key} · {animation.Frames.Count} frames · {animation.CycleType}";
         var sources = new List<TilesheetSource>();
 
         foreach (var reference in animation.TilesheetSources)
@@ -161,7 +161,7 @@ internal sealed class AssetPreviewSession : IDisposable
             sources.Add(source);
 
             if (source.PreviewWarning is { } warning)
-                content.Metadata += "\n" + warning;
+                content.Warnings.Add(warning);
         }
 
         foreach (var frame in animation.Frames)
@@ -174,7 +174,7 @@ internal sealed class AssetPreviewSession : IDisposable
         }
 
         if (content.Frames.Values.Any(frame => frame is null))
-            content.Metadata += "\nOne or more animation frames have missing or invalid sources.";
+            content.Warnings.Add("One or more animation frames have missing or invalid sources.");
     }
 
     private AuthoringResource Dependency(
@@ -210,7 +210,7 @@ internal sealed class AssetPreviewSession : IDisposable
         _sceneCellsRemaining -= cells;
         var sheets = new List<SceneTilesheetSource>();
         var animations = new List<SceneAnimationSource>();
-        content.Metadata = $"{scene.ID} · {scene.Layers.Count} layers · {cells:N0} cells";
+        content.Description = $"{scene.ID} · {scene.Layers.Count} layers · {cells:N0} cells";
 
         foreach (var reference in scene.TilesheetSources)
         {
@@ -225,7 +225,7 @@ internal sealed class AssetPreviewSession : IDisposable
             sheets.Add(source);
 
             if (source.PreviewWarning is { } warning)
-                content.Metadata += "\n" + warning;
+                content.Warnings.Add(warning);
         }
 
         foreach (var reference in scene.AnimationSources.Where(item => !item.IsStateMachine))
@@ -239,7 +239,7 @@ internal sealed class AssetPreviewSession : IDisposable
                 reference.AssetEntryName);
             var source = Source(resource, reference.AnimationKey, () => new SceneAnimationSource(resource, _resolver.LoadAnimation(resource, reference.AnimationKey), Packages));
             animations.Add(source);
-            content.Metadata += string.Concat(source.Diagnostics.Select(warning => "\n" + warning));
+            content.Warnings.AddRange(source.Diagnostics);
         }
 
         var renderer = new ScenePreviewRenderer();
@@ -261,7 +261,7 @@ internal sealed class AssetPreviewSession : IDisposable
 
                 if (string.IsNullOrWhiteSpace(placement.TemplateKey))
                 {
-                    content.Metadata += $"\nSprite placement on layer '{layer.ID}' requires a GSPR template key.";
+                    content.Warnings.Add($"Sprite placement on layer '{layer.ID}' requires a GSPR template key.");
                     continue;
                 }
 
@@ -283,7 +283,7 @@ internal sealed class AssetPreviewSession : IDisposable
             }
         }
 
-        content.Metadata += $" · {spriteCount} sprite placements";
+        content.Description += $" · {spriteCount} sprite placements";
         content.SceneBounds = renderer.CalculateWorldBounds(scene.Layers.Where(layer => layer.Visible && layer.Columns > 0 && layer.Rows > 0).ToArray());
         content.Scene = scene;
     }
@@ -328,7 +328,7 @@ internal sealed class AssetPreviewSession : IDisposable
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException or Newtonsoft.Json.JsonException)
             {
-                content.Metadata += $"\nSprite template '{key}': {ex.Message}";
+                content.Warnings.Add($"Sprite template '{key}': {ex.Message}");
             }
         }
 
@@ -350,7 +350,7 @@ internal sealed class AssetPreviewSession : IDisposable
                 }
                 catch (Exception ex) when (ex is IOException or InvalidDataException or Newtonsoft.Json.JsonException)
                 {
-                    content.Metadata += $"\nGSPR '{resource.EntryName}': {ex.Message}";
+                    content.Warnings.Add($"GSPR '{resource.EntryName}': {ex.Message}");
                     continue;
                 }
 
@@ -422,7 +422,7 @@ internal sealed class AssetPreviewSession : IDisposable
         content.Sprite = sprite;
         content.SpriteFrame = frame;
         content.SpriteSource = sheet;
-        content.Metadata = $"{sprite.Key}\n{frame.Tilesheet} : {frame.RegionName} ({frame.XTile}, {frame.YTile})\n{region.TileSize.Width} × {region.TileSize.Height}";
+        content.Description = $"{sprite.Key}\n{frame.Tilesheet} : {frame.RegionName} ({frame.XTile}, {frame.YTile})\n{region.TileSize.Width} × {region.TileSize.Height}";
     }
 
     private VideoPreviewSource LocalVideo(AuthoringResource resource, VideoResourceDefinition? clip = null)
@@ -470,20 +470,20 @@ internal sealed class AssetPreviewSession : IDisposable
                 content.Image = AuthoringPreviewImage.Decode(stream, Packages);
             }
 
-            content.Metadata = $"{content.Image.Width} × {content.Image.Height}";
+            content.Description = $"{content.Image.Width} × {content.Image.Height}";
         }
         else if (extension is ".txt" or ".json" or ".xml" or ".svg" or ".csv" or ".md" or ".ini" or ".yaml" or ".yml" or ".log" or ".cs")
         {
             using var stream = Packages.OpenAsset(resource.Path, resource.AssetType, resource.EntryName!);
             var bytes = new byte[64 * 1024];
             int count = stream.ReadAtLeast(bytes, bytes.Length, false);
-            content.Metadata = System.Text.Encoding.UTF8.GetString(bytes, 0, count).TrimStart('\uFEFF');
+            content.Description = System.Text.Encoding.UTF8.GetString(bytes, 0, count).TrimStart('\uFEFF');
 
             if (stream.Length > count)
-                content.Metadata += "\n[Preview truncated]";
+                content.Warnings.Add("[Preview truncated]");
         }
         else
-            content.Metadata = "No inline preview for this format.";
+            content.Warnings.Add("No inline preview for this format.");
     }
 
     private T Source<T>(AuthoringResource resource, string identity, Func<T> load) where T : IDisposable

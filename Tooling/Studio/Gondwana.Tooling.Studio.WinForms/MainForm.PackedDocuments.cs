@@ -178,7 +178,7 @@ public sealed partial class MainForm
                 RestoreFocusedControl(opened.Document.Editor, focused);
 
             InvalidateDependencies();
-            _statusBar.Report($"Reloaded: {opened.Document.Caption}");
+            _statusBar.Report($"Reloaded: {opened.Document.Caption}", MessageSeverity.Success);
             return true;
         }
         catch (OperationCanceledException)

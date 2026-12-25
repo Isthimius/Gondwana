@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Gondwana.Tooling.Studio.Core.Commands;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.WinForms.Panels;
@@ -15,6 +16,11 @@ internal sealed partial class CommandConsolePanel
     private AnsiOutputParser _stdout = new();
     private AnsiOutputParser _stderr = new();
     private readonly Dictionary<FontStyle, Font> _styleFonts = new();
+
+    private bool _assetPlan;
+    private string? _linePrefix = "";
+    private MessageSeverity _lineSeverity;
+    private CliOutputStream? _lineStream;
 
     internal void QueueOutput(CliOutputChunk chunk)
     {
@@ -66,6 +72,7 @@ internal sealed partial class CommandConsolePanel
             _outputDropped = false;
         }
 
+        ResetLine();
         _transcript.Clear();
     }
 
@@ -84,7 +91,7 @@ internal sealed partial class CommandConsolePanel
         }
 
         if (dropped)
-            AppendNotice("Output backlog exceeded its limit; some output was discarded.", OutputSeverity.Warning);
+            AppendNotice("Output backlog exceeded its limit; some output was discarded.", MessageSeverity.Warning);
 
         if (runs.Length == 0)
             return;
@@ -97,12 +104,19 @@ internal sealed partial class CommandConsolePanel
         TrimAndRestoreSelection(viewport);
     }
 
-    internal void AppendNotice(string message, OutputSeverity severity = OutputSeverity.Normal)
+    internal void AppendCommand(string label)
     {
+        _assetPlan = label is "assets delete" or "assets move";
+        AppendNotice("gondwana> " + label, MessageSeverity.Info);
+    }
+
+    internal void AppendNotice(string message, MessageSeverity severity = MessageSeverity.Normal)
+    {
+        ResetLine();
         var viewport = CaptureViewport();
         _transcript.Select(_transcript.TextLength, 0);
         _transcript.SelectionFont = _consoleFont;
-        _transcript.SelectionColor = OutputPanel.ColorFor(severity, ToolingAppearance.Current);
+        _transcript.SelectionColor = MessageColors.For(severity);
         _transcript.SelectionBackColor = _transcript.BackColor;
         _transcript.SelectedText = message + "\n";
         TrimAndRestoreSelection(viewport);
@@ -114,7 +128,7 @@ internal sealed partial class CommandConsolePanel
         var foreground = style.Foreground is { } fg
             ? ResolveColor(fg, ToolingAppearance.Current)
             : stream == CliOutputStream.StandardError
-                ? OutputPanel.ColorFor(OutputSeverity.Warning, ToolingAppearance.Current)
+                ? MessageColors.For(MessageSeverity.Warning)
                 : _transcript.ForeColor;
         var background = style.Background is { } bg
             ? ResolveColor(bg, ToolingAppearance.Current)
@@ -144,11 +158,86 @@ internal sealed partial class CommandConsolePanel
             _styleFonts.Add(fontStyle, font);
         }
 
-        _transcript.Select(_transcript.TextLength, 0);
+        int start = _transcript.TextLength;
+        _transcript.Select(start, 0);
         _transcript.SelectionFont = font;
         _transcript.SelectionColor = foreground;
         _transcript.SelectionBackColor = background;
         _transcript.SelectedText = run.Text;
+        ColorMessages(run, stream, start);
+    }
+
+    private void ResetLine()
+    {
+        _linePrefix = "";
+        _lineSeverity = MessageSeverity.Normal;
+        _lineStream = null;
+    }
+
+    // The parser normalizes CR/LF to LF, but a single read can contain many lines
+    // or just part of a marker. Keep only a bounded prefix between reads. Never
+    // recolor explicit ANSI colors or combine prefixes from different streams.
+    private void ColorMessages(AnsiTextRun run, CliOutputStream stream, int start)
+    {
+        const int prefixLimit = 160;
+        bool plain = run.Style is { Foreground: null, Background: null, Inverse: false };
+        var text = run.Text.AsSpan();
+
+        foreach (var range in text.Split('\n'))
+        {
+            if (range.Start.Value != 0)
+                ResetLine();
+
+            var part = text[range];
+
+            if (part.IsEmpty)
+                continue;
+
+            if (!plain || (_lineStream.HasValue && _lineStream != stream))
+            {
+                _linePrefix = null;
+                _lineSeverity = MessageSeverity.Normal;
+                continue;
+            }
+
+            _lineStream = stream;
+            int preceding = 0;
+
+            if (_linePrefix is { } prefix)
+            {
+                preceding = prefix.Length;
+                var candidate = preceding == 0
+                    ? part
+                    : string.Concat(prefix.AsSpan(), part[..Math.Min(part.Length, prefixLimit - preceding)]).AsSpan();
+                _lineSeverity = ClassifyLine(candidate.TrimStart(), stream);
+                _linePrefix = _lineSeverity == MessageSeverity.Normal && candidate.Length < prefixLimit &&
+                    range.Start.Value + part.Length == text.Length
+                    ? candidate.ToString()
+                    : null;
+            }
+
+            if (_lineSeverity != MessageSeverity.Normal)
+            {
+                _transcript.Select(start + range.Start.Value - preceding, part.Length + preceding);
+                _transcript.SelectionColor = MessageColors.For(_lineSeverity);
+            }
+        }
+    }
+
+    private MessageSeverity ClassifyLine(ReadOnlySpan<char> text, CliOutputStream stream)
+    {
+        var severity = OutputPanel.ClassifyMarker(text);
+
+        if (severity != MessageSeverity.Normal || !_assetPlan || stream != CliOutputStream.StandardOutput)
+            return severity;
+
+        if (text.StartsWith("Deletion committed.", StringComparison.Ordinal) || text.StartsWith("Move committed;", StringComparison.Ordinal))
+            return MessageSeverity.Success;
+
+        if (text.StartsWith("Preview only.", StringComparison.Ordinal) || text.StartsWith("Preview only;", StringComparison.Ordinal))
+            return MessageSeverity.Info;
+
+        return AssetPlanMessages.SeverityFor(text);
     }
 
     private const int EmGetScrollPos = 0x04DD;

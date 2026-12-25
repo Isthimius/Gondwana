@@ -24,7 +24,7 @@ internal sealed partial class CommandBuilderForm : Form
         ScrollBars = ScrollBars.Vertical,
         MaxLength = 8192
     };
-    private readonly Label _feedback = new() { Dock = DockStyle.Fill, AutoSize = true, Text = "Loading CLI catalog…" };
+    private readonly Label _feedback = new() { Name = "CommandBuilderFeedback", Dock = DockStyle.Fill, AutoSize = true };
     private readonly Button _insert = new() { Name = "CommandBuilderInsert", Text = "Insert Command", AutoSize = true, Enabled = false };
     private readonly Button _execute = new() { Name = "CommandBuilderExecute", Text = "Execute", AutoSize = true, Enabled = false };
     private readonly Dictionary<string, Func<BuilderValue>> _readers = new(StringComparer.Ordinal);
@@ -91,6 +91,7 @@ internal sealed partial class CommandBuilderForm : Form
         Controls.Add(layout);
         CancelButton = cancel;
 
+        SetFeedback("Loading CLI catalog…", MessageSeverity.Info);
         _commands.Enabled = false;
         _edit.Enabled = false;
         _commands.SelectedIndexChanged += (_, _) => RebuildFields();
@@ -114,6 +115,12 @@ internal sealed partial class CommandBuilderForm : Form
     internal string CommandText { get; private set; } = "";
     internal bool ExecuteRequested { get; private set; }
 
+    private void SetFeedback(string text, MessageSeverity severity)
+    {
+        _feedback.Text = text;
+        MessageColors.SetSeverity(_feedback, severity);
+    }
+
     private async Task LoadAsync(string initialCommand)
     {
         try
@@ -128,12 +135,12 @@ internal sealed partial class CommandBuilderForm : Form
         catch (OperationCanceledException)
         {
             if (!IsDisposed && !Disposing && !_lifetime.IsCancellationRequested)
-                _feedback.Text = "CLI discovery timed out. Close and reopen the builder to retry.";
+                SetFeedback("CLI discovery timed out. Close and reopen the builder to retry.", MessageSeverity.Error);
         }
         catch (Exception)
         {
             if (!IsDisposed && !Disposing && !_lifetime.IsCancellationRequested)
-                _feedback.Text = "Matching CLI catalog unavailable. Build or install the matching Gondwana CLI.";
+                SetFeedback("Matching CLI catalog unavailable. Build or install the matching Gondwana CLI.", MessageSeverity.Error);
         }
     }
 
@@ -150,6 +157,9 @@ internal sealed partial class CommandBuilderForm : Form
         _commands.Enabled = commands.Length > 0;
         _edit.Enabled = commands.Length > 0;
 
+        if (commands.Length == 0)
+            SetFeedback("The CLI catalog has no commands available.", MessageSeverity.Warning);
+
         if (selected is null)
             return;
 
@@ -157,7 +167,8 @@ internal sealed partial class CommandBuilderForm : Form
 
         if (imported is null)
         {
-            _feedback.Text = "Existing arguments could not be represented safely. The original prompt is unchanged until you insert or execute.";
+            SetFeedback("Existing arguments could not be represented safely. The original prompt is unchanged until you insert or execute.",
+                MessageSeverity.Warning);
             return;
         }
 
@@ -240,14 +251,14 @@ internal sealed partial class CommandBuilderForm : Form
 
         if (!_edit.Checked && _draft is { Problems.Length: > 0 } draft)
         {
-            _feedback.Text = string.Join("  ", draft.Problems);
+            SetFeedback(string.Join("  ", draft.Problems), MessageSeverity.Error);
             return;
         }
 
         if (_preview.Text.Length > _preview.MaxLength ||
             _preview.Text.Any(char.IsControl))
         {
-            _feedback.Text = "Use one command line of at most 8,192 characters.";
+            SetFeedback("Use one command line of at most 8,192 characters.", MessageSeverity.Error);
             return;
         }
 
@@ -256,7 +267,8 @@ internal sealed partial class CommandBuilderForm : Form
             var arguments = ConsoleCommandInput.Parse(_preview.Text);
             ConsoleCommandInput.ValidateDraft(_catalog, arguments, requireReadOnly: false);
             _insert.Enabled = true;
-            _feedback.Text = _edit.Checked ? "Edited draft; CLI validates parameter values." : "Ready. CLI validates parameter values.";
+            SetFeedback(_edit.Checked ? "Edited draft; CLI validates parameter values." : "Ready. CLI validates parameter values.",
+                MessageSeverity.Info);
 
             try
             {
@@ -264,16 +276,16 @@ internal sealed partial class CommandBuilderForm : Form
                 _execute.Enabled = true;
 
                 if (plan.ChangesFiles)
-                    _feedback.Text = "File-changing command. Execution requires review and document-safety approval.";
+                    SetFeedback("File-changing command. Execution requires review and document-safety approval.", MessageSeverity.Warning);
             }
             catch (InvalidOperationException ex)
             {
-                _feedback.Text = "Insert for review only. " + ex.Message;
+                SetFeedback("Insert for review only. " + ex.Message, MessageSeverity.Warning);
             }
         }
         catch (Exception ex) when (ex is FormatException or InvalidOperationException)
         {
-            _feedback.Text = ex.Message;
+            SetFeedback(ex.Message, MessageSeverity.Error);
         }
     }
 

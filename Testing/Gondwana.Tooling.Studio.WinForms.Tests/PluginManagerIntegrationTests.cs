@@ -1,5 +1,6 @@
 using System.Runtime.ExceptionServices;
 using Gondwana.Tooling.Studio.Core.Extensibility;
+using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.WinForms.Panels;
 using Gondwana.Tooling.Studio.WinForms.Services;
 using WeifenLuo.WinFormsUI.Docking;
@@ -52,7 +53,16 @@ public sealed partial class PluginPackageTests
                  })
             Assert.Contains(manager.Grid.Rows.Cast<DataGridViewRow>(), row => row.Cells[2].Value?.ToString() == status);
 
+        ToolingAppearance.Apply(manager);
+        Select(manager, "sample.disabled");
+        Assert.Equal(ToolingAppearance.Palette.Foreground, manager.Grid.CurrentRow!.Cells[2].Style.ForeColor);
         Select(manager, "sample.failed");
+        var red = MessageColors.For(MessageSeverity.Error);
+        Assert.Equal(red, manager.Grid.CurrentRow!.Cells[2].Style.ForeColor);
+        var diagnostic = manager.DetailsBox.Text.IndexOf("Constructor needs a dependency", StringComparison.Ordinal);
+        Assert.True(diagnostic >= 0);
+        manager.DetailsBox.Select(diagnostic, 5);
+        Assert.Equal(red.ToArgb(), manager.DetailsBox.SelectionColor.ToArgb());
         Assert.Contains("Constructor needs a dependency", manager.DetailsBox.Text);
         Assert.Contains("System.Exception", manager.DetailsBox.Text);
         Assert.Contains("Suggested action:", manager.DetailsBox.Text);
@@ -61,6 +71,7 @@ public sealed partial class PluginPackageTests
         manager.DetailsBox.SelectAll();
         Assert.NotEmpty(manager.DetailsBox.SelectedText);
         Select(manager, "sample.loaded");
+        Assert.Equal(MessageColors.For(MessageSeverity.Success), manager.Grid.CurrentRow!.Cells[2].Style.ForeColor);
         Assert.Contains("Version: 1.0.0", manager.DetailsBox.Text);
         host.NotifyProjectOpened("throw");
         Assert.Contains("Disabled after runtime failure", manager.DetailsBox.Text);
@@ -84,6 +95,8 @@ public sealed partial class PluginPackageTests
         var instances = host.Plugins.ToArray();
         manager.EnabledChoice.Checked = false;
         Assert.Contains("Restart required", manager.StatusLabel.Text);
+        Assert.Equal(MessageColors.For(MessageSeverity.Warning), manager.StatusLabel.ForeColor);
+        Assert.Equal(manager.StatusLabel.ForeColor, manager.Grid.Rows[0].Cells[3].Style.ForeColor);
         Assert.Contains("restart required", manager.Grid.Rows[0].Cells[3].Value?.ToString());
         Assert.Equal(instances, host.Plugins);
         Assert.False(new PluginPreferences(preferences.FilePath, _ => { }).IsEnabled("sample.one"));
@@ -111,6 +124,7 @@ public sealed partial class PluginPackageTests
         manager.EnabledChoice.Checked = false;
         Assert.True(manager.EnabledChoice.Checked);
         Assert.Contains("Could not save", manager.StatusLabel.Text);
+        Assert.Equal(MessageColors.For(MessageSeverity.Error), manager.StatusLabel.ForeColor);
         Assert.False(preferences.RestartRequired);
         Assert.Single(host.Plugins);
     });
