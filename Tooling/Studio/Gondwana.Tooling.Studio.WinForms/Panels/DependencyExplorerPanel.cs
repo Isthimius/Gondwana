@@ -230,6 +230,7 @@ internal sealed class DependencyExplorerPanel : UserControl
     internal void ShowResults(ResourceAddress target, DefinitionReferenceDiscovery scan, bool dirty)
     {
         var selected = _tree.SelectedNode?.Tag as ResourceAddress;
+        bool outsideDependency = false;
         _tree.BeginUpdate();
 
         try
@@ -297,8 +298,8 @@ internal sealed class DependencyExplorerPanel : UserControl
             }
 
             bool outsideScope = !scan.IsWithinScope(target.Location);
-            bool clean = scan.IsComplete && !dirty && !outsideScope && unresolvedDependencies.Count == 0 &&
-                unresolvedDependents.Count == 0 && unknown.Count == 0;
+            bool clean = scan.IsComplete && !dirty && !outsideScope && !outsideDependency &&
+                unresolvedDependencies.Count == 0 && unresolvedDependents.Count == 0 && unknown.Count == 0;
 
             SetStatus(
                 $"Scan scope: {scan.Scope}\n" +
@@ -309,6 +310,7 @@ internal sealed class DependencyExplorerPanel : UserControl
                 (outsideScope
                     ? " Query target is outside this scope; its outbound references were not inspected."
                     : "") +
+                (outsideDependency ? " Some dependencies are outside the inspected scope." : "") +
                 (dirty ? " Open editors have unsaved changes not represented here." : ""),
                 target,
                 clean ? MessageSeverity.Success : MessageSeverity.Warning);
@@ -335,6 +337,7 @@ internal sealed class DependencyExplorerPanel : UserControl
                 var parent = root.Nodes.Add(string.Empty, group.Key.ToString(), icon, icon);
                 parent.ToolTipText = parent.Text;
                 bool outside = outbound && !scan.IsWithinScope(group.Key.Location);
+                outsideDependency |= outside;
                 var emphasis = outside && severity == MessageSeverity.Normal ? MessageSeverity.Warning : severity;
 
                 if (emphasis != MessageSeverity.Normal)

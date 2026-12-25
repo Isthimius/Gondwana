@@ -131,6 +131,31 @@ public sealed partial class CompositionTests
     });
 
     [Fact]
+    public void DependencySummaryMatchesAnOutsideScopeImageWarning() => RunSta(root =>
+    {
+        string file = Path.Combine(root, "terrain.gts");
+        using var image = new Bitmap(16, 16);
+        image.Save(Path.Combine(root, "terrain.png"), System.Drawing.Imaging.ImageFormat.Png);
+        File.WriteAllText(
+            file,
+            TilesheetDefinitionSerializer.Instance.ToDocumentJson(
+                new()
+                {
+                    Definitions = [new() { Name = "terrain", Image = new() { FilePath = "terrain.png" } }]
+                }));
+
+        var target = new ResourceAddress(new AssetLocation(AssetTypes.TilesheetDefinition, file));
+        using var panel = new DependencyExplorerPanel();
+        panel.ShowResults(target, DefinitionReferenceDiscovery.Inspect(file), dirty: false);
+        var status = panel.Controls.OfType<Label>().Single();
+        var tree = panel.Controls.OfType<TreeView>().Single();
+        var dependency = Assert.Single(tree.Nodes[0].Nodes.Cast<TreeNode>());
+        Assert.Equal(MessageColors.For(MessageSeverity.Warning), dependency.ForeColor);
+        Assert.Equal(dependency.ForeColor, status.ForeColor);
+        Assert.Contains("outside the inspected scope", status.Text);
+    });
+
+    [Fact]
     public void DependencyScopeSelectorSwitchesWithoutRescanningAndFollowsSelectedMember() => RunSta(root =>
     {
         var file = Path.Combine(root, "terrain.gts");
