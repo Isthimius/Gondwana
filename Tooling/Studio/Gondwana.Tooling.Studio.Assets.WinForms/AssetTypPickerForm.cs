@@ -62,6 +62,7 @@ internal sealed class AssetTypePickerForm : Form
         Icon = ToolingBranding.CreateIcon();
         _existing = existing?.ToHashSet() ?? [];
         Text = "Add or move files into the archive";
+        AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
         MinimumSize = new Size(580, 340);
         Size = new Size(850, 430);
@@ -121,14 +122,22 @@ internal sealed class AssetTypePickerForm : Form
         Controls.Add(_notice);
         Controls.Add(description);
         _dependencies.Enabled = target is null;
-        _dependencies.CheckedChanged += (_, _) => move.Enabled = !_dependencies.Checked;
-
         _dependencies.Visible = target is null;
+        _dependencies.CheckedChanged += (_, _) => move.Enabled = !_dependencies.Checked;
         Controls.Add(_dependencies);
-
         Controls.Add(buttons);
         CancelButton = cancel;
         ToolingAppearance.Apply(this);
+
+        void WrapLabels()
+        {
+            var width = new Size(ClientSize.Width, 0);
+            description.MaximumSize = width;
+            _notice.MaximumSize = width;
+        }
+
+        ClientSizeChanged += (_, _) => WrapLabels();
+        WrapLabels();
         _files.CellValueChanged += (_, _) => UpdateNotice();
         _files.CurrentCellDirtyStateChanged += (_, _) =>
         {
@@ -149,7 +158,7 @@ internal sealed class AssetTypePickerForm : Form
             ? "Replace existing entries? Review matching names and types in the next step."
             : "Review the type and destination name for each file.";
 
-        _notice.ForeColor = MessageColors.For(match ? MessageSeverity.Warning : MessageSeverity.Info);
+        MessageColors.SetSeverity(_notice, match ? MessageSeverity.Warning : MessageSeverity.Info);
     }
 
     internal void Complete(bool moveSources)

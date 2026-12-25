@@ -69,6 +69,7 @@ public sealed partial class AssetRelocationPlan
     /// <param name="scope">Directory/project scope or single GAF for inbound reference discovery.</param>
     /// <param name="archivePath">Existing destination archive on disk.</param>
     /// <param name="sources">Loose files with their selected destination types and entry names.</param>
+    /// <param name="encryptEmptyArchive">The editor's encryption setting when there are no entries to inspect.</param>
     /// <param name="credentials">Per-archive credential provider.</param>
     /// <param name="cancellation">Cancellation token.</param>
     /// <returns>A validated plan that retires the selected files only after installing all changes.</returns>
@@ -77,6 +78,7 @@ public sealed partial class AssetRelocationPlan
         string archivePath,
         IEnumerable<AssetImportSource> sources,
         Func<string, string?>? credentials = null,
+        bool? encryptEmptyArchive = null,
         CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(sources);
@@ -109,7 +111,15 @@ public sealed partial class AssetRelocationPlan
         var scan = DefinitionReferenceDiscovery.Inventory(scope, credentials, cancellation);
         scan.Include(archivePath, archive: true);
         var plan = new AssetRelocationPlan(scan, mappings);
-        plan.WritableArchive(archivePath);
+        var archive = plan.WritableArchive(archivePath);
+
+        // An empty ZIP has no entry headers from which to recover the original AES choice.
+        if (archive.Entries.Count == 0)
+            plan._archiveWrites[archivePath] = archive with
+            {
+                Encrypt = encryptEmptyArchive ?? !string.IsNullOrEmpty(archive.Password)
+            };
+
         plan.Prepare(credentials, cancellation, paths);
         return plan;
     }

@@ -84,7 +84,8 @@ public sealed partial class AssetEditorControl
             RelocationScope?.Invoke() ?? Path.GetDirectoryName(FilePath)!,
             FilePath,
             sources,
-            AssetOperationDialog.Credentials(this, new Dictionary<string, string?> { [FilePath] = _assetsFile.Password }));
+            AssetOperationDialog.Credentials(this, new Dictionary<string, string?> { [FilePath] = _assetsFile.Password }),
+            encryptEmptyArchive: _assetsFile.UseEncryption);
 
         string? blocker = null;
 
@@ -98,8 +99,8 @@ public sealed partial class AssetEditorControl
         }
 
         var action = plan.ReplacementCount == 0 ? "Move" : "Move and replace";
-        var summary = $"Move commits to disk. Remove {sources.Count} loose file(s) and replace " +
-            $"{plan.ReplacementCount} archive entry(s). This clears local undo history.";
+        var summary = $"Move commits to disk. Loose files to remove: {sources.Count}. " +
+            $"Entries to replace: {plan.ReplacementCount}. This clears local undo history.";
 
         using var preview = AssetOperationDialog.CreateReview(
             $"{action} — changes will be saved to disk",

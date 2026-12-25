@@ -154,7 +154,47 @@ internal sealed partial class SemanticPackPlan
         if (!allowReplacements)
             plan._importPreview.Add("Conflicts: none. Replacements: none (existing entries are never replaced).");
 
+        plan.ValidateReplacementSelectors(writes);
         return (writes, Array.AsReadOnly(plan._importPreview.ToArray()));
+    }
+
+    // Check surviving consumers of changed definitions without opening unrelated external files
+    // or rewriting the consumers. Incoming documents were already checked against the final inventory.
+    private void ValidateReplacementSelectors(Dictionary<AssetsFileEntry, byte[]> writes)
+    {
+        var changed = writes.Keys.Select(key => _entries[key])
+            .Where(entry => entry.Document is not null && _replacementTargets.Contains(entry)).ToHashSet();
+
+        if (changed.Count == 0)
+            return;
+
+        _referenceResolver = (location, type, selector, label, machine) =>
+        {
+            if (selector is null)
+                return null;
+
+            if (location is null)
+            {
+                if (changed.Any(entry => entry.Destination.AssetType == type) &&
+                    _entries.Values.Count(entry => entry.Destination.AssetType == type && Contains(entry, selector, machine)) != 1)
+                    throw new InvalidDataException(
+                        $"{label}: replacement leaves no unique {type} member '{selector}'.");
+            }
+            else if (location.AssetEntryName is not null && FindPacked(location) is { } target &&
+                     changed.Contains(target) && !Contains(target, selector, machine))
+                throw new InvalidDataException(
+                    $"{label}: replacement for {location} does not contain logical member '{selector}'.");
+
+            return null;
+        };
+
+        foreach (var owner in _entries.Values)
+        {
+            _cancellation.ThrowIfCancellationRequested();
+
+            if (!_incoming.Contains(owner))
+                Analyze(owner);
+        }
     }
 
     private void TrackReuse(Entry entry)

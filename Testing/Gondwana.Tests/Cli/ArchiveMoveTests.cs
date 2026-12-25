@@ -71,6 +71,29 @@ public sealed partial class SemanticAssetPackTests
         Assert.Equal(new byte[] { 42 }, entries[new() { AssetType = AssetTypes.Misc, AssetName = "tower.png" }]);
     }
 
+    /// <summary>The first move into an empty archive uses the open editor's encryption setting.</summary>
+    [Fact]
+    public void ArchiveMoveEncryptsFirstEntry()
+    {
+        var path = Path.Combine(Source, "empty.gaf");
+        var loose = Path.Combine(Source, "data.bin");
+        File.WriteAllBytes(loose, [42]);
+
+        using (var archive = AssetsFile.LoadOrCreate(path, "secret", true, register: false))
+            archive.Save();
+
+        AssetRelocationPlan.CreateArchiveMove(
+            Source,
+            path,
+            [new(loose, AssetTypes.Misc, "data.bin")],
+            _ => "secret",
+            encryptEmptyArchive: true).Commit();
+
+        Assert.False(File.Exists(loose));
+        using var zip = new ZipFile(path);
+        Assert.True(Assert.Single(zip.Cast<ZipEntry>()).AESKeySize > 0);
+    }
+
     /// <summary>Moving an image and its sheet together rewrites dependencies in both incoming and retained entries.</summary>
     [Fact]
     public void ArchiveMoveRebasesBatchReferencesAndKeepsUnselectedFiles()
@@ -185,6 +208,9 @@ public sealed partial class SemanticAssetPackTests
         Assert.Equal("Untitled", packed.Name);
         Assert.Equal("tower.png", packed.Image.AssetEntryName);
         Assert.Null(packed.Image.FilePath);
+        var loaded = Engine.Instance.Serializers.LoadAll(result);
+        Assert.Equal("Main", loaded.Scenes["Main"].ID);
+        Assert.Single(loaded.Tilesheets);
     }
 
     /// <summary>Changed loose bytes invalidate a preview, and retirement failures restore all originals.</summary>

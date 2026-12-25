@@ -227,6 +227,12 @@ public sealed partial class SemanticAssetPackTests
             Assert.Equal("sheet.gts", Assert.Single(stored.TilesheetSources).AssetEntryName);
         }
 
+        sheets.Save(path, Sheet("renamed", "updated.png"));
+        var failure = Assert.Throws<InvalidDataException>(() =>
+            AssetImportPlan.CreateWithReplacements(archive, [sheet], false));
+
+        Assert.Contains("terrain", failure.Message);
+        Assert.Equal("terrain", sheets.Load(archive, "sheet.gts").Name);
         edits.History.Undo();
         Assert.Equal("art.png", sheets.Load(archive, "sheet.gts").Image.AssetEntryName);
         edits.History.Redo();
