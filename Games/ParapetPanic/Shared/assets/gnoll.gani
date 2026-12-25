@@ -1,0 +1,283 @@
+{
+  "Definitions": [
+    {
+      "Key": "gnoll.original",
+      "ThrottleTime": 0.0,
+      "CycleType": "Repeating",
+      "HideTileOnCycleEnd": false,
+      "TilesheetSources": [
+        {
+          "Tilesheet": "gnoll",
+          "Kind": "LooseDefinitionFile",
+          "GtsPath": "gnoll.gts"
+        }
+      ],
+      "Frames": [
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 0,
+          "YTile": 0
+        }
+      ],
+      "Source": {
+        "Kind": 3
+      }
+    },
+    {
+      "Key": "gnoll.idle",
+      "ThrottleTime": 0.0,
+      "CycleType": "Repeating",
+      "HideTileOnCycleEnd": false,
+      "TilesheetSources": [
+        {
+          "Tilesheet": "gnoll",
+          "Kind": "LooseDefinitionFile",
+          "GtsPath": "gnoll.gts"
+        }
+      ],
+      "Frames": [
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 1,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 2,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 3,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 4,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 5,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 6,
+          "YTile": 0
+        }
+      ],
+      "Source": {
+        "Kind": 3
+      }
+    },
+    {
+      "Key": "gnoll.walk",
+      "ThrottleTime": 0.0,
+      "CycleType": "Repeating",
+      "HideTileOnCycleEnd": false,
+      "TilesheetSources": [
+        {
+          "Tilesheet": "gnoll",
+          "Kind": "LooseDefinitionFile",
+          "GtsPath": "gnoll.gts"
+        }
+      ],
+      "Frames": [
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 7,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 8,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 9,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 10,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 11,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 12,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 13,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 14,
+          "YTile": 0
+        }
+      ],
+      "Source": {
+        "Kind": 3
+      }
+    },
+    {
+      "Key": "gnoll.throw",
+      "ThrottleTime": 0.0,
+      "CycleType": "Repeating",
+      "HideTileOnCycleEnd": false,
+      "TilesheetSources": [
+        {
+          "Tilesheet": "gnoll",
+          "Kind": "LooseDefinitionFile",
+          "GtsPath": "gnoll.gts"
+        }
+      ],
+      "Frames": [
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 15,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 16,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 17,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 18,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 19,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-0",
+          "XTile": 20,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-1",
+          "XTile": 0,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-1",
+          "XTile": 1,
+          "YTile": 0
+        }
+      ],
+      "Source": {
+        "Kind": 3
+      }
+    },
+    {
+      "Key": "gnoll.bone",
+      "ThrottleTime": 0.0,
+      "CycleType": "Repeating",
+      "HideTileOnCycleEnd": false,
+      "TilesheetSources": [
+        {
+          "Tilesheet": "gnoll",
+          "Kind": "LooseDefinitionFile",
+          "GtsPath": "gnoll.gts"
+        }
+      ],
+      "Frames": [
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-1",
+          "XTile": 2,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-1",
+          "XTile": 3,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-1",
+          "XTile": 4,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll",
+          "RegionName": "row-1",
+          "XTile": 5,
+          "YTile": 0
+        }
+      ],
+      "Source": {
+        "Kind": 3
+      }
+    }
+  ]
+}

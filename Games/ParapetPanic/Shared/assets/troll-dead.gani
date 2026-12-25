@@ -1,0 +1,268 @@
+{
+  "Definitions": [
+    {
+      "Key": "troll-dead.dead",
+      "ThrottleTime": 0.0,
+      "CycleType": "Repeating",
+      "HideTileOnCycleEnd": false,
+      "TilesheetSources": [
+        {
+          "Tilesheet": "troll-dead",
+          "Kind": "LooseDefinitionFile",
+          "GtsPath": "troll-dead.gts"
+        }
+      ],
+      "Frames": [
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-0",
+          "XTile": 0,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-0",
+          "XTile": 1,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-0",
+          "XTile": 2,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-0",
+          "XTile": 3,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-0",
+          "XTile": 4,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-0",
+          "XTile": 5,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-0",
+          "XTile": 6,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-0",
+          "XTile": 7,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-0",
+          "XTile": 8,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 5.0,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-0",
+          "XTile": 9,
+          "YTile": 0
+        }
+      ],
+      "Source": {
+        "Kind": 3
+      }
+    },
+    {
+      "Key": "troll-dead.clib_part1",
+      "ThrottleTime": 0.0,
+      "CycleType": "Repeating",
+      "HideTileOnCycleEnd": false,
+      "TilesheetSources": [
+        {
+          "Tilesheet": "troll-dead",
+          "Kind": "LooseDefinitionFile",
+          "GtsPath": "troll-dead.gts"
+        }
+      ],
+      "Frames": [
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-1",
+          "XTile": 0,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-1",
+          "XTile": 1,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-1",
+          "XTile": 2,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-1",
+          "XTile": 3,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-1",
+          "XTile": 4,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-1",
+          "XTile": 5,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-1",
+          "XTile": 6,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-1",
+          "XTile": 7,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-1",
+          "XTile": 8,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.5,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-1",
+          "XTile": 9,
+          "YTile": 0
+        }
+      ],
+      "Source": {
+        "Kind": 3
+      }
+    },
+    {
+      "Key": "troll-dead.club_part2",
+      "ThrottleTime": 0.0,
+      "CycleType": "Repeating",
+      "HideTileOnCycleEnd": false,
+      "TilesheetSources": [
+        {
+          "Tilesheet": "troll-dead",
+          "Kind": "LooseDefinitionFile",
+          "GtsPath": "troll-dead.gts"
+        }
+      ],
+      "Frames": [
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-2",
+          "XTile": 0,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-2",
+          "XTile": 1,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-2",
+          "XTile": 2,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-2",
+          "XTile": 3,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-2",
+          "XTile": 4,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-2",
+          "XTile": 5,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-2",
+          "XTile": 6,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-2",
+          "XTile": 7,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-2",
+          "XTile": 8,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.5,
+          "Tilesheet": "troll-dead",
+          "RegionName": "row-2",
+          "XTile": 9,
+          "YTile": 0
+        }
+      ],
+      "Source": {
+        "Kind": 3
+      }
+    }
+  ]
+}

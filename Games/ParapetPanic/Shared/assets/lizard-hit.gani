@@ -1,0 +1,36 @@
+{
+  "Definitions": [
+    {
+      "Key": "lizard-hit.hit",
+      "ThrottleTime": 0.0,
+      "CycleType": "Repeating",
+      "HideTileOnCycleEnd": false,
+      "TilesheetSources": [
+        {
+          "Tilesheet": "lizard-hit",
+          "Kind": "LooseDefinitionFile",
+          "GtsPath": "lizard-hit.gts"
+        }
+      ],
+      "Frames": [
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "lizard-hit",
+          "RegionName": "row-0",
+          "XTile": 0,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "lizard-hit",
+          "RegionName": "row-0",
+          "XTile": 1,
+          "YTile": 0
+        }
+      ],
+      "Source": {
+        "Kind": 3
+      }
+    }
+  ]
+}

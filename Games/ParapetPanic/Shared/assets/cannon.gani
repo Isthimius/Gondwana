@@ -1,0 +1,64 @@
+{
+  "Definitions": [
+    {
+      "Key": "cannon.all",
+      "ThrottleTime": 0.0,
+      "CycleType": "Repeating",
+      "HideTileOnCycleEnd": false,
+      "TilesheetSources": [
+        {
+          "Tilesheet": "cannon",
+          "Kind": "LooseDefinitionFile",
+          "GtsPath": "cannon.gts"
+        }
+      ],
+      "Frames": [
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "cannon",
+          "RegionName": "row-0",
+          "XTile": 0,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "cannon",
+          "RegionName": "row-0",
+          "XTile": 1,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "cannon",
+          "RegionName": "row-0",
+          "XTile": 2,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "cannon",
+          "RegionName": "row-0",
+          "XTile": 3,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "cannon",
+          "RegionName": "row-0",
+          "XTile": 4,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "cannon",
+          "RegionName": "row-0",
+          "XTile": 5,
+          "YTile": 0
+        }
+      ],
+      "Source": {
+        "Kind": 3
+      }
+    }
+  ]
+}

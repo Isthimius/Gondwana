@@ -1,0 +1,300 @@
+{
+  "Definitions": [
+    {
+      "Key": "seahorse-boat.idle",
+      "ThrottleTime": 0.0,
+      "CycleType": "Repeating",
+      "HideTileOnCycleEnd": false,
+      "TilesheetSources": [
+        {
+          "Tilesheet": "seahorse-boat",
+          "Kind": "LooseDefinitionFile",
+          "GtsPath": "seahorse-boat.gts"
+        }
+      ],
+      "Frames": [
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 0,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 1,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 2,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 3,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 4,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 5,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 6,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 7,
+          "YTile": 0
+        }
+      ],
+      "Source": {
+        "Kind": 3
+      }
+    },
+    {
+      "Key": "seahorse-boat.1",
+      "ThrottleTime": 0.0,
+      "CycleType": "Repeating",
+      "HideTileOnCycleEnd": false,
+      "TilesheetSources": [
+        {
+          "Tilesheet": "seahorse-boat",
+          "Kind": "LooseDefinitionFile",
+          "GtsPath": "seahorse-boat.gts"
+        }
+      ],
+      "Frames": [
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 8,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 9,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 10,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 11,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 12,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 13,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 14,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 15,
+          "YTile": 0
+        }
+      ],
+      "Source": {
+        "Kind": 3
+      }
+    },
+    {
+      "Key": "seahorse-boat.2",
+      "ThrottleTime": 0.0,
+      "CycleType": "Repeating",
+      "HideTileOnCycleEnd": false,
+      "TilesheetSources": [
+        {
+          "Tilesheet": "seahorse-boat",
+          "Kind": "LooseDefinitionFile",
+          "GtsPath": "seahorse-boat.gts"
+        }
+      ],
+      "Frames": [
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 16,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 17,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 18,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 19,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-0",
+          "XTile": 20,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-1",
+          "XTile": 0,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-1",
+          "XTile": 1,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-1",
+          "XTile": 2,
+          "YTile": 0
+        }
+      ],
+      "Source": {
+        "Kind": 3
+      }
+    },
+    {
+      "Key": "seahorse-boat.3",
+      "ThrottleTime": 0.0,
+      "CycleType": "Repeating",
+      "HideTileOnCycleEnd": false,
+      "TilesheetSources": [
+        {
+          "Tilesheet": "seahorse-boat",
+          "Kind": "LooseDefinitionFile",
+          "GtsPath": "seahorse-boat.gts"
+        }
+      ],
+      "Frames": [
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-1",
+          "XTile": 3,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-1",
+          "XTile": 4,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-1",
+          "XTile": 5,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-1",
+          "XTile": 6,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-1",
+          "XTile": 7,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-1",
+          "XTile": 8,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-1",
+          "XTile": 9,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "seahorse-boat",
+          "RegionName": "row-1",
+          "XTile": 10,
+          "YTile": 0
+        }
+      ],
+      "Source": {
+        "Kind": 3
+      }
+    }
+  ]
+}

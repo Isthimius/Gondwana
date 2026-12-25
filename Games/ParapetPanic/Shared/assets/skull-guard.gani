@@ -1,0 +1,71 @@
+{
+  "Definitions": [
+    {
+      "Key": "skull-guard.guard",
+      "ThrottleTime": 0.0,
+      "CycleType": "Repeating",
+      "HideTileOnCycleEnd": false,
+      "TilesheetSources": [
+        {
+          "Tilesheet": "skull-guard",
+          "Kind": "LooseDefinitionFile",
+          "GtsPath": "skull-guard.gts"
+        }
+      ],
+      "Frames": [
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "skull-guard",
+          "RegionName": "row-0",
+          "XTile": 0,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "skull-guard",
+          "RegionName": "row-0",
+          "XTile": 1,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "skull-guard",
+          "RegionName": "row-0",
+          "XTile": 2,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "skull-guard",
+          "RegionName": "row-0",
+          "XTile": 3,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "skull-guard",
+          "RegionName": "row-0",
+          "XTile": 4,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "skull-guard",
+          "RegionName": "row-0",
+          "XTile": 5,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "skull-guard",
+          "RegionName": "row-0",
+          "XTile": 6,
+          "YTile": 0
+        }
+      ],
+      "Source": {
+        "Kind": 3
+      }
+    }
+  ]
+}

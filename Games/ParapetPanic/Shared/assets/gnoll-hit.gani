@@ -1,0 +1,36 @@
+{
+  "Definitions": [
+    {
+      "Key": "gnoll-hit.hit",
+      "ThrottleTime": 0.0,
+      "CycleType": "Repeating",
+      "HideTileOnCycleEnd": false,
+      "TilesheetSources": [
+        {
+          "Tilesheet": "gnoll-hit",
+          "Kind": "LooseDefinitionFile",
+          "GtsPath": "gnoll-hit.gts"
+        }
+      ],
+      "Frames": [
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll-hit",
+          "RegionName": "row-0",
+          "XTile": 0,
+          "YTile": 0
+        },
+        {
+          "DurationSeconds": 0.1,
+          "Tilesheet": "gnoll-hit",
+          "RegionName": "row-0",
+          "XTile": 1,
+          "YTile": 0
+        }
+      ],
+      "Source": {
+        "Kind": 3
+      }
+    }
+  ]
+}
