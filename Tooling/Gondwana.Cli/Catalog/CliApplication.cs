@@ -271,7 +271,27 @@ internal static class CliApplication
             "new",
             branch =>
             {
-                branch.SetDescription("Scaffold a game solution with a shared project and a platform host.");
+                branch.SetDescription(
+                    "Create a shared game with one host, a comma-separated list in any order, or all hosts.");
+
+                void AddPlatforms(string selector, string[] platforms, params string[] alternateSpellings)
+                {
+                    branch.AddCommand<NewMultiPlatformCommand>(selector, alternateSpellings)
+                        .WithDescription($"Create one game with {string.Join(", ", platforms)} hosts.")
+                        .WithExample("new", selector, "MyGame", "--backbuffer", "gpu")
+                        .WithData(platforms)
+                        .WithEffect("mutating", studioAllowed: false)
+                        .WithHint("--output", "directory")
+                        .WithHint("--backbuffer", "choice", choices: ["bitmap", "gpu"]);
+                }
+
+                AddPlatforms("all", GameSolution.Platforms,
+                    "winforms,avalonia,blazor", "winforms,blazor,avalonia",
+                    "avalonia,winforms,blazor", "avalonia,blazor,winforms",
+                    "blazor,winforms,avalonia", "blazor,avalonia,winforms");
+                AddPlatforms("winforms,avalonia", ["WinForms", "Avalonia"], "avalonia,winforms");
+                AddPlatforms("winforms,blazor", ["WinForms", "Blazor"], "blazor,winforms");
+                AddPlatforms("avalonia,blazor", ["Avalonia", "Blazor"], "blazor,avalonia");
 
                 branch.AddCommand<NewWinFormsCommand>("winforms")
                     .WithDescription("Create a new WinForms Gondwana project (Windows only).")

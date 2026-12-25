@@ -26,7 +26,7 @@ Installing templates leaves existing games unchanged. See [Migrating to Gondwana
 
 ## What you get
 
-Each template creates one solution with **two projects**. The Shared class library contains your game. The executable host owns the platform window or browser component, render surface, device adapters and startup. The examples below use `MyGame` as the name. Choose one starting platform.
+Each `dotnet new` template creates one solution with **two projects**. The Shared class library contains your game. The executable host owns the platform window or browser component, render surface, device adapters and startup. The examples below use `MyGame` as the name.
 
 | File in `MyGame/` | What to edit |
 |---|---|
@@ -49,9 +49,13 @@ The first run loads **Main**, an 8×8 grid of 64-pixel cells on an orthogonal la
 
 Desktop builds copy the archive to `assets/` beside the executable. Blazor stages it under `Blazor/wwwroot/assets/` and downloads it before the host initializes. Edit only the source in `Shared/assets/`. Keep the archive in source control.
 
+### Create multiple hosts
+
+Install the [Gondwana CLI](https://github.com/Isthimius/Gondwana/blob/master/Tooling/Gondwana.Cli/README.md) with `dotnet tool install --global Gondwana.Cli`. For a new game, use `gondwana new all MyGame --backbuffer gpu` to create all three hosts or `gondwana new winforms,blazor MyGame --backbuffer gpu` for just those two. The desktop hosts use the selected backbuffer and Blazor uses WebGL.
+
 ### Add another platform
 
-Install the [Gondwana CLI](https://github.com/Isthimius/Gondwana/blob/master/Tooling/Gondwana.Cli/README.md) with `dotnet tool install --global Gondwana.Cli`. For example, from a **WinForms** game's root directory, run the following.
+For an existing **WinForms** game, run these commands from the game's root directory.
 
 ```bash
 gondwana add avalonia --backbuffer gpu
@@ -122,7 +126,7 @@ When `--Backbuffer gpu` is used:
 
 ### Blazor WebAssembly (browser-based)
 
-With `gondwana new blazor` or `gondwana add blazor`, the CLI validates the selected .NET 10 SDK and offers to install missing `wasm-tools`; use `--skip-workload` to bypass that check. Direct `dotnet new gondwana-blazor` usage still requires manual workload setup.
+When `gondwana new` includes Blazor or you run `gondwana add blazor`, the CLI validates the selected .NET 10 SDK and offers to install missing `wasm-tools`. Use `--skip-workload` to skip the workload check. Direct `dotnet new gondwana-blazor` usage still requires manual workload setup.
 
 New Blazor projects require a **.NET 10 SDK (10.0.100 or later in the 10.0 line)**.
 Use the latest serviced .NET 10 SDK and its `wasm-tools` workload. Run these

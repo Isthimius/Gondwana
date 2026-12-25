@@ -22,11 +22,12 @@ internal readonly record struct FrameOverlayGeometry(
                 (float)bounds.Y - region.TilePadding.Top,
                 (float)bounds.X + bounds.Width + region.TilePadding.Right,
                 (float)bounds.Y + bounds.Height + region.TilePadding.Bottom),
+            // The source frame already contains the overhanging artwork.
             RectangleF.FromLTRB(
-                (float)bounds.X - region.Overhang.Left,
-                (float)bounds.Y - region.Overhang.Top,
-                (float)bounds.X + bounds.Width + region.Overhang.Right,
-                (float)bounds.Y + bounds.Height + region.Overhang.Bottom),
+                (float)bounds.X + region.Overhang.Left,
+                (float)bounds.Y + region.Overhang.Top,
+                (float)bounds.X + bounds.Width - region.Overhang.Right,
+                (float)bounds.Y + bounds.Height - region.Overhang.Bottom),
             (frame?.CollisionAdjust ?? region.CollisionAdjust).ApplyTo(bounds));
 
     /// <summary>Includes outward geometry only for visible overlays, without adding viewport padding.</summary>
@@ -35,7 +36,6 @@ internal readonly record struct FrameOverlayGeometry(
         RectangleF result = Frame;
 
         Include(OverlayKind.Padding, Padding);
-        Include(OverlayKind.Overhang, Overhang);
         Include(OverlayKind.Collision, Collision);
         return result;
 
@@ -57,7 +57,7 @@ internal readonly record struct FrameOverlayGeometry(
         if (visible(OverlayKind.Padding))
             Outline(graphics, Padding, colors[OverlayKind.Padding], zoom, style: DashStyle.Dot);
 
-        if (visible(OverlayKind.Overhang))
+        if (visible(OverlayKind.Overhang) && Overhang.Width > 0 && Overhang.Height > 0)
             Outline(graphics, Overhang, colors[OverlayKind.Overhang], zoom, style: DashStyle.Dash);
 
         if (visible(OverlayKind.Frames))

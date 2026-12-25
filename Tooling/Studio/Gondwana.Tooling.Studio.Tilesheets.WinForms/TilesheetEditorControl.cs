@@ -410,7 +410,7 @@ public sealed partial class TilesheetEditorControl : UserControl, IEditorStatusS
             (OverlayKind.SelectedFrame, "Selected frame", true),
             (OverlayKind.Margin, "Margin: inner region margin", true),
             (OverlayKind.Padding, "Padding: padded cell", true),
-            (OverlayKind.Overhang, "Overhang: world extent at source scale", true),
+            (OverlayKind.Overhang, "Overhang: logical footprint", true),
             (OverlayKind.Collision, "Collision: effective bounds", true)
         }.Where(option => !viewport.SelectedFrameOnly ||
             option.Item1 is not (OverlayKind.Regions or OverlayKind.SelectedRegion or OverlayKind.Margin));
@@ -868,7 +868,7 @@ public sealed partial class TilesheetEditorControl : UserControl, IEditorStatusS
             "INFO: Geometry changes retain frame metadata at its original coordinates. Use Prune invalid frames only to explicitly discard it.");
 
         lines.Add(
-            "INFO: Overhang shows world extent at source scale; it does not change the extracted frame. Dense grids are sampled visually; use X/Y to inspect any frame.");
+            "INFO: The Overhang outline marks the logical tile footprint inside the full frame. Dense grids are sampled visually. Use X/Y to inspect any frame.");
 
         if (Document.Definition.Mask is not null)
             lines.Add(

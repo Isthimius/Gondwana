@@ -20,16 +20,6 @@ internal static class AddGameHost
 
         var version = GetGameVersion(game);
 
-        if (platform == "Blazor")
-        {
-            var prerequisites = NewBlazorCommand.CheckPrerequisites(game.Root, skipWorkload);
-
-            if (!prerequisites.CanCreate)
-                throw new InvalidOperationException(prerequisites.Message);
-
-            AnsiConsole.WriteLine(prerequisites.Message);
-        }
-
         // Keep staging on the same volume as the game. The generated Shared
         // project and starter archive are never copied into the existing game.
         var staging = Path.Combine(game.Root, $".gondwana-{Guid.NewGuid():N}");
@@ -37,30 +27,43 @@ internal static class AddGameHost
 
         try
         {
-            var args = new List<string>
-            {
-                "new", $"gondwana-{platform.ToLowerInvariant()}", "-n", game.Name, "-o", staging, "--no-update-check"
-            };
-
-            if (backbuffer is not null)
-                args.AddRange(["--Backbuffer", backbuffer]);
-
-            if (ProcessHelper.RunLive("dotnet", args, game.Root) != 0)
-                throw new InvalidOperationException("Host generation failed. Check your installed Gondwana templates.");
-
             var staged = new GameSolution(staging, game.Name);
-            var projectPath = staged.ProjectPath(platform);
-
-            if (!File.Exists(projectPath) || !File.Exists(staged.SharedProject))
-                throw new InvalidOperationException("A multi-project template is required. Run 'gondwana templates update'.");
-
-            ConfigurePackages(new ProjectPackages(projectPath), version);
+            Generate(staged, platform, backbuffer, skipWorkload);
+            ConfigurePackages(new ProjectPackages(staged.ProjectPath(platform)), version);
             Install(game, staged, platform);
         }
         finally
         {
             Directory.Delete(staging, recursive: true);
         }
+    }
+
+    // Both new and add generate from the installed template in the destination SDK scope.
+    internal static void Generate(GameSolution staged, string platform, string? backbuffer, bool skipWorkload)
+    {
+        if (platform == "Blazor")
+        {
+            var prerequisites = NewBlazorCommand.CheckPrerequisites(staged.Root, skipWorkload);
+
+            if (!prerequisites.CanCreate)
+                throw new InvalidOperationException(prerequisites.Message);
+
+            AnsiConsole.WriteLine(prerequisites.Message);
+        }
+
+        var args = new List<string>
+        {
+            "new", $"gondwana-{platform.ToLowerInvariant()}", "-n", staged.Name, "-o", staged.Root, "--no-update-check"
+        };
+
+        if (backbuffer is not null)
+            args.AddRange(["--Backbuffer", backbuffer]);
+
+        if (ProcessHelper.RunLive("dotnet", args, staged.Root) != 0)
+            throw new InvalidOperationException("Host generation failed. Check your installed Gondwana templates.");
+
+        if (!File.Exists(staged.ProjectPath(platform)) || !File.Exists(staged.SharedProject))
+            throw new InvalidOperationException("A multi-project template is required. Run 'gondwana templates update'.");
     }
 
     internal static string GetGameVersion(GameSolution game)

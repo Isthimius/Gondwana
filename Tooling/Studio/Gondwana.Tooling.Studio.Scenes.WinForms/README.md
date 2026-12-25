@@ -337,7 +337,10 @@ space; Erase selection removes the entire sparse placement for each selected cel
 Geometry shows source and effective size, overhang, and padding; Collision shows
 the effective oriented adjustment, including frame overrides when following a
 frame. Preview orients artwork and accounts for its overhang, while the gold
-outline continues to mark the fixed grid cell. Source GTS thumbnails and source
+outline continues to mark the fixed grid cell. The scene, selection, and GAF
+previews draw tiles within each layer from the highest footprint on screen to
+the lowest, breaking ties by grid column. Painting the same cells in a different
+order leaves the overlap unchanged. Source GTS thumbnails and source
 atlas slicing are unchanged. GSCN stores the orientation per tile, with Identity
 as the default for older documents.
 

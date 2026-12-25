@@ -142,9 +142,10 @@ Saving invalid data requires an explicit **Save anyway** decision.
   Alpha is preserved and editable, although the runtime ignores it when matching.
   PremultiplyAlpha is preserved independently; GDI+ composites transparency for
   display rather than simulating the engine's complete rendering pipeline.
-- Overhang is a world-space setting. Its overlay illustrates outward extents at
-  source pixel scale, not additional pixels to extract from the image. Collision
-  overlays use `CollisionAdjust.ApplyTo` and show geometry even for `None` types.
+- The Overhang outline marks the logical footprint inside the full source frame.
+  For a 128 × 200 frame with 72 pixels of top overhang, the outline covers the
+  bottom 128 × 128 pixels. Frame extraction still includes all 200 rows.
+  Collision overlays use `CollisionAdjust.ApplyTo` and show geometry even for `None` types.
 - At extreme grid densities, the preview samples cells to keep painting bounded.
   The selected cell is always drawn and every frame remains accessible by X/Y.
 - Packed image sources are previewed and validated through `AssetsFile` using

@@ -25,7 +25,7 @@ public sealed class CommandCatalogTests
         Assert.Equal(1, document.SchemaVersion);
         Assert.False(string.IsNullOrWhiteSpace(document.CliVersion));
         Assert.Equal(12, document.Groups.Count);
-        Assert.Equal(49, document.Commands.Count);
+        Assert.Equal(53, document.Commands.Count);
         Assert.Equal(document.Commands.Count, document.Commands.Select(c => c.Name).Distinct().Count());
         Assert.All(document.Commands, c => Assert.False(string.IsNullOrWhiteSpace(c.Description)));
         Assert.All(document.Commands, c => Assert.NotEqual("unknown", c.Effect));
@@ -36,6 +36,45 @@ public sealed class CommandCatalogTests
             new[] { "deploy", "publish", "run" },
             document.Commands.Where(c => c.IsDefault).Select(c => c.Name));
         Assert.NotEmpty(document.Commands.Single(c => c.Name == "new winforms").Examples);
+    }
+
+    [Theory]
+    [InlineData("all")]
+    [InlineData("winforms,blazor")]
+    [InlineData("winforms,avalonia")]
+    [InlineData("avalonia,blazor")]
+    public void MultiPlatformCommandsDescribeSharedOptions(string selector)
+    {
+        var command = ReadCatalog().Commands.Single(c => c.Name == $"new {selector}");
+        Assert.False(command.StudioAllowed);
+        Assert.Equal("mutating", command.Effect);
+        Assert.Equal("name", Assert.Single(command.Arguments).Name);
+        Assert.Equal("directory", command.Options.Single(p => p.Name == "--output").Kind);
+        Assert.Equal(new[] { "bitmap", "gpu" }, command.Options.Single(p => p.Name == "--backbuffer").Choices);
+        Assert.Equal("flag", command.Options.Single(p => p.Name == "--skip-workload").Kind);
+        Assert.Contains(command.Examples, e => e.SequenceEqual(new[] { "new", selector, "MyGame", "--backbuffer", "gpu" }));
+    }
+
+    // Ask the actual parser for help so no installed templates or workloads are needed.
+    [Fact]
+    public void NewAcceptsEachPlatformOrderAndRejectsMalformedLists()
+    {
+        var app = new CommandApp();
+        app.Configure(config => CliApplication.Configure(config));
+        string[] platforms = ["winforms", "avalonia", "blazor"];
+
+        foreach (var first in platforms)
+        {
+            foreach (var second in platforms.Where(item => item != first))
+            {
+                var third = platforms.Single(item => item != first && item != second);
+                Assert.Equal(0, app.Run(["new", $"{first},{second}", "--help"]));
+                Assert.Equal(0, app.Run(["new", $"{first},{second},{third}", "--help"]));
+            }
+        }
+
+        foreach (var invalid in new[] { "all,blazor", "winforms,winforms", "blazor,", ",avalonia", "winforms,,blazor", "blazor,unknown" })
+            Assert.NotEqual(0, app.Run(["new", invalid, "--help"]));
     }
 
     [Fact]
@@ -149,7 +188,7 @@ public sealed class CommandCatalogTests
         using var json = JsonDocument.Parse(await stdout);
         Assert.Equal(1, json.RootElement.GetProperty("schemaVersion").GetInt32());
         var commands = json.RootElement.GetProperty("commands");
-        Assert.Equal(49, commands.GetArrayLength());
+        Assert.Equal(53, commands.GetArrayLength());
         Assert.All(commands.EnumerateArray(), command => Assert.True(command.GetProperty("studioAllowed").ValueKind is JsonValueKind.True or JsonValueKind.False));
         Assert.Equal(12, json.RootElement.GetProperty("groups").GetArrayLength());
     }

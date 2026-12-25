@@ -74,6 +74,14 @@ internal sealed class HelpCommand : Command
             "[cyan]gondwana import convert <source> --output <directory>[/]",
             "Convert external assets; existing output files require --overwrite.");
 
+        table.AddRow(
+            "[cyan]gondwana new all <name>[/]",
+            "Create one game with WinForms, Avalonia and Blazor hosts.");
+
+        table.AddRow(
+            "[cyan]gondwana new winforms,blazor <name>[/]",
+            "List the hosts you want in any order. Use --backbuffer gpu for desktop hosts.");
+
         table.AddRow("[cyan]gondwana new winforms <name>[/]", "Scaffold a new WinForms Gondwana project.");
 
         table.AddRow(
