@@ -2,6 +2,8 @@ using System.Runtime.ExceptionServices;
 using Gondwana.Tooling.Importers;
 using Gondwana.Tooling.Studio.Core.Extensibility;
 using Gondwana.Tooling.Studio.Plugin.ExternalImport;
+using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using SkiaSharp;
 
 namespace Gondwana.Tooling.Studio.WinForms.Tests;
@@ -232,6 +234,64 @@ public sealed class ExternalImportTests
             Directory.Delete(directory, true);
         }
     });
+
+    [Fact]
+    public void ImportDiagnosticsRetainSeverityAcrossAnalysisImportAndReset() => RunSta(() =>
+    {
+        using var panel = new ExternalImportPanel([new DiagnosticProvider()]);
+        var box = Assert.Single(panel.Controls.OfType<TableLayoutPanel>()
+            .SelectMany(layout => layout.Controls.OfType<ValidationTextBox>()));
+        Assert.True(box.ReadOnly);
+        Assert.False(box.DetectUrls);
+        panel.Analyze();
+        CheckColor("Choose a source", "WARNING:");
+        panel.OutputDirectory = Path.GetTempPath();
+        panel.SourcePath = "example.test";
+        panel.Analyze();
+        Wait(panel);
+        Assert.True(panel.CanImport);
+        Assert.DoesNotContain("Imported", box.Text);
+        panel.Import();
+        Wait(panel);
+        ToolingAppearance.Apply(panel);
+        CheckColor("Info: Profile omitted.", "INFO:");
+        CheckColor("Warning: Unsupported layer.", "WARNING:");
+        CheckColor("Error: part of the same warning.", "WARNING:");
+        CheckColor("Imported 3 files.", "VALID:");
+        panel.SourcePath = "invalid.test";
+        Assert.Empty(box.Text);
+        panel.Analyze();
+        Wait(panel);
+        Assert.False(panel.CanImport);
+        CheckColor("Error: Invalid input.", "ERROR:");
+        Assert.DoesNotContain("Imported", box.Text);
+
+        void CheckColor(string message, string severity)
+        {
+            Assert.Contains(message, box.Text);
+            box.Select(box.Text.IndexOf(message, StringComparison.Ordinal), message.Length);
+            Assert.Equal(ValidationTextBox.ColorFor(severity, ToolingAppearance.Current), box.SelectionColor);
+        }
+    });
+
+    private sealed class DiagnosticProvider : IExternalAssetImporter
+    {
+        public string Id => "diagnostics";
+        public string DisplayName => "Diagnostics";
+        public IReadOnlyList<string> SupportedExtensions => [".test"];
+        public bool CanImport(string sourcePath) => true;
+
+        public ExternalImportAnalysis Analyze(ExternalImportRequest request, CancellationToken cancellationToken = default) =>
+            new(Id, [], [], request.SourcePath == "invalid.test"
+                ? [new(ExternalImportSeverity.Error, "invalid", "Invalid input.")]
+                : [
+                    new(ExternalImportSeverity.Info, "profile", "Profile omitted."),
+                    new(ExternalImportSeverity.Warning, "layer", "Unsupported layer.\r\nError: part of the same warning.")
+                ]);
+
+        public ExternalImportResult Import(ExternalImportRequest request, CancellationToken cancellationToken = default) =>
+            new(Analyze(request, cancellationToken), ["art.png", "sprite.gts", "walk.gani"]);
+    }
 
     private static void Wait(ExternalImportPanel panel)
     {

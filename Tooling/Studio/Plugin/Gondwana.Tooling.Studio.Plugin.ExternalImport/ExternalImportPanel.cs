@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Gondwana.Tooling.Importers;
 using Gondwana.Tooling.Studio.Core.Extensibility;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 
 namespace Gondwana.Tooling.Studio.Plugin.ExternalImport;
 
@@ -18,8 +19,7 @@ public sealed class ExternalImportPanel : UserControl
     private readonly Button cancel = new() { Text = "Cancel", AutoSize = true };
     private readonly ListView artifacts = new() { View = View.Details, Dock = DockStyle.Fill, FullRowSelect = true };
 
-    private readonly TextBox diagnostics = new()
-    { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Both, Dock = DockStyle.Fill };
+    private readonly ValidationTextBox diagnostics = new() { AccessibleName = "External import diagnostics" };
 
     private readonly TableLayoutPanel inputs = new() { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 3 };
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 100 };
@@ -195,7 +195,7 @@ public sealed class ExternalImportPanel : UserControl
 
         if (string.IsNullOrWhiteSpace(SourcePath) || string.IsNullOrWhiteSpace(OutputDirectory))
         {
-            diagnostics.Text = "Choose a source and output directory.";
+            diagnostics.SetDiagnostics([("Choose a source and output directory.", MessageSeverity.Warning)]);
             return;
         }
 
@@ -205,7 +205,7 @@ public sealed class ExternalImportPanel : UserControl
 
         if (provider is null)
         {
-            diagnostics.Text = "No importer recognizes this extension.";
+            diagnostics.SetDiagnostics([("No importer recognizes this extension.", MessageSeverity.Error)]);
             return;
         }
 
@@ -215,7 +215,7 @@ public sealed class ExternalImportPanel : UserControl
 
         importing = write;
         inputs.Enabled = analyze.Enabled = import.Enabled = false;
-        diagnostics.Text = write ? "Importing…" : "Analyzing…";
+        diagnostics.SetDiagnostics([(write ? "Importing…" : "Analyzing…", MessageSeverity.Info)]);
         cancellation = new();
         var token = cancellation.Token;
 
@@ -251,16 +251,24 @@ public sealed class ExternalImportPanel : UserControl
                 artifacts.Items.Add(
                     new ListViewItem([artifact.Kind, artifact.OutputPath, string.Join(", ", artifact.LogicalKeys)]));
 
-            diagnostics.Text = string.Join(
-                Environment.NewLine,
-                Analysis.Diagnostics.Select(d => $"{d.Severity}: {d.Message}"));
+            var messages = Analysis.Diagnostics.Select(d => ($"{d.Severity}: {d.Message}", d.Severity switch
+            {
+                ExternalImportSeverity.Info => MessageSeverity.Info,
+                ExternalImportSeverity.Warning => MessageSeverity.Warning,
+                ExternalImportSeverity.Error => MessageSeverity.Error,
+                _ => MessageSeverity.Normal
+            }));
 
+            bool wroteFiles = importing && result.WrittenFiles.Count > 0;
+
+            if (wroteFiles)
+                messages = messages.Append(($"Imported {result.WrittenFiles.Count} files.", MessageSeverity.Success));
+
+            diagnostics.SetDiagnostics(messages);
             import.Enabled = !importing && Analysis.CanImport;
 
-            if (importing && result.WrittenFiles.Count > 0)
+            if (wroteFiles)
             {
-                diagnostics.AppendText(Environment.NewLine + $"Imported {result.WrittenFiles.Count} files.");
-
                 foreach (string path in result.WrittenFiles)
                     HostServices?.Log($"[External Import] {path}");
 
@@ -276,11 +284,11 @@ public sealed class ExternalImportPanel : UserControl
         }
         catch (OperationCanceledException)
         {
-            diagnostics.Text = "Cancelled.";
+            diagnostics.SetDiagnostics([("Cancelled.", MessageSeverity.Warning)]);
         }
         catch (Exception ex)
         {
-            diagnostics.Text = $"Error: {ex.GetBaseException().Message}";
+            diagnostics.SetDiagnostics([($"Error: {ex.GetBaseException().Message}", MessageSeverity.Error)]);
             import.Enabled = false;
         }
     }

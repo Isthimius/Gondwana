@@ -86,8 +86,8 @@ retain the entire-project scan. Ordinary media entries offer project diagnostics
 
 Read-only commands and previews operate on saved files; unsaved edits are not
 included. Supported content mutations require explicit confirmation and Save All
-if documents are dirty. Move/delete commits additionally require open documents
-to be closed, matching Studio's existing relocation/deletion policy. Editors
+if documents are dirty. Console move and delete commits require all authoring tabs
+to be closed. The GAF delete dialog can check individual open documents. Editors
 are disabled during mutations; the archive-reader gate is held for the child
 process. Afterward, Studio invalidates dependency and package caches, verifies
 accepted source versions, and refreshes the browser. Open editor models are not
@@ -575,7 +575,7 @@ See [Assets Files — reference-aware moves](https://github.com/Isthimius/Gondwa
 
 ## Reference-aware deletion
 
-Use the shared GAF editor’s **Delete** for typed entries, or **File → Delete content…** for a batch of closed loose files and whole GAF/ZIP archives. Review the suggested working-directory scope and inbound references. Safe deletion blocks surviving references; **Delete anyway…** requires separate authorization to leave them dangling without deleting dependents. Save the current GAF and close other authoring models; whole-archive deletion requires closing that archive too. Successful operations commit to disk, refresh the workspace and package catalog, and preserve the borrowed editor instance for entry deletions.
+Use the shared GAF editor’s **Delete** for typed entries, or **File → Delete content…** for a batch of closed loose files and whole GAF/ZIP archives. Review the suggested working-directory scope and inbound references. Safe deletion blocks surviving references; **Delete anyway…** requires separate authorization to leave them dangling without deleting dependents. Save the current GAF. Saved, unrelated native tabs can stay open. Close plugin documents first because Studio cannot verify all of their references. The delete preview names any editor conflicts in red and disables confirmation until you resolve them and retry. Close the archive itself before deleting the whole file. Successful operations commit to disk, refresh the workspace and package catalog, and preserve the borrowed editor instance for entry deletions.
 
 See [Assets Files — reference-aware deletion](https://github.com/Isthimius/Gondwana/wiki/Assets-Files#reference-aware-deletion) for scope, credentials, batching, force semantics, and recovery guarantees.
 

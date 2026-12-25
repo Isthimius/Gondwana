@@ -1,6 +1,8 @@
 namespace Gondwana.Tooling.Studio.Shared.WinForms;
 
-/// <summary>Read-only validation messages with theme-aware, leading-severity colors.</summary>
+internal enum MessageSeverity { Normal, Info, Success, Warning, Error }
+
+/// <summary>Read-only validation messages with theme-aware severity colors.</summary>
 internal sealed class ValidationTextBox : RichTextBox
 {
     internal ValidationTextBox()
@@ -19,12 +21,16 @@ internal sealed class ValidationTextBox : RichTextBox
     }
 
     /// <summary>Replaces the diagnostic messages without changing their wording or order.</summary>
-    internal void SetMessages(IEnumerable<string> messages)
-    {
-        var lines = messages.Select(message => message.ReplaceLineEndings("\n")).ToArray();
-        string updated = string.Join("\n", lines);
+    internal void SetMessages(IEnumerable<string> messages) =>
+        SetDiagnostics(messages.Select(message => (message, SeverityFor(message))), skipUnchanged: true);
 
-        if (Text == updated)
+    /// <summary>Colors complete messages without inserting severity tags into the text users copy.</summary>
+    internal void SetDiagnostics(IEnumerable<(string Text, MessageSeverity Severity)> messages, bool skipUnchanged = false)
+    {
+        var lines = messages.Select(message => (Text: message.Text.ReplaceLineEndings("\n"), message.Severity)).ToArray();
+        string updated = string.Join("\n", lines.Select(line => line.Text));
+
+        if (skipUnchanged && Text == updated)
             return;
 
         int start = SelectionStart;
@@ -32,12 +38,12 @@ internal sealed class ValidationTextBox : RichTextBox
         Text = updated;
         int offset = 0;
 
-        foreach (string line in lines)
+        foreach (var (line, severity) in lines)
         {
             if (line.Length > 0)
             {
                 Select(offset, line.Length);
-                SelectionColor = ColorFor(line, ToolingAppearance.Current);
+                SelectionColor = ColorFor(severity, ToolingAppearance.Current);
             }
 
             offset += line.Length + 1;
@@ -51,23 +57,38 @@ internal sealed class ValidationTextBox : RichTextBox
     }
 
     /// <summary>Recognizes only leading severity markers, matching the Studio Output palette.</summary>
-    internal static Color ColorFor(string message, ToolingTheme theme)
+    private static MessageSeverity SeverityFor(string message)
     {
         var text = message.AsSpan().TrimStart();
-        bool light = theme == ToolingTheme.Light;
 
         if (text.StartsWith("VALID:", StringComparison.OrdinalIgnoreCase))
-            return light ? Color.FromArgb(0, 116, 48) : Color.FromArgb(112, 214, 134);
+            return MessageSeverity.Success;
 
         if (text.StartsWith("INFO:", StringComparison.OrdinalIgnoreCase))
-            return light ? Color.FromArgb(0, 86, 173) : Color.FromArgb(114, 186, 255);
+            return MessageSeverity.Info;
 
         if (text.StartsWith("WARNING:", StringComparison.OrdinalIgnoreCase))
-            return light ? Color.FromArgb(143, 95, 0) : Color.FromArgb(255, 206, 99);
+            return MessageSeverity.Warning;
 
         if (text.StartsWith("ERROR:", StringComparison.OrdinalIgnoreCase))
-            return light ? Color.FromArgb(178, 34, 34) : Color.FromArgb(255, 111, 112);
+            return MessageSeverity.Error;
 
-        return ToolingPalette.For(theme).Foreground;
+        return MessageSeverity.Normal;
+    }
+
+    internal static Color ColorFor(string message, ToolingTheme theme) => ColorFor(SeverityFor(message), theme);
+
+    private static Color ColorFor(MessageSeverity severity, ToolingTheme theme)
+    {
+        bool light = theme == ToolingTheme.Light;
+
+        return severity switch
+        {
+            MessageSeverity.Success => light ? Color.FromArgb(0, 116, 48) : Color.FromArgb(112, 214, 134),
+            MessageSeverity.Info => light ? Color.FromArgb(0, 86, 173) : Color.FromArgb(114, 186, 255),
+            MessageSeverity.Warning => light ? Color.FromArgb(143, 95, 0) : Color.FromArgb(255, 206, 99),
+            MessageSeverity.Error => light ? Color.FromArgb(178, 34, 34) : Color.FromArgb(255, 111, 112),
+            _ => ToolingPalette.For(theme).Foreground
+        };
     }
 }
