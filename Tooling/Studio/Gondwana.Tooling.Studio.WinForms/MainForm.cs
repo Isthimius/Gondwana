@@ -728,7 +728,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
     private void ValidateContentOperation(string? currentArchive)
     {
         foreach (var document in _documents)
-            if (currentArchive is null || !string.Equals(
+            if (currentArchive is null || document.Document.Kind != "asset" || document.Saves.Busy || !string.Equals(
                     document.Document.Path(),
                     currentArchive,
                     StringComparison.OrdinalIgnoreCase))

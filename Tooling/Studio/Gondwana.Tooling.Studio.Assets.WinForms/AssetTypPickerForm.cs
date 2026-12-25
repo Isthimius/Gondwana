@@ -1,5 +1,6 @@
 using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
@@ -17,8 +18,30 @@ internal sealed class AssetTypePickerForm : Form
         RowHeadersVisible = false
     };
 
-    /// <summary>Gets whether known dependencies will be copied recursively.</summary>
-    public bool ImportDependencies { get; private set; }
+    private readonly CheckBox _dependencies = new()
+    {
+        Text = "Import dependencies with Add (copy referenced files recursively)",
+        AutoSize = true,
+        Dock = DockStyle.Bottom,
+        Padding = new Padding(8)
+    };
+
+    private readonly Label _notice = new()
+    {
+        Dock = DockStyle.Top,
+        AutoSize = true,
+        Padding = new Padding(8),
+        UseMnemonic = false
+    };
+
+    private readonly HashSet<AssetsFileEntry> _existing;
+    private bool _moveSources;
+
+    /// <summary>Whether the selected loose files will be moved on disk.</summary>
+    public bool MoveSources => _moveSources;
+
+    /// <summary>Only Add can copy dependencies. Move acts on explicit selections only.</summary>
+    public bool ImportDependencies => !_moveSources && _dependencies.Enabled && _dependencies.Checked;
 
     /// <summary>Gets reviewed source files, types, and exact entry names.</summary>
     public IReadOnlyList<AssetImportSource> Sources => _files.Rows.Cast<DataGridViewRow>().Select(row =>
@@ -29,10 +52,18 @@ internal sealed class AssetTypePickerForm : Form
 
     /// <summary>Creates a mixed-type file review dialog.</summary>
     /// <param name="filePaths">Selected loose files.</param>
-    public AssetTypePickerForm(IEnumerable<string> filePaths)
+    /// <param name="existing">Typed entries in the current archive, including pending edits.</param>
+    /// <param name="target">Fixed identity for the Replace toolbar command.</param>
+    public AssetTypePickerForm(
+        IEnumerable<string> filePaths,
+        IEnumerable<AssetsFileEntry>? existing = null,
+        AssetsFileEntry? target = null)
     {
-        Icon = Gondwana.Tooling.Studio.Shared.WinForms.ToolingBranding.CreateIcon();
-        Text = "Review asset import";
+        Icon = ToolingBranding.CreateIcon();
+        _existing = existing?.ToHashSet() ?? [];
+        Text = "Add or move files into the archive";
+        AutoScaleMode = AutoScaleMode.Dpi;
+        MinimumSize = new Size(580, 340);
         Size = new Size(850, 430);
         StartPosition = FormStartPosition.CenterParent;
         ShowInTaskbar = false;
@@ -46,11 +77,12 @@ internal sealed class AssetTypePickerForm : Form
 
         foreach (var file in filePaths)
         {
-            var type = AssetImportPlan.InferType(file);
-            var row = _files.Rows[_files.Rows.Add(file, type, Path.GetFileName(file))];
+            var type = target?.AssetType ?? AssetImportPlan.InferType(file);
+            var row = _files.Rows[_files.Rows.Add(file, type, target?.AssetName ?? Path.GetFileName(file))];
             row.Tag = file;
 
-            row.Cells[1].ReadOnly = type is AssetTypes.TilesheetDefinition or AssetTypes.AnimationDefinition
+            row.Cells[2].ReadOnly = target is not null;
+            row.Cells[1].ReadOnly = target is not null || type is AssetTypes.TilesheetDefinition or AssetTypes.AnimationDefinition
                 or AssetTypes.SceneDefinition or AssetTypes.SpriteDefinition or AssetTypes.AudioDefinition
                 or AssetTypes.VideoDefinition;
         }
@@ -58,33 +90,74 @@ internal sealed class AssetTypePickerForm : Form
         var description = new Label
         {
             Dock = DockStyle.Top,
-            Height = 64,
-            Text =
-                "Review types and entry names. Native definition types are fixed.\nImport dependencies copies known referenced files recursively. Keep external preserves their locations.\nThe next step previews all changes. Original files are never moved or changed.",
-            Padding = new Padding(8)
+            AutoSize = true,
+            Padding = new Padding(8),
+            Text = (target is null
+                ? "Add keeps the loose files. Save the archive to keep your edits."
+                : "Add keeps the loose file and replaces the selected entry byte for byte. Save to persist.") +
+                "\nMove saves the archive, updates references in scope and removes only the selected loose files." +
+                "\nReview the changes before confirming. Moves cannot be undone."
         };
 
         var buttons = new FlowLayoutPanel
-        { Dock = DockStyle.Bottom, Height = 46, FlowDirection = FlowDirection.RightToLeft };
+        {
+            Dock = DockStyle.Bottom,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FlowDirection = FlowDirection.RightToLeft,
+            Padding = new Padding(8)
+        };
 
         var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, AutoSize = true };
-        var external = new Button { Text = "Keep external references", AutoSize = true };
-        var dependencies = new Button { Text = "Import dependencies", AutoSize = true };
+        var move = new Button { Text = "Move…", AutoSize = true };
+        var add = new Button { Text = "Add…", AutoSize = true };
         ToolbarGlyphs.SetEditingGlyph(cancel, ToolbarGlyphs.EditingCommand.Cancel);
-        external.Click += (_, _) => Complete(false);
-        dependencies.Click += (_, _) => Complete(true);
-        buttons.Controls.AddRange([cancel, external, dependencies]);
+        ToolbarGlyphs.SetEditingGlyph(move, ToolbarGlyphs.EditingCommand.Move);
+        ToolbarGlyphs.SetEditingGlyph(add, ToolbarGlyphs.EditingCommand.Import);
+        add.Click += (_, _) => Complete(false);
+        move.Click += (_, _) => Complete(true);
+        buttons.Controls.AddRange([cancel, move, add]);
         Controls.Add(_files);
+        Controls.Add(_notice);
         Controls.Add(description);
+        _dependencies.Enabled = target is null;
+        _dependencies.CheckedChanged += (_, _) => move.Enabled = !_dependencies.Checked;
+
+        _dependencies.Visible = target is null;
+        Controls.Add(_dependencies);
+
         Controls.Add(buttons);
         CancelButton = cancel;
         ToolingAppearance.Apply(this);
+        _files.CellValueChanged += (_, _) => UpdateNotice();
+        _files.CurrentCellDirtyStateChanged += (_, _) =>
+        {
+            if (_files.IsCurrentCellDirty && _files.CurrentCell is DataGridViewComboBoxCell)
+                _files.CommitEdit(DataGridViewDataErrorContexts.Commit);
+        };
+
+        UpdateNotice();
     }
 
-    private void Complete(bool dependencies)
+    private void UpdateNotice()
     {
-        _files.EndEdit();
-        ImportDependencies = dependencies;
+        bool match = _files.Rows.Cast<DataGridViewRow>().Any(row =>
+            row.Cells[1].Value is AssetTypes type && row.Cells[2].Value is string name &&
+            _existing.Contains(new() { AssetType = type, AssetName = name }));
+
+        _notice.Text = match
+            ? "Replace existing entries? Review matching names and types in the next step."
+            : "Review the type and destination name for each file.";
+
+        _notice.ForeColor = MessageColors.For(match ? MessageSeverity.Warning : MessageSeverity.Info);
+    }
+
+    internal void Complete(bool moveSources)
+    {
+        if (!_files.EndEdit())
+            return;
+
+        _moveSources = moveSources;
         DialogResult = DialogResult.OK;
     }
 }

@@ -62,11 +62,11 @@ public sealed class AssetEditSession : IDisposable
             History.MarkSaved();
     }
 
-    /// <summary>Records the exact approved additions as one step; redo never reopens sources or discovers dependencies.</summary>
+    /// <summary>Records approved additions and replacements as one step. Redo never reopens sources.</summary>
     /// <param name="plan">Reviewed plan targeting the current archive.</param>
     /// <param name="confirmNonUndoable">Explicit approval for an oversized edit that clears earlier history; null rejects it before mutation.</param>
     /// <param name="cancellation">Cancellation during the initial import only.</param>
-    /// <returns>Number of additions, excluding reused entries.</returns>
+    /// <returns>Number of additions and replacements, excluding reused entries.</returns>
     public int Import(
         AssetImportPlan plan,
         Func<long, bool>? confirmNonUndoable = null,
@@ -92,16 +92,18 @@ public sealed class AssetEditSession : IDisposable
 
         plan.ValidateCurrent();
 
-        if (plan.AdditionCount == 0)
+        if (plan.Writes.Count == 0)
             return 0;
 
         var command = new EntryCommand(
             this,
-            $"Import {plan.AdditionCount} asset(s)",
-            plan.Additions.Select(p => new Delta(
+            $"Import {plan.Writes.Count} asset(s)",
+            plan.Writes.Select(p => new Delta(
                 p.Key.AssetType,
                 p.Key.AssetName,
-                null,
+                plan.Original(p.Key) is { } original
+                    ? Capture(p.Key.AssetType, p.Key.AssetName, original, raw: true)
+                    : null,
                 Capture(
                     p.Key.AssetType,
                     p.Key.AssetName,
@@ -124,7 +126,7 @@ public sealed class AssetEditSession : IDisposable
             write,
             cancellation);
 
-        return plan.AdditionCount;
+        return plan.Writes.Count;
     }
 
     /// <summary>Replaces only an existing typed entry. Identical bytes are a no-op; native definitions retain raw-replacement limitations.</summary>

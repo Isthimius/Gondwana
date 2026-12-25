@@ -10,21 +10,24 @@ internal sealed partial class SemanticPackPlan
     private readonly Queue<Entry> _importQueue = new();
     private readonly Queue<Entry> _reuseQueue = new();
     private readonly HashSet<Entry> _reuseChecked = [];
+    private readonly HashSet<Entry> _replacementTargets = [];
     private readonly List<(AssetLocation Source, Entry Entry)> _importAliases = [];
 
-    /// <summary>Prepares additions using the existing typed dependency analysis and Phase 1 relocation.</summary>
+    /// <summary>Prepares imports using the existing typed dependency analysis and Phase 1 relocation.</summary>
     /// <param name="archive">The current destination archive.</param>
     /// <param name="snapshot">Its current in-memory entries.</param>
     /// <param name="sources">Reviewed loose inputs.</param>
     /// <param name="dependencies">Whether to copy the known dependency closure.</param>
+    /// <param name="allowReplacements">Whether explicitly selected inputs may replace matching typed entries.</param>
     /// <param name="cancellation">Cancellation token.</param>
-    /// <returns>Prepared additions and review text.</returns>
-    internal static (IReadOnlyDictionary<AssetsFileEntry, byte[]> Additions, IReadOnlyList<string> Preview)
+    /// <returns>Prepared writes and review text.</returns>
+    internal static (IReadOnlyDictionary<AssetsFileEntry, byte[]> Writes, IReadOnlyList<string> Preview)
         PrepareImport(
             AssetsFile archive,
             Dictionary<AssetsFileEntry, byte[]> snapshot,
             AssetImportSource[] sources,
             bool dependencies,
+            bool allowReplacements,
             CancellationToken cancellation)
     {
         var root = sources.Length == 0
@@ -40,8 +43,32 @@ internal sealed partial class SemanticPackPlan
                 cancellation)
         { _resolveLooseFromInventory = false, _importDependencies = dependencies, _importPreview = [] };
 
+        // Reserve only explicit destinations. Discovered dependencies still use AddImport's conflict checks.
+        var selected = new Dictionary<AssetsFileEntry, string?>();
+
+        if (allowReplacements)
+        {
+            foreach (var source in sources)
+            {
+                cancellation.ThrowIfCancellationRequested();
+                SafeFilePath.ValidateRelative(source.EntryName);
+                var key = new AssetsFileEntry { AssetType = source.AssetType, AssetName = source.EntryName };
+
+                if (!selected.TryAdd(key, null))
+                    throw new InvalidDataException(
+                        $"Destination selected more than once: {source.AssetType} / {source.EntryName}.");
+            }
+        }
+
         foreach (var pair in snapshot)
         {
+            // Analyze the final inventory, preserving the original spelling even for a case-only match.
+            if (selected.ContainsKey(pair.Key))
+            {
+                selected[pair.Key] = pair.Key.AssetName;
+                continue;
+            }
+
             var location = new AssetLocation(pair.Key.AssetType, plan._output, pair.Key.AssetName);
             plan._entries.Add(pair.Key, ReadEntry(location, location, pair.Value));
         }
@@ -64,12 +91,19 @@ internal sealed partial class SemanticPackPlan
                 plan._importAliases.Any(alias => Same(alias.Source, location)))
                 throw new InvalidDataException($"Source selected more than once: {location}.");
 
+            var originalName = allowReplacements
+                ? selected[new() { AssetType = source.AssetType, AssetName = source.EntryName }]
+                : null;
+
             var entry = ReadEntry(
                 location,
-                new(source.AssetType, plan._output, source.EntryName),
+                new(source.AssetType, plan._output, originalName ?? source.EntryName),
                 File.ReadAllBytes(location.Path));
 
             plan.AddImport(entry);
+
+            if (originalName is not null)
+                plan._replacementTargets.Add(entry);
         }
 
         while (plan._importQueue.Count > 0 || plan._reuseQueue.Count > 0)
@@ -85,13 +119,28 @@ internal sealed partial class SemanticPackPlan
         }
 
         plan._importDependencies = dependencies;
-        var additions = new Dictionary<AssetsFileEntry, byte[]>();
+        var writes = new Dictionary<AssetsFileEntry, byte[]>();
 
         foreach (var entry in plan._incoming.OrderBy(entry => entry.Destination.AssetType).ThenBy(
                      entry => entry.Destination.AssetEntryName,
                      StringComparer.Ordinal))
         {
             cancellation.ThrowIfCancellationRequested();
+
+            var key = new AssetsFileEntry
+            { AssetType = entry.Destination.AssetType, AssetName = entry.Destination.AssetEntryName! };
+
+            var bytes = entry.Document?.Relocate(entry.Location, entry.Destination, entry.Mappings) ?? entry.Bytes;
+            bool replacing = snapshot.TryGetValue(key, out var original);
+
+            if (replacing && bytes.AsSpan().SequenceEqual(original))
+            {
+                plan._importPreview.Add($"Reuse identical bytes: {entry.Destination}");
+                continue;
+            }
+
+            writes.Add(key, bytes);
+            plan._importPreview.Add($"{(replacing ? "Replace" : "Add")}: {key.AssetType} / {key.AssetName}");
 
             foreach (var mapping in entry.Mappings)
                 plan._importPreview.Add(
@@ -100,16 +149,12 @@ internal sealed partial class SemanticPackPlan
             if (entry.Document is not null)
                 plan._importPreview.Add(
                     $"Document {entry.Destination.AssetEntryName}: {string.Join(", ", entry.Document.Members().Select(member => member.Identity))}; rebase dependencies for destination");
-
-            var bytes = entry.Document?.Relocate(entry.Location, entry.Destination, entry.Mappings) ?? entry.Bytes;
-
-            additions.Add(
-                new() { AssetType = entry.Destination.AssetType, AssetName = entry.Destination.AssetEntryName! },
-                bytes);
         }
 
-        plan._importPreview.Add("Conflicts: none. Replacements: none (existing entries are never replaced).");
-        return (additions, Array.AsReadOnly(plan._importPreview.ToArray()));
+        if (!allowReplacements)
+            plan._importPreview.Add("Conflicts: none. Replacements: none (existing entries are never replaced).");
+
+        return (writes, Array.AsReadOnly(plan._importPreview.ToArray()));
     }
 
     private void TrackReuse(Entry entry)
@@ -148,7 +193,6 @@ internal sealed partial class SemanticPackPlan
         _entries.Add(key, entry);
         _incoming.Add(entry);
         _importQueue.Enqueue(entry);
-        _importPreview!.Add($"Add: {entry.Destination.AssetType} / {entry.Destination.AssetEntryName}");
         return entry;
     }
 
