@@ -30,6 +30,7 @@ var namespaceGondwana =
     [ "EngineSerializers", "classGondwana_1_1EngineSerializers.html", "classGondwana_1_1EngineSerializers" ],
     [ "IEngineDispatcher", "interfaceGondwana_1_1IEngineDispatcher.html", "interfaceGondwana_1_1IEngineDispatcher" ],
     [ "IUiDispatcher", "interfaceGondwana_1_1IUiDispatcher.html", "interfaceGondwana_1_1IUiDispatcher" ],
+    [ "LoadedContent", "classGondwana_1_1LoadedContent.html", "classGondwana_1_1LoadedContent" ],
     [ "TypedValueBag", "classGondwana_1_1TypedValueBag.html", "classGondwana_1_1TypedValueBag" ],
     [ "UiDispatcher", "classGondwana_1_1UiDispatcher.html", "classGondwana_1_1UiDispatcher" ],
     [ "ValueKey< T >", "namespaceGondwana.html#aaea774e0d5709f3c95b3bb8e843c97e3", null ]

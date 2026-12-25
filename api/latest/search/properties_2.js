@@ -69,7 +69,7 @@ var searchData=
   ['currenttime_66',['CurrentTime',['../classGondwana_1_1Audio_1_1Browser_1_1BrowserAudioPlayer.html#a5701d2ba197ecec0809327c2f71dfdd1',1,'Gondwana.Audio.Browser.BrowserAudioPlayer.CurrentTime'],['../classGondwana_1_1Audio_1_1AudioResource.html#a30411094359894d7dcea25ebba282e15',1,'Gondwana.Audio.AudioResource.CurrentTime'],['../interfaceGondwana_1_1Audio_1_1IAudioPlaybackHandle.html#a677efb7d10176e478a9eb29810103621',1,'Gondwana.Audio.IAudioPlaybackHandle.CurrentTime']]],
   ['cyclecount_67',['CycleCount',['../classGondwana_1_1Drawing_1_1Animation_1_1AnimationManager.html#a7890d5981b0bbfd7aa4acae984e89fd0',1,'Gondwana::Drawing::Animation::AnimationManager']]],
   ['cyclefinished_68',['CycleFinished',['../structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#af25a1e4ec1fb9b2f9b44221032bd6753',1,'Gondwana::Drawing::Animation::FrameSequence']]],
-  ['cycles_69',['Cycles',['../classGondwana_1_1Timers_1_1Timer.html#ab35c08b756eb3f813af1daf2ec76ab15',1,'Gondwana::Timers::Timer']]],
+  ['cycles_69',['Cycles',['../classGondwana_1_1LoadedContent.html#aed375b767c8bcc77107aecc38524efba',1,'Gondwana.LoadedContent.Cycles'],['../classGondwana_1_1Timers_1_1Timer.html#ab35c08b756eb3f813af1daf2ec76ab15',1,'Gondwana.Timers.Timer.Cycles']]],
   ['cyclespersecond_70',['CyclesPerSecond',['../classGondwana_1_1Engine.html#a934c3fbfb438d588870d36142030b112',1,'Gondwana::Engine']]],
   ['cycletype_71',['CycleType',['../classGondwana_1_1Drawing_1_1Animation_1_1GANI_1_1AnimationDefinition.html#aa1ded900e14630d29184200fc675fe37',1,'Gondwana::Drawing::Animation::GANI::AnimationDefinition']]]
 ];

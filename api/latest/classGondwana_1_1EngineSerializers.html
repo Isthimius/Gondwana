@@ -102,6 +102,11 @@ $(function(){initNavTree('classGondwana_1_1EngineSerializers.html','','classGond
 <p>Provides access to stateless native content serializers. Managers retain runtime resource ownership.  
  <a href="#details">More...</a></p>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public Member Functions</h2></td></tr>
+<tr class="memitem:a9b5a065d3ae52438835395cc18f7d4bb" id="r_a9b5a065d3ae52438835395cc18f7d4bb"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1LoadedContent.html">LoadedContent</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9b5a065d3ae52438835395cc18f7d4bb">LoadAll</a> (<a class="el" href="classGondwana_1_1Assets_1_1AssetsFile.html">AssetsFile</a> archive, bool trackProvenance=true)</td></tr>
+<tr class="memdesc:a9b5a065d3ae52438835395cc18f7d4bb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Loads every packed native definition in dependency order on the engine thread.  <br /></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
 <tr class="memitem:ac6d6cae350a174f78e5e1e13ae737aec" id="r_ac6d6cae350a174f78e5e1e13ae737aec"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSerializer.html">TilesheetDefinitionSerializer</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac6d6cae350a174f78e5e1e13ae737aec">Tilesheets</a> = TilesheetDefinitionSerializer.Instance<code> [get]</code></td></tr>
@@ -120,8 +125,49 @@ Properties</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Provides access to stateless native content serializers. Managers retain runtime resource ownership. </p>
 
-<p class="definition">Definition at line <a class="el" href="EngineSerializers_8cs_source.html#l00011">11</a> of file <a class="el" href="EngineSerializers_8cs_source.html">EngineSerializers.cs</a>.</p>
-</div><a name="doc-property-members" id="doc-property-members"></a><h2 id="header-doc-property-members" class="groupheader">Property Documentation</h2>
+<p class="definition">Definition at line <a class="el" href="EngineSerializers_8cs_source.html#l00013">13</a> of file <a class="el" href="EngineSerializers_8cs_source.html">EngineSerializers.cs</a>.</p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a9b5a065d3ae52438835395cc18f7d4bb" name="a9b5a065d3ae52438835395cc18f7d4bb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9b5a065d3ae52438835395cc18f7d4bb">&#9670;&#160;</a></span>LoadAll()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classGondwana_1_1LoadedContent.html">LoadedContent</a> Gondwana.EngineSerializers.LoadAll </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classGondwana_1_1Assets_1_1AssetsFile.html">AssetsFile</a></td>          <td class="paramname"><span class="paramname"><em>archive</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>trackProvenance</em></span><span class="paramdefsep"> = </span><span class="paramdefval">true</span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Loads every packed native definition in dependency order on the engine thread. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">archive</td><td>The caller-owned archive. Keep it open while its assets are in use.</td></tr>
+    <tr><td class="paramname">trackProvenance</td><td>Retain source information for round trips through the authoring tools.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The newly loaded content, including live scenes indexed by their logical IDs.</dd></dl>
+<p>Existing registrations can supply external dependencies. Duplicate keys are rejected. Raw media stays in the archive. <a class="el" href="namespaceGondwana_1_1Video.html">Video</a> and backend-free audio remain available as definitions. Packed images and audio use this archive for references to its own source path. The caller selects the initial scene and binds it to a host. </p>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">InvalidDataException</td><td>A definition is invalid, unresolved or conflicts with another registration.</td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">Definition at line <a class="el" href="EngineSerializers_8cs_source.html#l00028">28</a> of file <a class="el" href="EngineSerializers_8cs_source.html">EngineSerializers.cs</a>.</p>
+
+</div>
+</div>
+<a name="doc-property-members" id="doc-property-members"></a><h2 id="header-doc-property-members" class="groupheader">Property Documentation</h2>
 <a id="a6477ba3ad7dc838275f73c5ad7d6d8ec" name="a6477ba3ad7dc838275f73c5ad7d6d8ec"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a6477ba3ad7dc838275f73c5ad7d6d8ec">&#9670;&#160;</a></span>Animations</h2>
 
@@ -144,7 +190,7 @@ Properties</h2></td></tr>
 
 <p>Gets the animations serializer shared with independent authoring workflows. </p>
 
-<p class="definition">Definition at line <a class="el" href="EngineSerializers_8cs_source.html#l00019">19</a> of file <a class="el" href="EngineSerializers_8cs_source.html">EngineSerializers.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="EngineSerializers_8cs_source.html#l00038">38</a> of file <a class="el" href="EngineSerializers_8cs_source.html">EngineSerializers.cs</a>.</p>
 
 </div>
 </div>
@@ -170,7 +216,7 @@ Properties</h2></td></tr>
 
 <p>Gets the audio serializer shared with independent authoring workflows. </p>
 
-<p class="definition">Definition at line <a class="el" href="EngineSerializers_8cs_source.html#l00028">28</a> of file <a class="el" href="EngineSerializers_8cs_source.html">EngineSerializers.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="EngineSerializers_8cs_source.html#l00047">47</a> of file <a class="el" href="EngineSerializers_8cs_source.html">EngineSerializers.cs</a>.</p>
 
 </div>
 </div>
@@ -196,7 +242,7 @@ Properties</h2></td></tr>
 
 <p>Gets the scenes serializer shared with independent authoring workflows. </p>
 
-<p class="definition">Definition at line <a class="el" href="EngineSerializers_8cs_source.html#l00022">22</a> of file <a class="el" href="EngineSerializers_8cs_source.html">EngineSerializers.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="EngineSerializers_8cs_source.html#l00041">41</a> of file <a class="el" href="EngineSerializers_8cs_source.html">EngineSerializers.cs</a>.</p>
 
 </div>
 </div>
@@ -222,7 +268,7 @@ Properties</h2></td></tr>
 
 <p>Gets the sprites serializer shared with independent authoring workflows. </p>
 
-<p class="definition">Definition at line <a class="el" href="EngineSerializers_8cs_source.html#l00025">25</a> of file <a class="el" href="EngineSerializers_8cs_source.html">EngineSerializers.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="EngineSerializers_8cs_source.html#l00044">44</a> of file <a class="el" href="EngineSerializers_8cs_source.html">EngineSerializers.cs</a>.</p>
 
 </div>
 </div>
@@ -248,7 +294,7 @@ Properties</h2></td></tr>
 
 <p>Gets the tilesheets serializer shared with independent authoring workflows. </p>
 
-<p class="definition">Definition at line <a class="el" href="EngineSerializers_8cs_source.html#l00016">16</a> of file <a class="el" href="EngineSerializers_8cs_source.html">EngineSerializers.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="EngineSerializers_8cs_source.html#l00035">35</a> of file <a class="el" href="EngineSerializers_8cs_source.html">EngineSerializers.cs</a>.</p>
 
 </div>
 </div>
@@ -274,7 +320,7 @@ Properties</h2></td></tr>
 
 <p>Gets the video definition serializer. Reading metadata requires no video backend. </p>
 
-<p class="definition">Definition at line <a class="el" href="EngineSerializers_8cs_source.html#l00031">31</a> of file <a class="el" href="EngineSerializers_8cs_source.html">EngineSerializers.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="EngineSerializers_8cs_source.html#l00050">50</a> of file <a class="el" href="EngineSerializers_8cs_source.html">EngineSerializers.cs</a>.</p>
 
 </div>
 </div>
