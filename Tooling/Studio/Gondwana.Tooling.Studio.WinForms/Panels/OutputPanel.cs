@@ -5,9 +5,6 @@ using Gondwana.Tooling.Studio.ViewModels;
 
 namespace Gondwana.Tooling.Studio.WinForms.Panels;
 
-/// <summary>Visual severity assigned to an Output line; the underlying log text remains unchanged.</summary>
-internal enum OutputSeverity { Normal, Important, Warning, Error }
-
 /// <summary>
 /// Panel that shows log output from the studio.
 /// MainForm hosts this control in a global tool DockContent.
@@ -89,7 +86,7 @@ public sealed class OutputPanel : UserControl
     private void AppendLine(string line)
     {
         _textBox.Select(_textBox.TextLength, 0);
-        _textBox.SelectionColor = ColorFor(Classify(line), ToolingAppearance.Current);
+        _textBox.SelectionColor = MessageColors.For(Classify(line));
         _textBox.SelectedText = line + Environment.NewLine;
         _textBox.SelectionColor = _textBox.ForeColor; // Do not leak this color into the next line.
         _textBox.ScrollToCaret();
@@ -99,7 +96,7 @@ public sealed class OutputPanel : UserControl
     /// Recognizes explicit severity markers after the culture-formatted HH:mm:ss timestamp.
     /// Unmarked text stays neutral; incidental words such as a filename containing "error" do not imply severity.
     /// </summary>
-    internal static OutputSeverity Classify(string line)
+    internal static MessageSeverity Classify(string line)
     {
         ReadOnlySpan<char> message = line.AsSpan().TrimStart();
         int timestampEnd = message.IndexOf(' ');
@@ -119,33 +116,31 @@ public sealed class OutputPanel : UserControl
                  out _)))
             message = message[(timestampEnd + 1)..].TrimStart();
 
+        return ClassifyMarker(message);
+    }
+
+    internal static MessageSeverity ClassifyMarker(ReadOnlySpan<char> message)
+    {
         if (Marked(message, "Error") || Marked(message, "Critical") || Marked(message, "Fatal"))
-            return OutputSeverity.Error;
+            return MessageSeverity.Error;
 
         if (Marked(message, "Warning") || Marked(message, "Warn"))
-            return OutputSeverity.Warning;
+            return MessageSeverity.Warning;
 
         if (Marked(message, "Important") || Marked(message, "Info"))
-            return OutputSeverity.Important;
+            return MessageSeverity.Info;
 
-        return OutputSeverity.Normal;
+        if (Marked(message, "Success"))
+            return MessageSeverity.Success;
+
+        return MessageSeverity.Normal;
     }
 
     private static bool Marked(ReadOnlySpan<char> text, string level) =>
-        text.StartsWith(level + ":", StringComparison.OrdinalIgnoreCase) ||
-        text.StartsWith("[" + level + "]", StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>Dark and light palettes use different shades to maintain contrast with their backgrounds.</summary>
-    internal static Color ColorFor(OutputSeverity severity, ToolingTheme theme) => (severity, theme) switch
-    {
-        (OutputSeverity.Warning, ToolingTheme.Light) => Color.FromArgb(143, 95, 0),
-        (OutputSeverity.Warning, _) => Color.FromArgb(255, 206, 99),
-        (OutputSeverity.Error, ToolingTheme.Light) => Color.FromArgb(178, 34, 34),
-        (OutputSeverity.Error, _) => Color.FromArgb(255, 111, 112),
-        (OutputSeverity.Important, ToolingTheme.Light) => Color.FromArgb(0, 86, 173),
-        (OutputSeverity.Important, _) => Color.FromArgb(114, 186, 255),
-        _ => ToolingPalette.For(theme).Foreground
-    };
+        (text.Length > level.Length && text[level.Length] == ':' &&
+         text.StartsWith(level, StringComparison.OrdinalIgnoreCase)) ||
+        (text.Length > level.Length + 1 && text[0] == '[' && text[level.Length + 1] == ']' &&
+         text[1..].StartsWith(level, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Detaches from the output model and releases the panel's controls.</summary>
     /// <param name="disposing">Whether to detach managed event subscriptions and release managed resources.</param>

@@ -1,3 +1,4 @@
+using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.WinForms.Extensibility;
 
 namespace Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics;
@@ -62,7 +63,7 @@ public sealed class ProjectDiagnosticsPlugin : IStudioPlugin
             return;
 
         var path = _projectPath;
-        _panel?.Clear($"Scanning {path}…");
+        _panel?.Clear($"Scanning {path}…", MessageSeverity.Info);
         _cancellation = new CancellationTokenSource();
 
         var token = _cancellation.Token;
@@ -107,11 +108,11 @@ public sealed class ProjectDiagnosticsPlugin : IStudioPlugin
         }
         catch (OperationCanceledException)
         {
-            _panel?.Clear("Scan cancelled.");
+            _panel?.Clear("Scan cancelled.", MessageSeverity.Warning);
         }
         catch (Exception ex)
         {
-            _panel?.Clear($"Scan failed: {ex.GetBaseException().Message}");
+            _panel?.Clear($"Scan failed: {ex.GetBaseException().Message}", MessageSeverity.Error);
         }
     }
 }

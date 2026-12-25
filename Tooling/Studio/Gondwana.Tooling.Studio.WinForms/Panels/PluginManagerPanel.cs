@@ -1,5 +1,5 @@
-using System.Text;
 using Gondwana.Tooling.Studio.Core.Extensibility;
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.WinForms.Panels;
@@ -27,12 +27,12 @@ internal sealed partial class PluginManagerPanel : UserControl
         BorderStyle = BorderStyle.None
     };
 
-    internal TextBox DetailsBox { get; } = new()
+    internal ValidationTextBox DetailsBox { get; } = new()
     {
         Dock = DockStyle.Fill,
         Multiline = true,
         ReadOnly = true,
-        ScrollBars = ScrollBars.Both,
+        ScrollBars = RichTextBoxScrollBars.Both,
         WordWrap = false,
         ShortcutsEnabled = true,
         AccessibleName = "Selected plugin details and diagnostics"
@@ -104,7 +104,9 @@ internal sealed partial class PluginManagerPanel : UserControl
                     ? (_preferences.IsEnabled(id) ? "Enabled" : "Disabled")
                     : "Unavailable";
 
-                if (first.PreferenceId is { } key && _preferences.IsPending(key))
+                var pending = first.PreferenceId is { } key && _preferences.IsPending(key);
+
+                if (pending)
                     next += " (restart required)";
 
                 var index = Grid.Rows.Add(
@@ -115,7 +117,20 @@ internal sealed partial class PluginManagerPanel : UserControl
                     string.Join("; ", records.Select(row => row.Compatibility.ToString()).Distinct()),
                     string.Join(" + ", records.Select(row => Path.GetFileName(row.SourceDirectory)).Distinct()));
 
-                Grid.Rows[index].Tag = records;
+                var gridRow = Grid.Rows[index];
+                gridRow.Tag = records;
+
+                // An activation choice can cover several implementations. Failures take precedence.
+                var state = records.Any(row => LoadSeverity(row.Status) == MessageSeverity.Error)
+                    ? MessageSeverity.Error : LoadSeverity(first.Status);
+
+                gridRow.Cells[2].Style.ForeColor = MessageColors.For(state);
+
+                if (pending)
+                    gridRow.Cells[3].Style.ForeColor = MessageColors.For(MessageSeverity.Warning);
+
+                if (records.Any(row => row.Compatibility == PluginCompatibility.Incompatible))
+                    gridRow.Cells[4].Style.ForeColor = MessageColors.For(MessageSeverity.Error);
             }
 
             var restore = Grid.Rows.Cast<DataGridViewRow>().FirstOrDefault(row =>
@@ -129,22 +144,34 @@ internal sealed partial class PluginManagerPanel : UserControl
             else if (Grid.Rows.Count > 0)
                 Grid.CurrentCell = Grid.Rows[0].Cells[0];
 
+            var restart = _preferences.RestartRequired || _operations?.RestartRequired == true;
+            var retained = _operations?.Operations.Any(o =>
+                o.State == PluginPackageOperationState.Committed && o.Diagnostic is not null) == true;
+            var failed = _operations?.Operations.Any(o =>
+                o.State is PluginPackageOperationState.Failed or PluginPackageOperationState.RecoveryRequired) == true;
+
             StatusLabel.Text = _saveError ?? _operations?.Diagnostic ?? (_preferences.ReadError is { } error
                 ? $"Preferences unavailable; startup defaults to enabled. Repair or remove '{_preferences.FilePath}' and restart. {error}"
-                : (_preferences.RestartRequired || _operations?.RestartRequired == true)
+                : restart
                     ? "Restart required. Saved choices apply at the next Studio startup; current plugins remain unchanged."
                     : Grid.Rows.Count == 0
                         ? "No plugins discovered. Plugin packages are loaded when Studio starts."
                         : "Changes apply at the next Studio startup. No restart is currently required.");
 
-            if ((_preferences.RestartRequired || _operations?.RestartRequired == true) &&
-                !StatusLabel.Text.Contains("Restart required", StringComparison.Ordinal))
+            if (restart && !StatusLabel.Text.Contains("Restart required", StringComparison.Ordinal))
                 StatusLabel.Text += " Restart required: saved activation/package changes are pending.";
 
-            if (_operations?.Operations.Any(o =>
-                    o.State is PluginPackageOperationState.Failed or PluginPackageOperationState.RecoveryRequired) ==
-                true)
+            if (retained)
+                StatusLabel.Text += " A package change was applied with cleanup warnings. Review the operation details.";
+
+            if (failed)
                 StatusLabel.Text += " Package operation failed; select its pending-operation row for diagnostics.";
+
+            var errorState = failed || _saveError is not null || _preferences.ReadError is not null ||
+                _operations is { Diagnostic: not null, CanManage: false };
+
+            MessageColors.SetSeverity(StatusLabel, errorState ? MessageSeverity.Error :
+                restart || retained || _operations?.Diagnostic is not null ? MessageSeverity.Warning : MessageSeverity.Info);
         }
         finally
         {
@@ -153,6 +180,13 @@ internal sealed partial class PluginManagerPanel : UserControl
 
         ShowSelection();
     }
+
+    private static MessageSeverity LoadSeverity(PluginLoadStatus status) => status switch
+    {
+        PluginLoadStatus.Loaded => MessageSeverity.Success,
+        PluginLoadStatus.UserDisabled => MessageSeverity.Normal,
+        _ => MessageSeverity.Error
+    };
 
     private PluginDiscoveryInfo[]? SelectedRecords => Grid.CurrentRow?.Tag as PluginDiscoveryInfo[];
 
@@ -170,41 +204,48 @@ internal sealed partial class PluginManagerPanel : UserControl
             EnabledChoice.Enabled = !_busy && id is not null && _preferences.ReadError is null;
             UpdateActions();
             EnabledChoice.Checked = id is not null && _preferences.IsEnabled(id);
-            var details = new StringBuilder();
+            var details = new List<(string, MessageSeverity)>();
+
+            void Add(string text = "", MessageSeverity severity = MessageSeverity.Normal) =>
+                details.Add((text, severity));
 
             if (records is not null)
             {
-                details.AppendLine($"Preference key: {id ?? "Unavailable (no valid identity discovered)"}");
-                details.AppendLine($"Settings: {_preferences.FilePath}");
+                Add($"Preference key: {id ?? "Unavailable (no valid identity discovered)"}");
+                Add($"Settings: {_preferences.FilePath}");
 
                 if (id is not null)
                 {
-                    details.AppendLine(
+                    Add(
                         $"Startup choice this session: {(_preferences.WasEnabledAtStartup(id) ? "Enabled" : "Disabled")}");
 
-                    details.AppendLine(
+                    Add(
                         $"Requested next startup: {(_preferences.IsEnabled(id) ? "Enabled" : "Disabled")}");
 
-                    details.AppendLine(
-                        _preferences.IsPending(id) ? "Restart required." : "No pending activation change.");
+                    if (_preferences.IsPending(id))
+                        Add("Restart required.", MessageSeverity.Warning);
+                    else
+                        Add("No pending activation change.");
                 }
 
-                details.AppendLine("Enabling does not bypass package validation or compatibility checks.");
+                Add("Enabling does not bypass package validation or compatibility checks.");
 
                 foreach (var row in records)
                 {
-                    details.AppendLine();
-                    details.AppendLine($"ID: {row.Id ?? "Unknown"}");
-                    details.AppendLine($"Name: {row.DisplayName ?? "Unknown"}");
-                    details.AppendLine($"Version: {row.Version ?? "Unknown"}");
-                    details.AppendLine($"Description: {row.Description ?? "Unknown"}");
-                    details.AppendLine($"Author: {row.Author ?? "Unknown"}");
-                    details.AppendLine($"Current state: {StatusText(row.Status)}");
-                    details.AppendLine($"Compatibility: {row.Compatibility}");
-                    details.AppendLine($"Location: {row.SourceDirectory}");
-                    details.AppendLine($"Entry assembly: {row.EntryAssembly ?? "Unknown"}");
-                    details.AppendLine($"Implementation: {row.Implementation ?? "Not inspected"}");
-                    details.AppendLine($"Diagnostics: {row.Diagnostic ?? "None"}");
+                    Add();
+                    Add($"ID: {row.Id ?? "Unknown"}");
+                    Add($"Name: {row.DisplayName ?? "Unknown"}");
+                    Add($"Version: {row.Version ?? "Unknown"}");
+                    Add($"Description: {row.Description ?? "Unknown"}");
+                    Add($"Author: {row.Author ?? "Unknown"}");
+                    Add($"Current state: {StatusText(row.Status)}", LoadSeverity(row.Status));
+                    Add($"Compatibility: {row.Compatibility}", row.Compatibility == PluginCompatibility.Incompatible
+                        ? MessageSeverity.Error : MessageSeverity.Normal);
+                    Add($"Location: {row.SourceDirectory}");
+                    Add($"Entry assembly: {row.EntryAssembly ?? "Unknown"}");
+                    Add($"Implementation: {row.Implementation ?? "Not inspected"}");
+                    Add($"Diagnostics: {row.Diagnostic ?? "None"}", row.Diagnostic is null
+                        ? MessageSeverity.Normal : LoadSeverity(row.Status));
 
                     var action = row.Status switch
                     {
@@ -224,14 +265,13 @@ internal sealed partial class PluginManagerPanel : UserControl
                     };
 
                     if (action is not null)
-                        details.AppendLine($"Suggested action: {action}");
+                        Add($"Suggested action: {action}", MessageSeverity.Info);
                 }
             }
 
-            details.AppendLine(
-                "Package management: Bundled Studio plugins are protected; disabling remains available.");
-
-            DetailsBox.Text = details.ToString();
+            Add("Package management: Bundled Studio plugins are protected; disabling remains available.");
+            DetailsBox.SetDiagnostics(details);
+            DetailsBox.Select(0, 0);
         }
         finally
         {

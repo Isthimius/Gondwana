@@ -8,6 +8,7 @@ using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Logging;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics;
+using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Microsoft.Extensions.Logging;
 
 namespace Gondwana.Tooling.Studio.WinForms.Tests;
@@ -351,6 +352,48 @@ public sealed class ProjectDiagnosticsTests : IDisposable
         plugin.OnProjectOpened(_root);
         panel.Dispose(); // Closing while a scan is active must not marshal to a dead control.
         Application.DoEvents();
+    });
+
+    [Fact]
+    public void ScanColorsDistinguishBrokenReferencesFromDiscoveryWarningsAndResetOnRescan() => RunSta(() =>
+    {
+        AnimationDefinitionSerializer.Instance.Save(
+            FilePath("walk.gani"),
+            new AnimationDefinition
+            {
+                Key = "walk",
+                TilesheetSources = [AnimationTilesheetSourceDefinition.Loose("missing", "missing.gts")]
+            });
+        File.WriteAllText(FilePath("bad.gts"), "{");
+        var plugin = new ProjectDiagnosticsPlugin();
+        using var panel = plugin.CreatePanel();
+        ToolingAppearance.Apply(panel);
+        var status = panel.Controls.OfType<Label>().Single();
+        var tree = Descendants(panel).OfType<TreeView>().Single();
+        var problems = Descendants(panel).OfType<ListBox>().Single();
+        plugin.OnProjectOpened(_root);
+        Assert.Equal(MessageColors.For(MessageSeverity.Info), status.ForeColor);
+        PumpUntil(() => tree.Nodes.Count == 2);
+        var error = MessageColors.For(MessageSeverity.Error);
+        Assert.Equal(error, status.ForeColor);
+        Assert.All(tree.Nodes.Cast<TreeNode>(), node => Assert.Equal(error, node.ForeColor));
+        var broken = Assert.Single(tree.Nodes.Cast<TreeNode>().SelectMany(node => node.Nodes.Cast<TreeNode>()));
+        Assert.Equal(error, broken.ForeColor);
+        Assert.Contains("Loaded with errors", broken.Parent!.Text);
+        Assert.Equal(error, MessageColors.ListForeground(problems, 0));
+
+        plugin.OnProjectOpened(FilePath("not-found"));
+        PumpUntil(() => problems.Items.Count == 1);
+        Assert.Contains("Incomplete scan", status.Text);
+        Assert.Equal(MessageColors.For(MessageSeverity.Warning), status.ForeColor);
+        Assert.Equal(status.ForeColor, MessageColors.ListForeground(problems, 0));
+
+        var clean = Directory.CreateDirectory(FilePath("clean")).FullName;
+        plugin.OnProjectOpened(clean);
+        PumpUntil(() => status.Text.StartsWith("0 definitions"));
+        Assert.Equal(MessageColors.For(MessageSeverity.Success), status.ForeColor);
+        plugin.OnProjectClosed();
+        Assert.Equal(ToolingAppearance.Palette.Foreground, status.ForeColor);
     });
 
     private static IEnumerable<Control> Descendants(Control root) =>

@@ -4,6 +4,21 @@ Gondwana Studio is the integrated Windows authoring shell for Gondwana's native 
 
 Studio is optional development tooling. It does not replace Gondwana's code-first runtime model, and games do not depend on Studio.
 
+## Reading Studio messages
+
+Studio and its standalone editors use the same message colors in Dark, Dark Blue and Light themes.
+
+| Color | Meaning | Example |
+| --- | --- | --- |
+| Blue | Information or progress | A proposed archive entry or a scan in progress |
+| Green | A successful check or completed operation | A conflict-free preview, a saved file or a command that exited successfully |
+| Amber | A warning or a step that needs your attention | Unsaved changes, an incomplete scan or a plugin waiting for restart |
+| Red | An error or a broken reference | A failed preview or a dependency that deletion would break |
+
+Read the message to see which step succeeded. A green conflict check in a GAF preview applies to the proposed changes. You still need to confirm the operation and save any pending edits. A partial dependency scan can miss references outside its scope.
+
+Ordinary paths, counts and asset text keep the default foreground. Selected rows use the theme's selection colors. Command Console preserves explicit ANSI colors supplied by the CLI.
+
 ## Document navigation
 
 The **Back** (left arrow) and **Forward** (right arrow) buttons at the end of

@@ -1,4 +1,5 @@
 using Gondwana.Tooling.Studio.Core.Extensibility;
+using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.WinForms.Panels;
 using Host = Gondwana.Tooling.Studio.Core.Extensibility.StudioPluginHost;
 
@@ -72,6 +73,8 @@ public sealed partial class PluginPackageTests
         Assert.Single(operations.Operations);
         Assert.Single(panel.PendingGrid.Rows.Cast<DataGridViewRow>());
         Assert.Contains("Restart required", panel.StatusLabel.Text);
+        Assert.Equal(MessageColors.For(MessageSeverity.Warning), panel.StatusLabel.ForeColor);
+        Assert.Equal(panel.StatusLabel.ForeColor, panel.PendingGrid.Rows[0].Cells[2].Style.ForeColor);
         Assert.Empty(host.Plugins);
         Assert.True(panel.CancelButton.Enabled);
         preferences.TrySetEnabled("temporarily.missing", false, out _);
@@ -142,6 +145,15 @@ public sealed partial class PluginPackageTests
     });
 
     [Fact]
+    public void AppliedPackageWithRetainedCleanupIsAWarning()
+    {
+        var applied = new PluginPackageOperation { State = PluginPackageOperationState.Committed };
+        var retained = applied with { Diagnostic = "Backup retained for inspection." };
+        Assert.Equal(MessageSeverity.Success, PluginManagerPanel.OperationSeverity(applied));
+        Assert.Equal(MessageSeverity.Warning, PluginManagerPanel.OperationSeverity(retained));
+    }
+
+    [Fact]
     public void ManagerDisplaysFailedOperationDiagnostics() => OnSta(() =>
     {
         var target = InstallFixture();
@@ -166,6 +178,8 @@ public sealed partial class PluginPackageTests
         Assert.Equal(PluginPackageOperationState.Failed, panel.PendingGrid.Rows[0].Cells[2].Value);
         Assert.Contains("changed or disappeared", panel.PendingGrid.Rows[0].Cells[3].Value?.ToString());
         Assert.Contains("operation failed", panel.StatusLabel.Text);
+        Assert.Equal(MessageColors.For(MessageSeverity.Error), panel.StatusLabel.ForeColor);
+        Assert.Equal(panel.StatusLabel.ForeColor, panel.PendingGrid.Rows[0].Cells[3].Style.ForeColor);
         Assert.True(panel.CancelButton.Enabled);
     });
 

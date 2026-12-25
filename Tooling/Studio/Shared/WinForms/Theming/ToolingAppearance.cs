@@ -200,10 +200,10 @@ public static class ToolingAppearance
         };
 
         control.EnabledChanged += (_, _) =>
-            control.ForeColor = control.Enabled ? Palette.Foreground : Palette.DisabledForeground;
+            control.ForeColor = MessageColors.Foreground(control);
 
         control.BackColor = Palette.Background;
-        control.ForeColor = control.Enabled ? Palette.Foreground : Palette.DisabledForeground;
+        control.ForeColor = MessageColors.Foreground(control);
 
         if (control.ContextMenuStrip is { } context)
             Apply(context);
@@ -347,7 +347,9 @@ public static class ToolingAppearance
                             e.Node.Text,
                             tree.Font,
                             e.Bounds,
-                            selected ? Palette.SelectionForeground : tree.ForeColor,
+                            !tree.Enabled ? Palette.DisabledForeground :
+                            selected ? Palette.SelectionForeground :
+                            e.Node.ForeColor.IsEmpty ? tree.ForeColor : e.Node.ForeColor,
                             TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter);
 
                         if (selected && tree.Focused)
@@ -420,8 +422,9 @@ public static class ToolingAppearance
 
                 list.DrawItem += (_, e) => DrawTextItem(
                     e,
-                    e.Index < 0 ? "" : list.GetItemText(list.Items[e.Index]),
-                    list.Enabled);
+                    e.Index < 0 || e.Index >= list.Items.Count ? "" : list.GetItemText(list.Items[e.Index]),
+                    list.Enabled,
+                    foreground: MessageColors.ListForeground(list, e.Index));
 
                 break;
 
@@ -450,7 +453,7 @@ public static class ToolingAppearance
         if (item is null)
             return;
 
-        item.ForeColor = Palette.Foreground;
+        item.ForeColor = MessageColors.StyledColor(item, Palette.Foreground);
         item.BackColor = Palette.Surface;
 
         if (item is ToolStripControlHost host)
@@ -582,7 +585,13 @@ public static class ToolingAppearance
         control.Disposed += (_, _) => tooltip.Dispose();
     }
 
-    private static void DrawTextItem(DrawItemEventArgs e, string? text, bool enabled, ImageList? images = null, string? imageKey = null)
+    private static void DrawTextItem(
+        DrawItemEventArgs e,
+        string? text,
+        bool enabled,
+        ImageList? images = null,
+        string? imageKey = null,
+        Color? foreground = null)
     {
         bool selected = (e.State & DrawItemState.Selected) != 0;
         using var brush = new SolidBrush(selected ? Palette.Selection : Palette.Surface);
@@ -607,7 +616,7 @@ public static class ToolingAppearance
             text,
             e.Font,
             bounds,
-            !enabled ? Palette.DisabledForeground : selected ? Palette.SelectionForeground : Palette.Foreground,
+            !enabled ? Palette.DisabledForeground : selected ? Palette.SelectionForeground : foreground ?? Palette.Foreground,
             TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
 
         e.DrawFocusRectangle();

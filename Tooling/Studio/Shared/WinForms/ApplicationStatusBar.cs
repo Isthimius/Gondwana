@@ -8,6 +8,9 @@ public interface IEditorStatusSource
 
     /// <summary>Latest editor-specific operation message, if one is available.</summary>
     string? StatusMessage => null;
+
+    /// <summary>Describes the operation result independently of filenames and other user text.</summary>
+    MessageSeverity StatusSeverity => MessageSeverity.Normal;
 }
 
 /// <summary>A single, themed, application-level status bar shared by Studio and the standalone hosts.</summary>
@@ -19,6 +22,7 @@ public sealed class ApplicationStatusBar : StatusStrip
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 200 };
     private IEditorStatusSource? _source;
     private string? _sourceMessage;
+    private MessageSeverity _sourceSeverity;
 
     /// <summary>Creates the status bar for the supplied active-editor lookup.</summary>
     public ApplicationStatusBar(Func<Control?> activeEditor)
@@ -35,8 +39,31 @@ public sealed class ApplicationStatusBar : StatusStrip
     /// <summary>Reports an immediate application operation result without adding to the Output log.</summary>
     public void Report(string message)
     {
+        // Standalone save, reload and navigation callbacks accept Action<string>.
+        // Match only their leading operation labels, never the contents of a path.
+        var severity = message switch
+        {
+            "Reloaded from disk." => MessageSeverity.Success,
+            _ when message.StartsWith("Saved: ", StringComparison.Ordinal) => MessageSeverity.Success,
+            _ when message.StartsWith("Error: ", StringComparison.Ordinal) => MessageSeverity.Error,
+            _ when message.StartsWith("Opened source in Studio: ", StringComparison.Ordinal) => MessageSeverity.Info,
+            _ => MessageSeverity.Normal
+        };
+
+        Report(message, severity);
+    }
+
+    /// <summary>Reports an explicit outcome until the active editor or its own status changes.</summary>
+    public void Report(string message, MessageSeverity severity)
+    {
         RefreshStatus();
+        ShowMessage(message, severity);
+    }
+
+    private void ShowMessage(string message, MessageSeverity severity)
+    {
         _message.Text = message;
+        MessageColors.SetSeverity(_message, severity);
     }
 
     /// <summary>Refreshes the active editor snapshot, also sampled on the UI thread for preview and selection changes.</summary>
@@ -48,12 +75,18 @@ public sealed class ApplicationStatusBar : StatusStrip
         var editor = _activeEditor();
         var source = editor is { IsDisposed: false, Disposing: false } ? editor as IEditorStatusSource : null;
         var message = source?.StatusMessage;
+        var severity = source?.StatusSeverity ?? MessageSeverity.Normal;
 
-        if (!ReferenceEquals(source, _source) || message != _sourceMessage)
+        if (!ReferenceEquals(source, _source) || message != _sourceMessage || severity != _sourceSeverity)
         {
             _source = source;
             _sourceMessage = message;
-            _message.Text = string.IsNullOrEmpty(message) ? "Ready" : message;
+            _sourceSeverity = severity;
+
+            if (string.IsNullOrEmpty(message))
+                ShowMessage("Ready", MessageSeverity.Normal);
+            else
+                ShowMessage(message, severity);
         }
 
         var context = source?.StatusContext ?? string.Empty;

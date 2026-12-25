@@ -17,16 +17,7 @@ internal sealed class AssetImportPreviewForm : Form
         StartPosition = FormStartPosition.CenterParent;
         ShowInTaskbar = false;
 
-        var summary = new TextBox
-        {
-            Dock = DockStyle.Fill,
-            Multiline = true,
-            ReadOnly = true,
-            ScrollBars = ScrollBars.Both,
-            WordWrap = false,
-            Text = $"Add {plan.AdditionCount} entries. Changes remain unsaved until Save.\r\n\r\n" +
-                   string.Join("\r\n", plan.Preview)
-        };
+        var summary = new ValidationTextBox { AccessibleName = Text, WordWrap = true };
 
         var buttons = new FlowLayoutPanel
         { Dock = DockStyle.Bottom, Height = 45, FlowDirection = FlowDirection.RightToLeft };
@@ -39,5 +30,10 @@ internal sealed class AssetImportPreviewForm : Form
         AcceptButton = apply;
         CancelButton = cancel;
         ToolingAppearance.Apply(this);
+        summary.SetDiagnostics(plan.Preview
+            .Select(line => (line, AssetPlanMessages.SeverityFor(line)))
+            .Prepend(("", MessageSeverity.Normal))
+            .Prepend(($"Add {plan.AdditionCount} entries. Changes remain unsaved until Save.", MessageSeverity.Warning)));
+        summary.ScrollToCaret();
     }
 }

@@ -72,13 +72,19 @@ internal sealed class AudioPreviewControl : UserControl
         _volume.Value = (int)(Math.Clamp(source?.Volume ?? 1, 0, 1) * 100);
         _play.Enabled = source is not null;
         _identity.Text = source?.Identity ?? "";
-        _status.Text = source is null ? "Select an audio resource." : "Press Play to load audio and duration.";
+        SetStatus(source is null ? "Select an audio resource." : "Press Play to load audio and duration.", MessageSeverity.Info);
+    }
+
+    private void SetStatus(string text, MessageSeverity severity)
+    {
+        MessageColors.SetSeverity(_status, severity);
+        _status.Text = text;
     }
 
     internal void ShowError(string message)
     {
         Configure(null);
-        _status.Text = "Preview unavailable: " + message;
+        SetStatus("Preview unavailable: " + message, MessageSeverity.Error);
     }
 
     internal async Task PlayAsync()
@@ -94,7 +100,7 @@ internal sealed class AudioPreviewControl : UserControl
             {
                 _loading = true;
                 _play.Enabled = false;
-                _status.Text = "Loading audio…";
+                SetStatus("Loading audio…", MessageSeverity.Info);
                 var source = _source;
                 var pending = new PendingHandle();
                 _pending = pending;
@@ -121,6 +127,7 @@ internal sealed class AudioPreviewControl : UserControl
             else
                 _handle.Play();
 
+            MessageColors.SetSeverity(_status, MessageSeverity.Normal);
             _timer.Start();
             UpdatePosition();
         }
@@ -129,7 +136,7 @@ internal sealed class AudioPreviewControl : UserControl
             if (generation == _generation && !IsDisposed)
             {
                 Stop();
-                _status.Text = $"Playback unavailable: {ex.Message}";
+                SetStatus($"Playback unavailable: {ex.Message}", MessageSeverity.Error);
             }
         }
         finally
@@ -158,7 +165,7 @@ internal sealed class AudioPreviewControl : UserControl
             _pause.Enabled = false;
             _position.Enabled = false;
             _volume.Enabled = false;
-            _status.Text = "Seeking…";
+            SetStatus("Seeking…", MessageSeverity.Info);
             _seekTask = Task.Run(() => handle.Seek(position));
             await _seekTask;
 
@@ -170,6 +177,7 @@ internal sealed class AudioPreviewControl : UserControl
             if (resume)
                 handle.Resume();
 
+            MessageColors.SetSeverity(_status, MessageSeverity.Normal);
             UpdatePosition();
             _timer.Start();
             _play.Enabled = _source is not null;
@@ -180,7 +188,7 @@ internal sealed class AudioPreviewControl : UserControl
             if (generation == _generation && !IsDisposed)
             {
                 Stop();
-                _status.Text = $"Playback unavailable: {ex.Message}";
+                SetStatus($"Playback unavailable: {ex.Message}", MessageSeverity.Error);
             }
         }
     }
@@ -200,6 +208,9 @@ internal sealed class AudioPreviewControl : UserControl
         var seek = _seekTask;
         _seekTask = null;
 
+        if (_source is not null)
+            SetStatus("Stopped", MessageSeverity.Normal);
+
         if (handle is not null && seek is not null)
         {
             // It is already paused. Release it after the decoder exits, even if the UI loop closes.
@@ -213,7 +224,7 @@ internal sealed class AudioPreviewControl : UserControl
             }
             catch (Exception ex)
             {
-                _status.Text = $"Playback unavailable: {ex.Message}";
+                SetStatus($"Playback unavailable: {ex.Message}", MessageSeverity.Error);
             }
             finally
             {
@@ -226,9 +237,6 @@ internal sealed class AudioPreviewControl : UserControl
         _pause.Enabled = false;
         _play.Enabled = _source is not null;
         _volume.Enabled = true;
-
-        if (_source is not null)
-            _status.Text = "Stopped";
     }
 
     private void Execute(Action action)
@@ -240,7 +248,7 @@ internal sealed class AudioPreviewControl : UserControl
         catch (Exception ex)
         {
             Stop();
-            _status.Text = $"Playback unavailable: {ex.Message}";
+            SetStatus($"Playback unavailable: {ex.Message}", MessageSeverity.Error);
         }
     }
 
