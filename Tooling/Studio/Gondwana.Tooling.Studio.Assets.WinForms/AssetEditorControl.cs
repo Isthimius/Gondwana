@@ -958,7 +958,8 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
             [],
             RelocationScope?.Invoke() ?? Path.GetDirectoryName(FilePath)!,
             (plan, force) => ApplyDeletion(plan, force),
-            new Dictionary<string, string?> { [FilePath] = _assetsFile.Password });
+            new Dictionary<string, string?> { [FilePath] = _assetsFile.Password },
+            ValidateDeletion);
     }
 
     /// <summary>Rebuilds the entry list from the in-memory archive using the current type and search filters; does not reload the file from disk.</summary>

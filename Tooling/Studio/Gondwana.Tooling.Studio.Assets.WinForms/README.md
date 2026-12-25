@@ -113,7 +113,7 @@ A few behaviors are worth noting:
   enumerated.
 - **Save As** copies every entry from the currently open asset file into the new
   destination; it does not merely copy the container file on disk.
-- Add / Import and Replace modify the current in-memory archive; use **Save** to persist them. Rename / Move and Delete commit to disk after review, then refresh the borrowed archive and leave it clean. Save the archive and close other authoring documents before those operations.
+- Add / Import and Replace modify the current in-memory archive; use **Save** to persist them. Rename / Move and Delete commit to disk after review, then refresh the borrowed archive and leave it clean. Save the archive first. For moves, close other authoring documents. For deletes, review the open documents listed in the preview.
 - The shared control exposes `IsDirty` and `Changed`; document hosts own close/save routing. Save pending changes before closing the standalone editor.
 
 ## Current scope
@@ -258,7 +258,7 @@ See [Assets Files — reference-aware moves](https://github.com/Isthimius/Gondwa
 
 ## Reference-aware Delete
 
-**Delete** reviews the explicit scope and all direct surviving references before touching an entry. Referenced entries are blocked by default. **Delete anyway…** requires a second confirmation to leave precisely the listed references dangling; dependents remain unchanged. Save the current archive and close other authoring editors first. Success commits to disk and refreshes the same borrowed archive, leaving it clean; canceled or blocked operations do not change dirty state. Removing the last entry retains the archive.
+**Delete** reviews the explicit scope and all direct surviving references before touching an entry. Referenced entries are blocked by default. **Delete anyway…** requires a second confirmation to leave precisely the listed references dangling; dependents remain unchanged. Save the current archive. Studio lets saved, unrelated tabs stay open. The preview identifies conflicts in red and disables confirmation until you resolve them and retry. Standalone users should close other archives first. Success commits to disk and refreshes the same borrowed archive, leaving it clean; canceled or blocked operations do not change dirty state. Removing the last entry retains the archive.
 
 See [Assets Files — reference-aware deletion](https://github.com/Isthimius/Gondwana/wiki/Assets-Files#reference-aware-deletion) for scope, credentials, batching, force semantics, and recovery guarantees.
 

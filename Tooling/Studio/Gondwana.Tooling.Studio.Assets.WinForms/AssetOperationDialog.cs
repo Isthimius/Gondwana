@@ -1,3 +1,4 @@
+using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
@@ -47,39 +48,73 @@ internal static class AssetOperationDialog
     /// <param name="title">Operation and persistence information.</param>
     /// <param name="lines">Prepared plan details.</param>
     /// <param name="action">Explicit commit button label.</param>
+    /// <param name="blocker">An editor conflict that must be resolved before trying again.</param>
     /// <returns>Whether the user chose the commit button.</returns>
     internal static bool Review(
         IWin32Window owner,
         string title,
         IEnumerable<string> lines,
-        string action)
+        string action,
+        string? blocker = null)
     {
-        using var preview = new Form
+        int dpi = owner is Control control ? control.DeviceDpi : 96;
+        using var preview = CreateReview(title, lines, action, dpi, blocker);
+        return preview.ShowDialog(owner) == DialogResult.OK && blocker is null;
+    }
+
+    internal static Form CreateReview(string title, IEnumerable<string> lines, string action, int dpi, string? blocker = null)
+    {
+        int Px(int logical) => ToolbarSizing.Pixels(logical, dpi);
+
+        var preview = new Form
         {
-            Icon = Gondwana.Tooling.Studio.Shared.WinForms.ToolingBranding.CreateIcon(),
+            Icon = ToolingBranding.CreateIcon(),
             Text = title,
+            AutoScaleMode = AutoScaleMode.None,
+            MinimumSize = new Size(Px(400), Px(220)),
             Size = new Size(950, 550),
             StartPosition = FormStartPosition.CenterParent
         };
 
-        var text = new TextBox
-        {
-            Dock = DockStyle.Fill,
-            Multiline = true,
-            ReadOnly = true,
-            ScrollBars = ScrollBars.Both,
-            WordWrap = false,
-            Text = string.Join(Environment.NewLine, lines)
-        };
+        bool deleting = action is "Delete" or "Delete anyway…";
+        TextBoxBase text = deleting
+            ? new ValidationTextBox { AccessibleName = title, WordWrap = true }
+            : new TextBox
+            {
+                Dock = DockStyle.Fill,
+                Multiline = true,
+                ReadOnly = true,
+                ScrollBars = ScrollBars.Both,
+                WordWrap = false,
+                Text = string.Join(Environment.NewLine, lines)
+            };
 
         var buttons = new FlowLayoutPanel
-        { Dock = DockStyle.Bottom, Height = 45, FlowDirection = FlowDirection.RightToLeft };
+        {
+            Dock = DockStyle.Bottom,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = false,
+            FlowDirection = FlowDirection.RightToLeft,
+            Padding = new Padding(Px(10))
+        };
 
-        var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel };
-        var commit = new Button { Text = action, AutoSize = true, DialogResult = DialogResult.OK };
+        Button Choice(string label, DialogResult result) => new()
+        {
+            Text = label,
+            DialogResult = result,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            MinimumSize = new Size(Px(108), Px(36)),
+            Margin = new Padding(Px(8), 0, 0, 0)
+        };
+
+        var cancel = Choice("Cancel", DialogResult.Cancel);
+        var commit = Choice(action, DialogResult.OK);
+        commit.Enabled = blocker is null;
         ToolbarGlyphs.SetEditingGlyph(cancel, ToolbarGlyphs.EditingCommand.Cancel);
 
-        if (action is "Delete" or "Delete anyway…")
+        if (deleting)
             ToolbarGlyphs.SetEditingGlyph(commit, ToolbarGlyphs.EditingCommand.Delete);
 
         buttons.Controls.AddRange([cancel, commit]);
@@ -88,6 +123,30 @@ internal static class AssetOperationDialog
         preview.CancelButton = cancel;
         preview.AcceptButton = cancel;
         ToolingAppearance.Apply(preview);
-        return preview.ShowDialog(owner) == DialogResult.OK;
+
+        if (text is ValidationTextBox review)
+        {
+            var messages = lines.Select(line => (line, DeleteSeverity(line)));
+
+            if (blocker is not null)
+                messages = messages.Prepend(($"Blocked: {blocker}", MessageSeverity.Error));
+
+            review.SetDiagnostics(messages);
+            review.ScrollToCaret();
+        }
+
+        return preview;
     }
+
+    // Only inspect the plan's leading labels. Paths and selectors can contain severity words.
+    private static MessageSeverity DeleteSeverity(string line) => line switch
+    {
+        _ when line.StartsWith("WILL BREAK:", StringComparison.Ordinal) ||
+               line.StartsWith("Blocked:", StringComparison.Ordinal) => MessageSeverity.Error,
+        _ when line.StartsWith("Delete:", StringComparison.Ordinal) ||
+               line.StartsWith("Delete entire archive:", StringComparison.Ordinal) ||
+               line.StartsWith("Deletion commits to disk.", StringComparison.Ordinal) => MessageSeverity.Warning,
+        "No surviving inbound references found within the inspected scope." => MessageSeverity.Success,
+        _ => MessageSeverity.Info
+    };
 }

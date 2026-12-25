@@ -21,7 +21,26 @@ public static class AssetDeleteDialog
         IReadOnlyList<string> archives,
         string scope,
         Action<AssetDeletionPlan, bool> execute,
-        IReadOnlyDictionary<string, string?>? knownPasswords = null)
+        IReadOnlyDictionary<string, string?>? knownPasswords = null) =>
+        Show(owner, targets, archives, scope, execute, knownPasswords, validate: null);
+
+    /// <summary>Reports open-editor conflicts before offering to commit a deletion.</summary>
+    /// <param name="owner">Dialog owner.</param>
+    /// <param name="targets">Exact loose resources or typed entries.</param>
+    /// <param name="archives">Whole archive paths.</param>
+    /// <param name="scope">Suggested directory or archive scope.</param>
+    /// <param name="execute">Executor that revalidates the plan before committing it.</param>
+    /// <param name="knownPasswords">Known per-archive passwords.</param>
+    /// <param name="validate">Read-only host check. An invalid operation disables confirmation.</param>
+    /// <returns>Whether deletion completed.</returns>
+    public static bool Show(
+        IWin32Window owner,
+        IReadOnlyList<AssetLocation> targets,
+        IReadOnlyList<string> archives,
+        string scope,
+        Action<AssetDeletionPlan, bool> execute,
+        IReadOnlyDictionary<string, string?>? knownPasswords,
+        Action<AssetDeletionPlan>? validate)
     {
         var selectedScope = InputDialog.Show(
             owner,
@@ -42,11 +61,23 @@ public static class AssetDeleteDialog
                 archives,
                 credential);
 
+            string? blocker = null;
+
+            try
+            {
+                validate?.Invoke(plan);
+            }
+            catch (InvalidOperationException ex)
+            {
+                blocker = ex.Message;
+            }
+
             if (!AssetOperationDialog.Review(
                     owner,
                     "Delete preview — changes will be saved to disk",
                     plan.Preview,
-                    plan.ForceRequired ? "Delete anyway…" : "Delete"))
+                    plan.ForceRequired ? "Delete anyway…" : "Delete",
+                    blocker))
                 return false;
 
             if (plan.ForceRequired && ThemedMessageBox.Show(

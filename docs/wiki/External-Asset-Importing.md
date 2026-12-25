@@ -15,8 +15,9 @@ without writing anything. **Import** is enabled only after successful analysis.
 Changing inputs invalidates the analysis. Work runs in a cancellable background
 task; completion is presented on Studio's UI thread.
 
-Errors block the whole import. Warnings identify omitted or defaulted source
-features. Informational diagnostics explain metadata and geometry differences.
+Red errors block the whole import. Amber warnings identify omitted or defaulted source
+features. Blue informational messages explain metadata and geometry differences.
+After a successful import, the green summary counts the files written.
 Review warnings before importing. Parsing and native validation finish before
 files are staged. Output files are replaced only with explicit overwrite enabled.
 Cancellation or a commit failure rolls back files already committed when possible;
