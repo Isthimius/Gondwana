@@ -207,7 +207,7 @@ internal static class TilesheetFactory
         if (!string.IsNullOrWhiteSpace(image.AssetsFilePath))
         {
             assetsFile = LoadExistingAssetsFile(
-                ResolvePath(image.AssetsFilePath, baseDirectory));
+                ResolvePath(image.AssetsFilePath, baseDirectory), defaultAssetsFile);
         }
         else
         {
@@ -260,18 +260,14 @@ internal static class TilesheetFactory
         }
     }
 
-    private static AssetsFile LoadExistingAssetsFile(string path)
+    private static AssetsFile LoadExistingAssetsFile(string path, AssetsFile? preferred = null)
     {
         if (string.IsNullOrWhiteSpace(path))
             throw new ArgumentException("Assets file path must be a non-empty string.", nameof(path));
 
         var fullPath = Path.GetFullPath(path);
 
-        var loaded = AssetManager.Instance.GetAll().FirstOrDefault(file =>
-            !string.IsNullOrWhiteSpace(file.SourcePath) && string.Equals(
-                Path.GetFullPath(file.SourcePath),
-                fullPath,
-                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal));
+        var loaded = AssetManager.Instance.FindBySourcePath(fullPath, preferred);
 
         if (loaded is not null)
             return loaded;

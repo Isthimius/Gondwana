@@ -13,6 +13,9 @@ public sealed class LoadedContent
 {
     internal LoadedContent() { }
 
+    /// <summary>Gets the containing directory for relative media references, or null for an unnamed stream.</summary>
+    public string? BaseDirectory { get; internal init; }
+
     /// <summary>Gets the live scenes by case-sensitive scene ID, independent of GSCN filenames.</summary>
     public IReadOnlyDictionary<string, Scene> Scenes { get; internal init; } = new Dictionary<string, Scene>();
 

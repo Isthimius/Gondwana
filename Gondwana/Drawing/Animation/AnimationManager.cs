@@ -34,16 +34,10 @@ public sealed class AnimationManager
 
     internal AnimationStateMachine? FindStateMachine(string key) => _stateMachines.GetValueOrDefault(key);
 
-    internal Dictionary<string, AnimationStateMachine> GetRegisteredStateMachinesSnapshot() =>
-        new(_stateMachines, _stateMachines.Comparer);
-
-    // A later archive stage can fail after every GANI has been registered.
-    internal void RollbackStateMachines(IReadOnlyDictionary<string, AnimationStateMachine> previous)
+    internal void UnregisterStateMachine(AnimationStateMachine machine)
     {
-        _stateMachines.Clear();
-
-        foreach (var machine in previous.Values)
-            RegisterStateMachine(machine);
+        if (ReferenceEquals(FindStateMachine(machine.Key), machine))
+            _stateMachines.Remove(machine.Key);
     }
 
     /// <summary>Registers a resolved machine for lookup by key on the engine thread.</summary>

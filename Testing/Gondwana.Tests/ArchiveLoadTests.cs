@@ -15,21 +15,24 @@ namespace Gondwana.Tests;
 public sealed class ArchiveLoadTests : IDisposable
 {
     private readonly EngineSerializers _serializers = Engine.Instance.Serializers;
-    private readonly Dictionary<string, AnimationStateMachine> _previousMachines =
-        AnimationManager.Instance.GetRegisteredStateMachinesSnapshot();
 
     // A named, unsaved GAF keeps its entries in memory and supplies an origin for provenance.
     private readonly AssetsFile _archive = AssetsFile.LoadOrCreate(
         Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.gaf"), null, false, register: false);
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void ResolvesPackedDependenciesAcrossDocumentsAndReturnsLogicalScenes(bool trackProvenance)
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void ResolvesPackedDependenciesAcrossDocumentsAndReturnsLogicalScenes(bool trackProvenance, bool explicitImagePath)
     {
-        AddGame();
+        using var other = AssetsFile.LoadOrCreate(_archive.FilePath);
+        AddGame(explicitImagePath);
         var content = _serializers.LoadAll(_archive, trackProvenance);
         var sheet = Assert.Single(content.Tilesheets);
+        Assert.Same(_archive, sheet.AssetIdentifier!.AssetsFile);
+        Assert.DoesNotContain(_archive, AssetManager.Instance.GetAll());
         var cycle = Assert.Single(content.Cycles);
         var template = Assert.Single(content.SpriteTemplates);
         var machine = AnimationManager.Instance.GetStateMachine("archive.movement");
@@ -37,7 +40,9 @@ public sealed class ArchiveLoadTests : IDisposable
         Assert.True(AnimationManager.Instance.TryGetRegisteredCycle("archive.walk", out var registered));
         Assert.Same(cycle, registered);
         Assert.Same(template, SpriteManager.Instance.GetTemplate("archive.actor"));
+        Assert.Same(machine, Assert.Single(content.StateMachines));
         Assert.Equal("archive.intro", Assert.Single(content.Videos).Key);
+        Assert.Equal(Path.GetDirectoryName(_archive.FilePath), content.BaseDirectory);
 
         var scene = content.Scenes["archive.board"];
         Assert.Same(scene, SceneManager.Instance.Get("archive.board"));
@@ -153,7 +158,39 @@ public sealed class ArchiveLoadTests : IDisposable
         Assert.NotNull(data);
     }
 
-    private void AddGame()
+    [Fact]
+    public void FailedImageReadClosesOnlyTheArchiveOpenedByTheLoader()
+    {
+        using var retained = AssetsFile.LoadOrCreate(Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.gaf"));
+        string path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.gaf");
+
+        try
+        {
+            using (var external = AssetsFile.LoadOrCreate(path, null, false, register: false))
+            {
+                external.Add(AssetTypes.Misc, "note.txt", () => new MemoryStream([1]));
+                external.Save();
+            }
+
+            Add(AssetTypes.TilesheetDefinition, "outside.gts", _serializers.Tilesheets.ToJson(new TilesheetDefinition
+            {
+                Name = "archive.outside",
+                Image = new() { AssetsFilePath = path, AssetEntryName = "missing.png" },
+                Regions = [new() { Name = "default", Area = new Rectangle(0, 0, 16, 16), TileSize = new Size(16, 16) }]
+            }));
+
+            var failure = Assert.Throws<InvalidOperationException>(() => _serializers.LoadAll(_archive));
+            Assert.Contains("missing.png", failure.Message);
+            Assert.DoesNotContain(AssetManager.Instance.GetAll(), file => file.FilePath == path);
+            Assert.Contains(retained, AssetManager.Instance.GetAll());
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    private void AddGame(bool explicitImagePath = false)
     {
         // Dependents precede their inputs. The machine-only document also sorts before its cycle.
         Add(AssetTypes.SceneDefinition, "levels.gscn", """
@@ -176,7 +213,11 @@ public sealed class ArchiveLoadTests : IDisposable
         Add(AssetTypes.TilesheetDefinition, "art.gts", _serializers.Tilesheets.ToJson(new TilesheetDefinition
         {
             Name = "archive.sheet",
-            Image = new() { AssetEntryName = "actor.png" },
+            Image = new()
+            {
+                AssetsFilePath = explicitImagePath ? Path.GetFileName(_archive.FilePath) : null,
+                AssetEntryName = "actor.png"
+            },
             Regions = [new() { Name = "default", Area = new Rectangle(0, 0, 32, 16), TileSize = new Size(16, 16) }]
         }));
         using var bitmap = new SKBitmap(32, 16);
@@ -203,7 +244,13 @@ public sealed class ArchiveLoadTests : IDisposable
         SceneManager.Instance.Get("archive.broken")?.Dispose();
         SpriteManager.Instance.RemoveTemplate("archive.actor");
         SpriteManager.Instance.RemoveTemplate("archive.retained");
-        AnimationManager.Instance.RollbackStateMachines(_previousMachines);
+
+        foreach (var key in new[] { "archive.movement", "archive.retained" })
+        {
+            if (AnimationManager.Instance.FindStateMachine(key) is { } machine)
+                AnimationManager.Instance.UnregisterStateMachine(machine);
+        }
+
         AnimationManager.Instance.RemoveCycle("archive.walk");
         TilesheetRegistry.Instance.Remove("archive.sheet", dispose: true);
         _archive.Dispose();

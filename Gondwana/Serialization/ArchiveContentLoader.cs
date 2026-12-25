@@ -79,6 +79,10 @@ internal sealed class ArchiveContentLoader(EngineSerializers serializers, Assets
         foreach (var sheet in _sheets.Definitions)
             RequireNew(sheets.Add(sheet.Name), "tilesheet", sheet.Name);
 
+        DefinitionDocumentJson.Check(_animations.Definitions, cycle => cycle.Key, identityComparer: StringComparer.OrdinalIgnoreCase);
+        DefinitionDocumentJson.Check(_animations.StateMachines, machine => machine.Key, identityComparer: StringComparer.OrdinalIgnoreCase);
+        DefinitionDocumentJson.Check(_templates.Definitions, template => template.Key, identityComparer: StringComparer.OrdinalIgnoreCase);
+        DefinitionDocumentJson.Check(_scenes.Definitions, scene => scene.ID);
         var animations = AnimationManager.Instance;
 
         foreach (var cycle in _animations.Definitions)
@@ -133,8 +137,8 @@ internal sealed class ArchiveContentLoader(EngineSerializers serializers, Assets
     private LoadedContent Materialize()
     {
         var animations = AnimationManager.Instance;
-        var previousMachines = animations.GetRegisteredStateMachinesSnapshot();
-        var previousCycles = animations.GetRegisteredCyclesSnapshot();
+        AssetsFile[] openedArchives = [];
+        AnimationStateMachine[] machines = [];
         IReadOnlyList<Tilesheet> sheets = [];
         IReadOnlyList<Cycle> cycles = [];
         IReadOnlyList<SpriteTemplate> templates = [];
@@ -143,20 +147,33 @@ internal sealed class ArchiveContentLoader(EngineSerializers serializers, Assets
         try
         {
             var directory = string.IsNullOrWhiteSpace(archive.SourcePath) ? null : Path.GetDirectoryName(Path.GetFullPath(archive.SourcePath));
-            sheets = TilesheetRegistry.Instance.LoadAllDefinitions(_sheets, directory, archive, trackProvenance);
+            // The GTS factory can open another GAF for a required image. Track
+            // only archives added during this stage, including a failed read.
+            var archives = AssetManager.Instance.GetAll();
+            int priorCount = archives.Count;
+
+            try
+            {
+                sheets = TilesheetRegistry.Instance.LoadAllDefinitions(_sheets, directory, archive, trackProvenance);
+            }
+            finally
+            {
+                openedArchives = archives.Skip(priorCount).ToArray();
+            }
+
             // ToAllCycles publishes all cycles before resolving any state machine.
             cycles = serializers.Animations.ToAllCycles(_animations, trackProvenance);
+            machines = _animations.StateMachines.Select(machine => animations.GetStateMachine(machine.Key)).ToArray();
             templates = serializers.Sprites.ToAllTemplates(_templates, trackProvenance);
             scenes = serializers.Scenes.ToAllScenes(_scenes, trackProvenance);
             var byId = scenes.ToDictionary(scene => scene.ID, StringComparer.Ordinal);
-            var machines = _animations.StateMachines.Select(machine => animations.GetStateMachine(machine.Key)).ToArray();
 
             // Audio has its own transactional loader. Run it last so no later
             // materialization can invalidate a successful backend registration.
             IReadOnlyList<AudioResource> audio = [];
 
             if (_audio.Definitions.Count != 0 && AudioResourceManager.Instance.IsBackendConfigured)
-                audio = serializers.Audio.LoadDocumentIntoManager(_audio, overwriteExisting: false, trackProvenance)
+                audio = serializers.Audio.LoadDocumentIntoManager(_audio, overwriteExisting: false, trackProvenance, archive)
                     .SelectMany(group => group).ToArray();
 
             return new LoadedContent
@@ -168,7 +185,8 @@ internal sealed class ArchiveContentLoader(EngineSerializers serializers, Assets
                 SpriteTemplates = templates,
                 AudioDefinitions = _audio.Definitions,
                 AudioResources = audio,
-                Videos = _videos.Definitions
+                Videos = _videos.Definitions,
+                BaseDirectory = directory
             };
         }
         catch (Exception failure)
@@ -182,11 +200,17 @@ internal sealed class ArchiveContentLoader(EngineSerializers serializers, Assets
                 foreach (var template in templates)
                     SpriteManager.Instance.RemoveTemplate(template);
 
-                animations.RollbackStateMachines(previousMachines);
-                animations.RollbackRegistrations(cycles, previousCycles);
+                foreach (var machine in machines)
+                    animations.UnregisterStateMachine(machine);
+
+                foreach (var cycle in cycles)
+                    animations.RollbackRegistration(cycle, previous: null);
 
                 foreach (var sheet in sheets)
                     TilesheetRegistry.Instance.Remove(sheet.Name, sheet, dispose: true);
+
+                foreach (var opened in openedArchives)
+                    opened.Dispose();
             }
 
             throw;

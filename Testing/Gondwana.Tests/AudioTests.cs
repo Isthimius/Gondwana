@@ -388,6 +388,53 @@ public sealed class AudioTests : IDisposable
         }
     }
 
+    /// <summary>A missing second clip must not leave live scenes or audio from the failed load.</summary>
+    [Fact]
+    public void ArchiveAudioFailureRollsBackScenesAndResourcesAndAllowsRetry()
+    {
+        var retained = manager.LoadFromUri("kept", "assets/kept.ogg");
+        using var archive = AssetsFile.LoadOrCreate(
+            Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.gaf"), null, false, register: false);
+        using var other = AssetsFile.LoadOrCreate(archive.FilePath);
+        archive.Add(AssetTypes.SceneDefinition, "stage.gscn", () => new MemoryStream("""{"ID":"audio.stage","Layers":[]}"""u8.ToArray()));
+        archive.Add(AssetTypes.Audio, "first.wav", () => new MemoryStream([1, 2, 3]));
+        var definition = new AudioDefinition
+        {
+            Key = "fx",
+            Resources =
+            [
+                new() { Key = "first", SourceKind = AudioResourceSourceKind.PackedAsset, AssetsFilePath = Path.GetFileName(archive.FilePath), AssetEntryName = "first.wav" },
+                new() { Key = "second", SourceKind = AudioResourceSourceKind.PackedAsset, AssetsFilePath = archive.FilePath, AssetEntryName = "second.wav" }
+            ]
+        };
+        var json = AudioDefinitionSerializer.Instance.ToJson(definition);
+        archive.Add(AssetTypes.AudioDefinition, "fx.gsnd", () => new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json)));
+
+        try
+        {
+            var serializers = Engine.Instance.Serializers;
+            var error = Assert.Throws<InvalidDataException>(() => serializers.LoadAll(archive));
+            Assert.Contains("second.wav", error.Message);
+            Assert.True(backend.Handles[1].Disposed);
+            Assert.Same(retained, manager.Get("kept"));
+            Assert.Null(manager.Get("first"));
+            Assert.Null(Gondwana.Scenes.SceneManager.Instance.Get("audio.stage"));
+
+            archive.Add(AssetTypes.Audio, "second.wav", () => new MemoryStream([4, 5, 6]));
+            var loaded = serializers.LoadAll(archive);
+            Assert.Equal("fx", Assert.Single(loaded.AudioDefinitions).Key);
+            Assert.Equal(2, loaded.AudioResources.Count);
+            Assert.Same(manager.Get("first"), loaded.AudioResources[0]);
+            Assert.Same(archive, loaded.AudioResources[0].AssetIdentifier!.AssetsFile);
+            Assert.DoesNotContain(archive, AssetManager.Instance.GetAll());
+            Assert.Same(loaded.Scenes["audio.stage"], Gondwana.Scenes.SceneManager.Instance.Get("audio.stage"));
+        }
+        finally
+        {
+            Gondwana.Scenes.SceneManager.Instance.Get("audio.stage")?.Dispose();
+        }
+    }
+
     /// <summary>
     /// Verifies gsnd round trip materializes packed audio from loaded gaf.
     /// </summary>

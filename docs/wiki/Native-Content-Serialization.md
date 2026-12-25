@@ -32,7 +32,9 @@ var scene = loaded.Scenes["Main"];
 
 The loader reads typed entries in the open archive. It registers GTS tilesheets, creates all GANI cycles across files before resolving state machines, registers GSPR templates, and creates GSCN scenes with their sprite placements. The result also exposes GSND definitions and GVID metadata. With an audio backend configured, the loader registers audio resources after the scenes succeed. Raw media remains accessible through the archive.
 
-Keep the archive open while its resources are in use. Existing managers own the runtime objects. Loading a duplicate key fails, and a failed load rolls back its own new registrations. Set `trackProvenance: false` when no authoring round trip is needed.
+Keep the archive open while its resources are in use. Packed image and sound references to its own source path use the open archive, even with `register: false`. Register any other GAF that supplies packed sounds before calling `LoadAll`. Use `loaded.BaseDirectory` to resolve relative video paths.
+
+Existing managers own the runtime objects. Loading a duplicate key fails, and a failed load rolls back its own new registrations. Set `trackProvenance: false` when no authoring round trip is needed.
 
 Keep each required definition in the GAF or register the dependency before loading. For example, a scene that uses a tower tilesheet needs its GTS as well as the tower image. Optional authoring paths never cause a search for loose definitions. For games that should create only one level at a time, use the individual loaders below.
 

@@ -21,6 +21,7 @@ public sealed class EngineSerializers
     /// <remarks>
     /// Existing registrations can supply external dependencies. Duplicate keys are rejected.
     /// Raw media stays in the archive. Video and backend-free audio remain available as definitions.
+    /// Packed images and audio use this archive for references to its own source path.
     /// The caller selects the initial scene and binds it to a host.
     /// </remarks>
     /// <exception cref="InvalidDataException">A definition is invalid, unresolved or conflicts with another registration.</exception>

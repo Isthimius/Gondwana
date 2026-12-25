@@ -308,7 +308,8 @@ public sealed partial class AudioDefinitionSerializer
             LoadRuntimeDefinition(assetsFile, entryName, key, trackProvenance: trackProvenance),
             overwriteExisting,
             baseDirectory: null,
-            trackProvenance: trackProvenance);
+            trackProvenance: trackProvenance,
+            archive: assetsFile);
 
     /// <summary>Loads every audio group, restoring previous resources if any member fails.</summary>
     /// <param name="assetsFile">The archive.</param>
@@ -335,7 +336,8 @@ public sealed partial class AudioDefinitionSerializer
         LoadDocumentIntoManager(
             LoadDocumentCore(assetsFile, entryName, trackProvenance: trackProvenance),
             overwriteExisting,
-            trackProvenance: trackProvenance);
+            trackProvenance: trackProvenance,
+            archive: assetsFile);
 
     /// <summary>Loads all logical groups without flattening their definition roots.</summary>
     /// <param name="document">The audio document.</param>
@@ -354,7 +356,14 @@ public sealed partial class AudioDefinitionSerializer
     public IReadOnlyList<IReadOnlyList<AudioResource>> LoadDocumentIntoManager(
         AudioDefinitionDocument document,
         bool overwriteExisting,
-        bool trackProvenance)
+        bool trackProvenance) =>
+        LoadDocumentIntoManager(document, overwriteExisting, trackProvenance, archive: null);
+
+    internal IReadOnlyList<IReadOnlyList<AudioResource>> LoadDocumentIntoManager(
+        AudioDefinitionDocument document,
+        bool overwriteExisting,
+        bool trackProvenance,
+        AssetsFile? archive)
     {
         var errors = ValidateDocument(document);
 
@@ -369,7 +378,8 @@ public sealed partial class AudioDefinitionSerializer
                     definition,
                     overwriteExisting,
                     baseDirectory: null,
-                    trackProvenance: trackProvenance))
+                    trackProvenance: trackProvenance,
+                    archive: archive))
                 .ToList();
 
             if (groups.Count != 1)
