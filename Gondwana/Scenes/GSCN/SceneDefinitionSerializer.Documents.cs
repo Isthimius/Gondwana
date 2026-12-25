@@ -79,7 +79,7 @@ public sealed partial class SceneDefinitionSerializer
     public SceneDefinitionDocument LoadDocument(AssetsFile assetsFile, string entryName) =>
         LoadDocumentCore(assetsFile, entryName, runtimeOnly: false);
 
-    private static SceneDefinitionDocument LoadDocumentCore(
+    internal static SceneDefinitionDocument LoadDocumentCore(
         AssetsFile assetsFile,
         string entryName,
         bool runtimeOnly,

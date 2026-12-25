@@ -21,6 +21,23 @@ lifecycle; managers and registries own live resources; applications own gameplay
 
 The arrows distinguish runtime conversion, logical dependency resolution, and physical storage. GAF is a container for definitions and media, while the same native definitions serve game code and authoring tools.
 
+## Load a complete archive
+
+After opening the GAF, call `LoadAll` once on the engine thread. The game chooses the starting scene by its logical ID. A single GSCN can supply several scenes.
+
+```csharp
+var loaded = Engine.Instance.Serializers.LoadAll(archive);
+var scene = loaded.Scenes["Main"];
+```
+
+The loader reads typed entries in the open archive. It registers GTS tilesheets, creates all GANI cycles across files before resolving state machines, registers GSPR templates, and creates GSCN scenes with their sprite placements. The result also exposes GSND definitions and GVID metadata. With an audio backend configured, the loader registers audio resources after the scenes succeed. Raw media remains accessible through the archive.
+
+Keep the archive open while its resources are in use. Packed image and sound references to its own source path use the open archive, even with `register: false`. Register any other GAF that supplies packed sounds before calling `LoadAll`. Use `loaded.BaseDirectory` to resolve relative video paths.
+
+Existing managers own the runtime objects. Loading a duplicate key fails, and a failed load rolls back its own new registrations. Set `trackProvenance: false` when no authoring round trip is needed.
+
+Keep each required definition in the GAF or register the dependency before loading. For example, a scene that uses a tower tilesheet needs its GTS as well as the tower image. Optional authoring paths never cause a search for loose definitions. For games that should create only one level at a time, use the individual loaders below.
+
 ## Serializer access
 
 Game code uses `Engine.Instance.Serializers`. Managers own live resources; serializers

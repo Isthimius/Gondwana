@@ -26,6 +26,18 @@ public sealed class AssetManager
     /// <returns>Registered archives; their contents remain individually editable.</returns>
     public ReadOnlyCollection<AssetsFile> GetAll() => _readOnlyArchives;
 
+    // A caller-owned archive may contain unsaved edits, even when a registered
+    // archive has the same path. Never register or reopen it for a self-reference.
+    internal AssetsFile? FindBySourcePath(string path, AssetsFile? preferred)
+    {
+        var fullPath = Path.GetFullPath(path);
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        bool Matches(AssetsFile file) => !string.IsNullOrWhiteSpace(file.SourcePath) &&
+                                         string.Equals(Path.GetFullPath(file.SourcePath), fullPath, comparison);
+
+        return preferred is not null && Matches(preferred) ? preferred : _archives.FirstOrDefault(Matches);
+    }
+
     /// <summary>Loads or creates a registered archive using the ordinary AssetsFile factory.</summary>
     /// <param name="path">The archive path.</param>
     /// <param name="password">Optional archive password.</param>

@@ -13,7 +13,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $root = (Resolve-Path "$PSScriptRoot/../Gondwana.Templates").Path
 $hostsToCheck = 'WinForms', 'Avalonia', 'Blazor'
 
-function Read-PackageXml($archive, $name) {
+function Read-PackageText($archive, $name) {
     $entry = $archive.GetEntry($name)
     if (!$entry) {
         throw "Missing $name in template package."
@@ -21,11 +21,15 @@ function Read-PackageXml($archive, $name) {
 
     $reader = [IO.StreamReader]::new($entry.Open())
     try {
-        return [xml]$reader.ReadToEnd()
+        return $reader.ReadToEnd()
     }
     finally {
         $reader.Dispose()
     }
+}
+
+function Read-PackageXml($archive, $name) {
+    return [xml](Read-PackageText $archive $name)
 }
 
 function Test-TemplateProject($archive, $path, $sourcePath, $version) {
@@ -83,6 +87,12 @@ function Test-TemplatePackage([string]$directory, [string]$expectedVersion) {
             $hostPath = "$folder/$platform/MyGame.$platform.csproj"
             Test-TemplateProject $archive $hostPath $hostPath $version
             Test-TemplateProject $archive "$folder/Shared/MyGame.Shared.csproj" 'templates/Shared/MyGame.Shared.csproj' $version
+
+            $scene = Read-PackageText $archive "content/$folder/Shared/GameScene.cs"
+            if (!$scene.Contains('Serializers.LoadAll(content.Archive)') -or
+                !$scene.Contains('.Scenes["Main"]') -or $scene.Contains('.LoadScene(')) {
+                throw "Expected $folder to load the archive once and select Main by ID."
+            }
 
             $starter = $archive.GetEntry("content/$folder/Shared/assets/MyGame.gaf")
             if (!$archive.GetEntry("content/$folder/MyGame.sln") -or !$starter) {

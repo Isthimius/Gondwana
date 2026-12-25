@@ -34,6 +34,12 @@ public sealed class AnimationManager
 
     internal AnimationStateMachine? FindStateMachine(string key) => _stateMachines.GetValueOrDefault(key);
 
+    internal void UnregisterStateMachine(AnimationStateMachine machine)
+    {
+        if (ReferenceEquals(FindStateMachine(machine.Key), machine))
+            _stateMachines.Remove(machine.Key);
+    }
+
     /// <summary>Registers a resolved machine for lookup by key on the engine thread.</summary>
     /// <remarks>Registering the same key replaces the entry for future lookups. Sprites retain their current bindings.</remarks>
     public void RegisterStateMachine(AnimationStateMachine machine)

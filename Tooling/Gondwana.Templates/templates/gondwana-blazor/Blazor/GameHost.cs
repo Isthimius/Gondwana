@@ -104,7 +104,7 @@ internal sealed class GameHost : BlazorGpuGameHost
         // Downloads happen in GameRenderSurface before Initialize(). These hooks are
         // synchronous: consume downloaded bytes here; never use async void.
 
-        // TODO: Load audio files here.
+        // TODO: Load additional audio files served by URL here.
         // Program.cs configures the browser backend before host initialization.
         // Example (serve the file at wwwroot/assets/theme.mp3):
         //   var theme = Engine.Managers.AudioResources.LoadFromUri("theme", "assets/theme.mp3");
@@ -116,7 +116,8 @@ internal sealed class GameHost : BlazorGpuGameHost
         // then decode _assetBytes through a stream API, not a desktop file path.
     }
 
-    // TODO: Load tilesheet definitions after other assets are available.
+    // TODO: Decode extra browser images here. Shared loads the packed definitions once
+    // in GameScene.CreateInitialScene, so skip images already covered by a packed tilesheet.
     /// <inheritdoc/>
     protected override void LoadTilesheets()
     {
@@ -169,26 +170,13 @@ internal sealed class GameHost : BlazorGpuGameHost
     protected override void OnSceneBound()
         => _game.Scene.OnSceneBound();
 
-    // TODO: Called after assets are loaded. Build your scene layers and add sprites here.
     /// <inheritdoc/>
     protected override void CreateSprites()
     {
         _game.Objects.CreateSprites();
 
-        // TODO: Create one or more SceneLayers.
-        // Example:
-        //   var layer = new SceneLayer(RenderSurface.Host, 32, 32, 24, 18)
-        //   {
-        //       HorizontalAlignment = HorizontalAlignment.Centered,
-        //       VerticalAlignment = VerticalAlignment.Centered
-        //   };
-        //   Scene.AddLayer(layer);
-
-        // TODO: Create sprites and add them to your layer.
-        // Example:
-        //   var sprite = new Sprite("hero", "hero");
-        //   sprite.SetGridPosition(layer, new GridCoordinate(5, 5));
-        //   Engine.Managers.Sprites.Add(sprite, layer);
+        // TODO: Spawn any additional browser-specific sprites here.
+        // The scene already contains the layers and sprites placed in Studio.
     }
 
     // TODO: Add direct drawings (UI overlays, particles, etc.) after sprites are created.

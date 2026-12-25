@@ -131,17 +131,27 @@ Each current [project template](https://github.com/Isthimius/Gondwana/blob/maste
 |---|---|
 | Initialize, update and shut down the game | `Shared/Game.cs` |
 | Handle input and release event handlers | `Shared/GameInput.cs` |
-| Read the GAF and load reusable assets | `Shared/GameContent.cs` |
-| Create and bind the initial scene | `Shared/GameScene.cs` |
+| Open the GAF and load additional assets | `Shared/GameContent.cs` |
+| Load packed definitions and choose the initial scene | `Shared/GameScene.cs` |
 | Create sprites and direct drawings | `Shared/GameObjects.cs` |
 
 For a game named `MyGame`, the first scene comes from `Main.gscn` in `Shared/assets/MyGame.gaf`. Desktop hosts read the archive from the build output. Blazor downloads a staged copy before initialization. All three share the same scene and game code. Keep platform-specific controls, key codes and browser interop in the host.
+
+In all three templates, `GameContent.LoadAssets` opens the archive. Later, `GameScene.CreateInitialScene` loads the packed definitions once and selects the scene by its ID.
+
+```csharp
+var loaded = Engine.Instance.Serializers.LoadAll(content.Archive);
+Current = loaded.Scenes["Main"];
+return Current;
+```
+
+Leave the earlier `LoadTilesheets` and `LoadAnimationCycles` hooks empty unless you need to add content outside those definitions. For example, [[Make Your First Game in 30 Minutes]] uses a raw PNG from the archive to create an additional tilesheet.
 
 From the generated game directory, `gondwana add avalonia`, `gondwana add winforms` or `gondwana add blazor` adds another host to the solution. See the [[Gondwana CLI Cheatsheet]] for project selection.
 
 ## A typical WinForms host
 
-This compact example shows the hooks together. In a generated project, follow the calls into `Shared/` to customize the corresponding behavior.
+This example builds a scene in code from a loose image. In a generated project, follow the calls into `Shared/` to customize the corresponding behavior.
 
 ```csharp
 internal sealed class MyGameHost : WinFormsGameHost
@@ -231,7 +241,7 @@ Platform services have already been configured before this hook runs.
 
 ### `LoadTilesheets()`
 
-Load tilesheet images and `.gts` definitions here.
+Load additional images here. If you use `LoadAll`, leave the archive's `.gts` definitions for that call.
 
 Use the public tilesheet manager/registry APIs, for example:
 
@@ -243,13 +253,13 @@ _worldSheet = Engine.Managers.Tilesheets.LoadFromImageFile(
 
 ### `LoadAnimationCycles()`
 
-Create reusable `FrameSequence` and `Cycle` definitions or load [GANI cycles and state machines](GANI-Files) here. Tilesheets are already loaded. If your initial scene places sprites, register the required [GSPR templates](GSPR-Files) before materializing the [GSCN scene](GSCN-Files).
+Create reusable `FrameSequence` and `Cycle` definitions here for tilesheets loaded in the previous hook. In generated games, `LoadAll` handles packed [GANI cycles and state machines](GANI-Files) and [GSPR templates](GSPR-Files) when loading the [GSCN scene](GSCN-Files). If you load definitions individually, register the required templates before creating the scene.
 
 See [[Tile Animation]] and [[Native Content Serialization]].
 
 ### `CreateInitialScene()`
 
-Build and return the initial `Scene` and its `SceneLayer` collection.
+Return the initial `Scene`. The generated game selects it from the scenes returned by `LoadAll`. You can also construct a scene and its layers in code as in the WinForms example above.
 
 This is the natural place to establish:
 

@@ -79,7 +79,7 @@ public sealed partial class SpriteDefinitionSerializer
     public SpriteDefinitionDocument LoadDocument(AssetsFile assetsFile, string entryName) =>
         LoadDocumentCore(assetsFile, entryName, runtimeOnly: false);
 
-    private static SpriteDefinitionDocument LoadDocumentCore(
+    internal static SpriteDefinitionDocument LoadDocumentCore(
         AssetsFile assetsFile,
         string entryName,
         bool runtimeOnly,
