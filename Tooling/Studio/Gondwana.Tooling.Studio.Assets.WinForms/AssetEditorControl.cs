@@ -767,10 +767,16 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
     public void ApplyDeletion(AssetDeletionPlan plan, bool force = false, CancellationToken cancellation = default)
     {
         cancellation.ThrowIfCancellationRequested();
-        ValidateDeletion?.Invoke(plan);
-        ValidateDiskOperation(plan.AffectedFiles, plan.RetiredFiles);
+        ValidateDeletionPlan(plan);
         plan.Commit(force, cancellation);
         RefreshAfterDiskOperation("Deletion committed. Only selected resources were removed.");
+    }
+
+    // Run the same read-only checks for preview and commit. Files can change while the dialog is open.
+    internal void ValidateDeletionPlan(AssetDeletionPlan plan)
+    {
+        ValidateDeletion?.Invoke(plan);
+        ValidateDiskOperation(plan.AffectedFiles, plan.RetiredFiles);
     }
 
     private void ValidateDiskOperation(IReadOnlyList<string> affectedFiles, IReadOnlyList<string> retiredFiles)
@@ -959,7 +965,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
             RelocationScope?.Invoke() ?? Path.GetDirectoryName(FilePath)!,
             (plan, force) => ApplyDeletion(plan, force),
             new Dictionary<string, string?> { [FilePath] = _assetsFile.Password },
-            ValidateDeletion);
+            ValidateDeletionPlan);
     }
 
     /// <summary>Rebuilds the entry list from the in-memory archive using the current type and search filters; does not reload the file from disk.</summary>

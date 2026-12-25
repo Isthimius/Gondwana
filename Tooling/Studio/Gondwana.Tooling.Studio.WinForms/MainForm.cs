@@ -644,8 +644,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 Browser.RefreshDirectory();
                 _output.Log("Deletion committed within scope: " + plan.Scope);
             },
-            _archivePasswords,
-            plan => ValidateDeletion(plan, null));
+            knownPasswords: null,
+            validate: plan => ValidateDeletion(plan, null));
     }
 
     /// <summary>Protects open editor models before reference-aware deletion.</summary>
@@ -659,8 +659,18 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         var archives = plan.WholeArchives.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var affected = plan.AffectedFiles.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var blockers = new List<string>();
+        using var versions = new DocumentSourceVersion.ReadBatch();
 
         bool Removed(AssetLocation location) => archives.Contains(location.Path) || targets.Contains(location);
+
+        // A file watcher may not have delivered the edit yet. Packed tabs own one
+        // entry, so a change to a different entry alone does not make them stale.
+        bool MatchesSavedContent(StudioDocument model, AssetLocation location)
+        {
+            var current = versions.Read(location, model.ArchivePassword);
+            return current.Status == DocumentSourceStatus.Available &&
+                   current.ContentHash == model.AcceptedSource?.ContentHash;
+        }
 
         foreach (var tab in _documents)
         {
@@ -675,7 +685,9 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
                 blockers.Add($"Close {model.Caption} before deleting it.");
             else if (model.Kind == "asset" && string.Equals(location.Path, currentArchive, StringComparison.OrdinalIgnoreCase))
                 continue; // The initiating GAF editor verifies its bytes and reloads after commit.
-            else if (model.SourceProblem is not null || model.PreviewStale)
+            else if (model.Kind == "plugin")
+                blockers.Add($"Close {model.Caption} because the plugin lists preview inputs only.");
+            else if (model.SourceProblem is not null || model.PreviewStale || !MatchesSavedContent(model, location))
                 blockers.Add($"Reload or close {model.Caption} before deleting content.");
             else if (owners.Contains(location) ||
                      (location.AssetEntryName is null && affected.Contains(location.Path)) ||

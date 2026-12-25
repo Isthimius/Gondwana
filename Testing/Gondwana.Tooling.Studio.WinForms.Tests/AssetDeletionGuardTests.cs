@@ -158,6 +158,67 @@ public sealed partial class CompositionTests
         Assert.Equal(original, File.ReadAllBytes(path));
     });
 
+    [Fact]
+    public void AssetDeletionChecksOutOfScopeEditsBeforeWatcherDelivery() => RunSta(root =>
+    {
+        var path = CreateDeletionGuardArchive(root);
+        var other = Path.Combine(root, "other.gts");
+        var sheet = PreviewSheet("other");
+        File.WriteAllText(other, TilesheetDefinitionSerializer.Instance.ToJson(sheet));
+        using var studio = Host(root);
+        var editor = Assert.IsType<AssetEditorControl>(studio.OpenDocument(path).Document.Editor);
+        var tab = studio.OpenDocument(other);
+        var plan = AssetDeletionPlan.Create(path, [new(AssetTypes.Image, path, "images/unused.png")]);
+        editor.ValidateDeletionPlan(plan);
+        var original = File.ReadAllBytes(path);
+
+        // Change a saved definition outside the GAF between preview and commit, without pumping UI events.
+        sheet.Image = new() { AssetsFilePath = "assets.gaf", AssetEntryName = "images/unused.png" };
+        File.WriteAllText(other, TilesheetDefinitionSerializer.Instance.ToJson(sheet));
+        Assert.False(tab.Document.ContentStale);
+        var error = Assert.Throws<InvalidOperationException>(() => editor.ApplyDeletion(plan));
+        Assert.Contains(tab.Document.Caption, error.Message);
+        Assert.Equal(original, File.ReadAllBytes(path));
+    });
+
+    [Fact]
+    public void AssetDeletionRejectsAnUnverifiedPluginDocument() => RunSta(root =>
+    {
+        var path = CreateDeletionGuardArchive(root);
+        var pluginPath = Path.Combine(root, "sample.gvid");
+        File.WriteAllText(pluginPath, "original");
+        using var studio = OpenPluginStudio(root, CopyDocumentPlugin());
+        var tab = studio.OpenDocument(pluginPath);
+        var plan = AssetDeletionPlan.Create(path, [new(AssetTypes.Image, path, "images/unused.png")]);
+        Assert.False(tab.Document.Dirty());
+        var error = Assert.Throws<InvalidOperationException>(() => studio.ValidateDeletion(plan, path));
+        Assert.Contains(tab.Document.Caption, error.Message);
+        Assert.Contains("plugin", error.Message);
+    });
+
+    [Fact]
+    public void AssetDeletionPreviewChecksTheWholeOpenArchiveButOnlyTheEditedEntryForPackedTabs() => RunSta(root =>
+    {
+        var path = CreateDeletionGuardArchive(root);
+        using var studio = Host(root);
+        var editor = Assert.IsType<AssetEditorControl>(studio.OpenDocument(path).Document.Editor);
+        studio.OpenDocument(NativeLocation(path, "gts"));
+        WaitForArchives(studio.Browser);
+
+        using (var external = AssetsFile.LoadOrCreate(path, null, false, register: false))
+        {
+            using var stream = new MemoryStream([1, 2, 3]);
+            external.Add(AssetTypes.Misc, "extra.bin", stream);
+            external.Save();
+        }
+
+        var plan = AssetDeletionPlan.Create(path, [new(AssetTypes.Image, path, "images/unused.png")]);
+        studio.ValidateDeletion(plan, path);
+        var error = Assert.Throws<InvalidOperationException>(() => editor.ValidateDeletionPlan(plan));
+        Assert.Contains("differs from disk", error.Message);
+        Assert.Throws<InvalidOperationException>(() => editor.ApplyDeletion(plan));
+    });
+
     private static string CreateDeletionGuardArchive(string root)
     {
         var path = Path.Combine(root, "assets.gaf");

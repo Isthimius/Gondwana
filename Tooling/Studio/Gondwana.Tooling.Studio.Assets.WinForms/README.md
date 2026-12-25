@@ -258,7 +258,7 @@ See [Assets Files — reference-aware moves](https://github.com/Isthimius/Gondwa
 
 ## Reference-aware Delete
 
-**Delete** reviews the explicit scope and all direct surviving references before touching an entry. Referenced entries are blocked by default. **Delete anyway…** requires a second confirmation to leave precisely the listed references dangling; dependents remain unchanged. Save the current archive. Studio lets saved, unrelated tabs stay open. The preview identifies conflicts in red and disables confirmation until you resolve them and retry. Standalone users should close other archives first. Success commits to disk and refreshes the same borrowed archive, leaving it clean; canceled or blocked operations do not change dirty state. Removing the last entry retains the archive.
+**Delete** reviews the explicit scope and all direct surviving references before touching an entry. Referenced entries are blocked by default. **Delete anyway…** requires a second confirmation to leave precisely the listed references dangling; dependents remain unchanged. Save the current archive. Studio lets saved, unrelated native tabs stay open. Close plugin documents first. The preview identifies conflicts in red and disables confirmation until you resolve them and retry. Standalone users should close other archives first. Success commits to disk and refreshes the same borrowed archive, leaving it clean; canceled or blocked operations do not change dirty state. Removing the last entry retains the archive.
 
 See [Assets Files — reference-aware deletion](https://github.com/Isthimius/Gondwana/wiki/Assets-Files#reference-aware-deletion) for scope, credentials, batching, force semantics, and recovery guarantees.
 
