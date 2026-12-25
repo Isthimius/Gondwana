@@ -145,6 +145,8 @@ internal sealed partial class PluginManagerPanel : UserControl
                 Grid.CurrentCell = Grid.Rows[0].Cells[0];
 
             var restart = _preferences.RestartRequired || _operations?.RestartRequired == true;
+            var retained = _operations?.Operations.Any(o =>
+                o.State == PluginPackageOperationState.Committed && o.Diagnostic is not null) == true;
             var failed = _operations?.Operations.Any(o =>
                 o.State is PluginPackageOperationState.Failed or PluginPackageOperationState.RecoveryRequired) == true;
 
@@ -159,6 +161,9 @@ internal sealed partial class PluginManagerPanel : UserControl
             if (restart && !StatusLabel.Text.Contains("Restart required", StringComparison.Ordinal))
                 StatusLabel.Text += " Restart required: saved activation/package changes are pending.";
 
+            if (retained)
+                StatusLabel.Text += " A package change was applied with cleanup warnings. Review the operation details.";
+
             if (failed)
                 StatusLabel.Text += " Package operation failed; select its pending-operation row for diagnostics.";
 
@@ -166,7 +171,7 @@ internal sealed partial class PluginManagerPanel : UserControl
                 _operations is { Diagnostic: not null, CanManage: false };
 
             MessageColors.SetSeverity(StatusLabel, errorState ? MessageSeverity.Error :
-                restart || _operations?.Diagnostic is not null ? MessageSeverity.Warning : MessageSeverity.Info);
+                restart || retained || _operations?.Diagnostic is not null ? MessageSeverity.Warning : MessageSeverity.Info);
         }
         finally
         {

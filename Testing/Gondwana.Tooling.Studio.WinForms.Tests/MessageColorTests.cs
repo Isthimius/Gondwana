@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
@@ -59,6 +60,7 @@ public sealed partial class CompositionTests
 
     private sealed class MessageTestEditor : Control, IEditorStatusSource
     {
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         internal MessageSeverity Severity { get; set; } = MessageSeverity.Warning;
         public string StatusContext => "3 assets";
         public string StatusMessage => "Review diagnostics";

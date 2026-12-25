@@ -145,6 +145,15 @@ public sealed partial class PluginPackageTests
     });
 
     [Fact]
+    public void AppliedPackageWithRetainedCleanupIsAWarning()
+    {
+        var applied = new PluginPackageOperation { State = PluginPackageOperationState.Committed };
+        var retained = applied with { Diagnostic = "Backup retained for inspection." };
+        Assert.Equal(MessageSeverity.Success, PluginManagerPanel.OperationSeverity(applied));
+        Assert.Equal(MessageSeverity.Warning, PluginManagerPanel.OperationSeverity(retained));
+    }
+
+    [Fact]
     public void ManagerDisplaysFailedOperationDiagnostics() => OnSta(() =>
     {
         var target = InstallFixture();

@@ -242,7 +242,7 @@ internal sealed partial class PluginManagerPanel
 
             var row = PendingGrid.Rows[index];
             row.Tag = operation;
-            row.Cells[2].Style.ForeColor = MessageColors.For(OperationSeverity(operation.State));
+            row.Cells[2].Style.ForeColor = MessageColors.For(OperationSeverity(operation));
             row.Cells[3].Style.ForeColor = row.Cells[2].Style.ForeColor;
 
             if (operation.PluginId == selected)
@@ -278,10 +278,10 @@ internal sealed partial class PluginManagerPanel
         };
     }
 
-    private static MessageSeverity OperationSeverity(PluginPackageOperationState state) => state switch
+    internal static MessageSeverity OperationSeverity(PluginPackageOperation operation) => operation.State switch
     {
         PluginPackageOperationState.Failed or PluginPackageOperationState.RecoveryRequired => MessageSeverity.Error,
-        PluginPackageOperationState.Committed => MessageSeverity.Success,
+        PluginPackageOperationState.Committed when operation.Diagnostic is null => MessageSeverity.Success,
         PluginPackageOperationState.Applying => MessageSeverity.Info,
         _ => MessageSeverity.Warning
     };
@@ -291,7 +291,7 @@ internal sealed partial class PluginManagerPanel
         if (PendingGrid.CurrentRow?.Tag is not PluginPackageOperation operation)
             return;
 
-        var severity = OperationSeverity(operation.State);
+        var severity = OperationSeverity(operation);
         DetailsBox.SetDiagnostics(
         [
             ($"Package operation: {operation.Kind}", MessageSeverity.Info),
