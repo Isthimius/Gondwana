@@ -449,7 +449,7 @@ public sealed partial class CompositionTests
         Task newer = preview.ShowAssetAsync(archive, AssetTypes.Video, "metadata-only", "new");
         FinishPreview(Task.WhenAll(old, newer));
         Assert.Empty(Descendants(preview).OfType<PictureBox>());
-        Assert.StartsWith("new", ((TextBox)Private(preview, "_details")).Text);
+        Assert.StartsWith("new", ((TextBoxBase)Private(preview, "_details")).Text);
         Assert.Single(Descendants(preview).OfType<VideoPreviewControl>());
         preview.Visible = false;
         Assert.Null(Private(preview, "_session"));

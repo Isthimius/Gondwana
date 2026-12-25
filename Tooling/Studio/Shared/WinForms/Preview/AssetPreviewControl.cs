@@ -13,7 +13,7 @@ namespace Gondwana.Tooling.Studio.Shared.WinForms.Preview;
 /// <summary>Read-only native and raw asset browser shared by GAF hosts.</summary>
 internal sealed class AssetPreviewControl : UserControl
 {
-    private readonly TextBox _details = new() { Dock = DockStyle.Top, Multiline = true, ReadOnly = true, Height = 88, ScrollBars = ScrollBars.Vertical };
+    private readonly ValidationTextBox _details = new() { Dock = DockStyle.Top, Height = 88, AccessibleName = "Asset details" };
     private readonly Panel _surface = new() { Dock = DockStyle.Fill };
     private readonly PaneToolStrip _selectors = new("AssetPreviewSelectors") { ShowItemToolTips = true };
     private readonly ToolStripComboBox _definitions = new() { DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "Definition" };
@@ -94,7 +94,7 @@ internal sealed class AssetPreviewControl : UserControl
         _binding = false;
         _retry.Enabled = false;
         _reload = null;
-        _details.Text = "No asset selected";
+        _details.SetDiagnostics([("No asset selected", MessageSeverity.Normal)]);
     }
 
     internal async Task ShowAssetAsync(
@@ -106,7 +106,7 @@ internal sealed class AssetPreviewControl : UserControl
     {
         Clear();
         _header = metadata;
-        _details.Text = metadata + "\r\nLoading preview…";
+        ShowStatus("Loading preview…", MessageSeverity.Info);
         _reload = () => ShowAssetAsync(
             archive,
             type,
@@ -206,7 +206,7 @@ internal sealed class AssetPreviewControl : UserControl
 
         var member = (_definitions.SelectedItem as Choice)?.Value ?? session.Resource;
         var resource = (_resources.SelectedItem as Choice)?.Value;
-        _details.Text = _header + "\r\nLoading preview…";
+        ShowStatus("Loading preview…", MessageSeverity.Info);
 
         try
         {
@@ -215,7 +215,6 @@ internal sealed class AssetPreviewControl : UserControl
             if (!Current(generation))
                 return;
 
-            _details.Text = _header + "\r\n" + content.Metadata.Replace("\n", "\r\n");
             Display(content);
         }
         catch (OperationCanceledException)
@@ -230,10 +229,14 @@ internal sealed class AssetPreviewControl : UserControl
 
     private bool Current(int generation) => !IsDisposed && generation == _generation;
 
+    private void ShowStatus(string text, MessageSeverity severity) =>
+        _details.SetDiagnostics([(_header, MessageSeverity.Normal), (text, severity)]);
+
     private void ShowError(Exception ex)
     {
-        _details.Text = _header + "\r\nPreview unavailable: " + ex.Message;
+        ShowStatus("Preview unavailable: " + ex.Message, MessageSeverity.Error);
         var message = new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, Text = "Check the authored source and use Retry / unlock dependencies to try again." };
+        MessageColors.SetSeverity(message, MessageSeverity.Info);
         _surface.Controls.Add(message);
         ToolingAppearance.Apply(message);
     }
@@ -282,11 +285,21 @@ internal sealed class AssetPreviewControl : UserControl
             preview.SetAssetSelection(sprite, content.SpriteSource!, content.SpriteLayer!, content.SpriteFrame!);
             view = preview;
         }
-        else
+
+        if (view is null)
         {
-            view = new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Both, WordWrap = false, Text = content.Metadata };
-            _details.Text = _header;
+            var text = new ValidationTextBox
+            {
+                AccessibleName = "Asset preview",
+                ScrollBars = RichTextBoxScrollBars.Both,
+                WordWrap = false
+            };
+            text.SetDiagnostics(content.Messages);
+            view = text;
+            _details.SetDiagnostics([(_header, MessageSeverity.Normal)]);
         }
+        else
+            _details.SetDiagnostics(content.Messages.Prepend((_header, MessageSeverity.Normal)));
 
         _surface.Controls.Add(view);
         ToolingAppearance.Apply(view);

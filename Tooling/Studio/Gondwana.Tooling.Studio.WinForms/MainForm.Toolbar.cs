@@ -269,7 +269,7 @@ public sealed partial class MainForm
             var errors = document.Document.Validate();
 
             if (errors.Count == 0)
-                _output.Log($"Info: Validation passed: {document.Document.Caption}");
+                _output.Log($"Success: Validation passed: {document.Document.Caption}");
             else
             {
                 document.Document.ShowPane("Validation");

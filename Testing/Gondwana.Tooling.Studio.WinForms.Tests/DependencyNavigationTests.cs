@@ -7,6 +7,7 @@ using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Audio.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.Sprites.WinForms;
 using Gondwana.Tooling.Studio.WinForms.Documents;
 using Gondwana.Tooling.Studio.WinForms.Panels;
@@ -101,6 +102,32 @@ public sealed partial class CompositionTests
         Assert.Equal(StudioFileTypeIcons.ResourceFileFor("gscn"), row.IconKey);
         Assert.Equal($"{row.Prefix} {row.Detail}", row.ToolTipText);
         Assert.Null(row.Tag);
+        Assert.Equal(MessageColors.For(MessageSeverity.Error), row.ForeColor);
+        Assert.Equal(row.ForeColor, diagnostics.ForeColor);
+        Assert.Equal(MessageColors.For(MessageSeverity.Warning), panel.Controls.OfType<Label>().Single().ForeColor);
+    });
+
+    [Fact]
+    public void DependencyScanOnlyReportsSuccessForCleanCurrentInScopeResults() => RunSta(root =>
+    {
+        var target = new ResourceAddress(new AssetLocation(AssetTypes.Image, Path.Combine(root, "warning.png")));
+        File.WriteAllBytes(target.Location.Path, Array.Empty<byte>());
+        var scan = DefinitionReferenceDiscovery.Inspect(root);
+        Assert.True(scan.IsComplete);
+        using var panel = new DependencyExplorerPanel();
+        var status = panel.Controls.OfType<Label>().Single();
+        panel.ShowResults(target, scan, dirty: false);
+        Assert.Equal(MessageColors.For(MessageSeverity.Success), status.ForeColor);
+        panel.ShowResults(target, scan, dirty: true);
+        Assert.Equal(MessageColors.For(MessageSeverity.Warning), status.ForeColor);
+        Assert.Contains("unsaved", status.Text);
+
+        var outside = Path.GetFullPath(Path.Combine(root, "..", "other.png"));
+        panel.ShowResults(new ResourceAddress(new AssetLocation(AssetTypes.Image, outside)), scan, dirty: false);
+        Assert.Equal(MessageColors.For(MessageSeverity.Warning), status.ForeColor);
+        Assert.Contains("outside", status.Text);
+        panel.SetStatus("No selection.");
+        Assert.Equal(ToolingAppearance.Palette.Foreground, status.ForeColor);
     });
 
     [Fact]

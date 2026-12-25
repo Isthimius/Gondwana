@@ -397,7 +397,7 @@ public sealed class PluginPackageOperations : IDisposable
         if (prior is not null)
             TryDeleteTransaction(prior);
 
-        _log($"[Plugin packages] {operation.Kind} queued for '{operation.PluginId}'; restart required.");
+        _log($"Warning: [Plugin packages] {operation.Kind} queued for '{operation.PluginId}'; restart required.");
     }
 
     public void Discard(PluginPackagePreview preview)
@@ -563,7 +563,11 @@ public sealed class PluginPackageOperations : IDisposable
 
                 Save(journal);
             }
+
+            return;
         }
+
+        _log($"Success: [Plugin packages] {operation.Kind} completed for '{operation.PluginId}'.");
     }
 
     private void Recover(Journal journal, PluginPackageOperation operation, string reason)

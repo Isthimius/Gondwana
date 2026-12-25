@@ -77,17 +77,7 @@ internal static class AssetOperationDialog
         };
 
         bool deleting = action is "Delete" or "Delete anyway…";
-        TextBoxBase text = deleting
-            ? new ValidationTextBox { AccessibleName = title, WordWrap = true }
-            : new TextBox
-            {
-                Dock = DockStyle.Fill,
-                Multiline = true,
-                ReadOnly = true,
-                ScrollBars = ScrollBars.Both,
-                WordWrap = false,
-                Text = string.Join(Environment.NewLine, lines)
-            };
+        var text = new ValidationTextBox { AccessibleName = title, WordWrap = true };
 
         var buttons = new FlowLayoutPanel
         {
@@ -124,29 +114,14 @@ internal static class AssetOperationDialog
         preview.AcceptButton = cancel;
         ToolingAppearance.Apply(preview);
 
-        if (text is ValidationTextBox review)
-        {
-            var messages = lines.Select(line => (line, DeleteSeverity(line)));
+        var messages = lines.Select(line => (line, AssetPlanMessages.SeverityFor(line)));
 
-            if (blocker is not null)
-                messages = messages.Prepend(($"Blocked: {blocker}", MessageSeverity.Error));
+        if (blocker is not null)
+            messages = messages.Prepend(($"Blocked: {blocker}", MessageSeverity.Error));
 
-            review.SetDiagnostics(messages);
-            review.ScrollToCaret();
-        }
+        text.SetDiagnostics(messages);
+        text.ScrollToCaret();
 
         return preview;
     }
-
-    // Only inspect the plan's leading labels. Paths and selectors can contain severity words.
-    private static MessageSeverity DeleteSeverity(string line) => line switch
-    {
-        _ when line.StartsWith("WILL BREAK:", StringComparison.Ordinal) ||
-               line.StartsWith("Blocked:", StringComparison.Ordinal) => MessageSeverity.Error,
-        _ when line.StartsWith("Delete:", StringComparison.Ordinal) ||
-               line.StartsWith("Delete entire archive:", StringComparison.Ordinal) ||
-               line.StartsWith("Deletion commits to disk.", StringComparison.Ordinal) => MessageSeverity.Warning,
-        "No surviving inbound references found within the inspected scope." => MessageSeverity.Success,
-        _ => MessageSeverity.Info
-    };
 }

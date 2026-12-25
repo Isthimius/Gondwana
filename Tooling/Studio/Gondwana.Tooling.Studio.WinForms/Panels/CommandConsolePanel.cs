@@ -125,8 +125,8 @@ internal sealed partial class CommandConsolePanel : UserControl
         layout.Controls.Add(entry, 0, 3);
         Controls.Add(layout);
         _drainTimer.Tick += (_, _) => DrainOutput();
-        AppendNotice("Gondwana Command Console. Enter 'commands' or 'help' to get started.");
-        AppendNotice("Commands use saved content. File changes require review and document-safety approval.");
+        AppendNotice("Gondwana Command Console. Enter 'commands' or 'help' to get started.", MessageSeverity.Info);
+        AppendNotice("Commands use saved content. File changes require review and document-safety approval.", MessageSeverity.Info);
         UpdateControls();
     }
 
@@ -166,7 +166,7 @@ internal sealed partial class CommandConsolePanel : UserControl
         }
         catch (FormatException ex)
         {
-            AppendNotice(ex.Message, OutputSeverity.Warning);
+            AppendNotice(ex.Message, MessageSeverity.Error);
             return;
         }
 
@@ -198,7 +198,7 @@ internal sealed partial class CommandConsolePanel : UserControl
     {
         UpdateControls();
         _directory.Text = "Running in: " + directory;
-        _status.Text = "Checking CLI…";
+        SetStatus("Checking CLI…", MessageSeverity.Info);
         ResetOutputState();
         _drainTimer.Start();
         IDisposable? mutation = null;
@@ -207,8 +207,8 @@ internal sealed partial class CommandConsolePanel : UserControl
         {
             if (!CliInstallation.TryLocate(AppContext.BaseDirectory, out string executable, out string? error))
             {
-                AppendNotice(error!, OutputSeverity.Error);
-                _status.Text = "CLI unavailable";
+                AppendNotice(error!, MessageSeverity.Error);
+                SetStatus("CLI unavailable", MessageSeverity.Error);
                 return;
             }
 
@@ -241,15 +241,15 @@ internal sealed partial class CommandConsolePanel : UserControl
                     throw new OperationCanceledException();
             }
 
-            AppendNotice("gondwana> " + plan.Label, OutputSeverity.Important);
+            AppendCommand(plan.Label);
 
             if (prepared.Input is not null)
-                AppendNotice("Protected invocation: raw output is withheld to prevent credential disclosure.", OutputSeverity.Warning);
+                AppendNotice("Protected invocation: raw output is withheld to prevent credential disclosure.", MessageSeverity.Warning);
 
             if (_hasDirtyDocuments())
-                AppendNotice("Unsaved editor changes are not included.", OutputSeverity.Warning);
+                AppendNotice("Unsaved editor changes are not included.", MessageSeverity.Warning);
 
-            _status.Text = "Running — " + Catalog.CliVersion;
+            SetStatus("Running — " + Catalog.CliVersion, MessageSeverity.Info);
             int columns = Math.Clamp(
                 _transcript.ClientSize.Width / Math.Max(1, TextRenderer.MeasureText("M", _consoleFont, Size.Empty, TextFormatFlags.NoPadding).Width),
                 40, 240);
@@ -270,18 +270,15 @@ internal sealed partial class CommandConsolePanel : UserControl
             if (recordHistory && !plan.ChangesFiles && prepared.Input is null && result.ExitCode == 0)
                 RecordHistory(arguments);
 
-            string elapsed = result.Elapsed.TotalSeconds.ToString("0.00", CultureInfo.InvariantCulture);
-            AppendNotice($"Process exited with code {result.ExitCode} ({elapsed}s).",
-                result.ExitCode == 0 ? OutputSeverity.Normal : OutputSeverity.Error);
-            _status.Text = $"Exit {result.ExitCode} — {Catalog.CliVersion}";
+            ReportExit(result.ExitCode, result.Elapsed, Catalog.CliVersion);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
             if (!IsDisposed && !Disposing)
             {
                 DrainOutput();
-                AppendNotice("Command cancelled. Cancellation is not rollback.", OutputSeverity.Warning);
-                _status.Text = "Cancelled";
+                AppendNotice("Command cancelled. Cancellation is not rollback.", MessageSeverity.Warning);
+                SetStatus("Cancelled", MessageSeverity.Warning);
             }
         }
         catch (Exception ex)
@@ -290,8 +287,8 @@ internal sealed partial class CommandConsolePanel : UserControl
             {
                 DrainOutput();
                 AppendNotice(useCredentials ? "Protected invocation failed or was cancelled." :
-                    ex is OperationCanceledException ? "Command cancelled or CLI discovery timed out." : ex.Message, OutputSeverity.Error);
-                _status.Text = "Failed";
+                    ex is OperationCanceledException ? "Command cancelled or CLI discovery timed out." : ex.Message, MessageSeverity.Error);
+                SetStatus("Failed", MessageSeverity.Error);
             }
         }
         finally
@@ -307,6 +304,20 @@ internal sealed partial class CommandConsolePanel : UserControl
                 UpdateControls();
             }
         }
+    }
+
+    internal void ReportExit(int exitCode, TimeSpan elapsed, string version)
+    {
+        var severity = exitCode == 0 ? MessageSeverity.Success : MessageSeverity.Error;
+        string seconds = elapsed.TotalSeconds.ToString("0.00", CultureInfo.InvariantCulture);
+        AppendNotice($"Process exited with code {exitCode} ({seconds}s).", severity);
+        SetStatus($"Exit {exitCode} — {version}", severity);
+    }
+
+    private void SetStatus(string text, MessageSeverity severity)
+    {
+        _status.Text = text;
+        MessageColors.SetSeverity(_status, severity);
     }
 
     private void UpdateControls()
@@ -330,8 +341,8 @@ internal sealed partial class CommandConsolePanel : UserControl
 
         if (!CliInstallation.TryLocate(AppContext.BaseDirectory, out string executable, out string? error))
         {
-            AppendNotice(error!, OutputSeverity.Error);
-            _status.Text = "CLI unavailable";
+            AppendNotice(error!, MessageSeverity.Error);
+            SetStatus("CLI unavailable", MessageSeverity.Error);
             return;
         }
 
@@ -406,7 +417,7 @@ internal sealed partial class CommandConsolePanel : UserControl
         }
         catch (ExternalException)
         {
-            _status.Text = "Clipboard unavailable";
+            SetStatus("Clipboard unavailable", MessageSeverity.Error);
         }
     }
 

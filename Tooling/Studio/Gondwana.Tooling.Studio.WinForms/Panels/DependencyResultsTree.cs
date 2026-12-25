@@ -134,7 +134,8 @@ internal sealed class DependencyResultsTree : TreeView
         var detail = DetailArea(e.Graphics, node, area, out int iconX);
         var palette = ToolingAppearance.Palette;
         bool selected = node == SelectedNode && (Focused || !HideSelection);
-        var foreground = selected ? palette.SelectionForeground : ForeColor;
+        var foreground = selected ? palette.SelectionForeground :
+            Enabled && !node.ForeColor.IsEmpty ? node.ForeColor : ForeColor;
         var background = selected ? palette.Selection : palette.Background;
         var highlight = Rectangle.FromLTRB(area.Left, area.Top, Math.Min(area.Right, e.Bounds.Right), area.Bottom);
         using var brush = new SolidBrush(background);

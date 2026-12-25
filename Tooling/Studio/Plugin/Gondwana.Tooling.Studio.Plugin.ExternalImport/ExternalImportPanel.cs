@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Gondwana.Tooling.Importers;
 using Gondwana.Tooling.Studio.Core.Extensibility;
 using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.Plugin.ExternalImport;
 

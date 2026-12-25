@@ -6,6 +6,7 @@ using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Editing;
 using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Session;
+using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using WeifenLuo.WinFormsUI.Docking;
 using static Gondwana.Tooling.Studio.Shared.WinForms.StandaloneCommands;
 
@@ -475,7 +476,7 @@ internal sealed partial class MainForm : Form
 
             if (!DefinitionMember.Select(AssetTypes.AnimationDefinition, member, tab.Document.Definitions,
                     definition => definition.Key, tab.Editor.SelectDefinition, () => tab.Document.Definition))
-                _statusBar.Report($"Animation '{member}' could not be selected in {tab.Document.FilePath}.");
+                _statusBar.Report($"Animation '{member}' could not be selected in {tab.Document.FilePath}.", MessageSeverity.Warning);
         });
 
     private void NewDocument()

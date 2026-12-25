@@ -101,7 +101,7 @@ public class StudioPluginHost : IDisposable
         {
             if (!Directory.Exists(pluginDir))
             {
-                _log($"[Plugin] Directory not found: {pluginDir}");
+                _log($"Warning: [Plugin] Directory not found: {pluginDir}");
                 return;
             }
 
@@ -342,7 +342,7 @@ public class StudioPluginHost : IDisposable
         {
             try
             {
-                _log($"[Plugin] Dispose threw for '{plugin.GetType().FullName}': {error.Message}");
+                _log($"Error: [Plugin] Dispose threw for '{plugin.GetType().FullName}': {error.Message}");
             }
             catch (Exception)
             {

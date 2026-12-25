@@ -202,13 +202,14 @@ internal sealed class DependencyExplorerPanel : UserControl
 
     internal void ClearResults() => _tree.Nodes.Clear();
 
-    internal void SetStatus(string text, ResourceAddress? target = null)
+    internal void SetStatus(string text, ResourceAddress? target = null, MessageSeverity severity = MessageSeverity.Normal)
     {
         _query.Text = target?.Member is { } member ? $"Query: Selected member '{member}'" : "Query: Whole document";
         _target.Text = target?.Location.ToString() ?? string.Empty;
         _targetIcon.ImageKey = target is null ? string.Empty : ResourceIconKey(target.Location);
         _queryHeader.Visible = target is not null;
         _status.Text = text;
+        MessageColors.SetSeverity(_status, severity);
         _tips.SetToolTip(_target, _target.Text);
         _tips.SetToolTip(_status, Status);
         UpdateStatusHeight();
@@ -241,22 +242,26 @@ internal sealed class DependencyExplorerPanel : UserControl
             var unresolvedDependents = query.UnresolvedDependents(target);
 
             if (unresolvedDependencies.Count > 0)
-                Add("Unresolved dependencies — see scan diagnostics", unresolvedDependencies, outbound: true);
+                Add("Unresolved dependencies — see scan diagnostics", unresolvedDependencies, outbound: true, severity: MessageSeverity.Error);
 
             if (unresolvedDependents.Count > 0)
-                Add("Unresolved inbound references — see scan diagnostics", unresolvedDependents, outbound: false);
+                Add("Unresolved inbound references — see scan diagnostics", unresolvedDependents, outbound: false, severity: MessageSeverity.Error);
 
             var unknown = query.UnspecifiedDependents(target);
 
             if (unknown.Count > 0)
-                Add("Physical references — logical member unspecified", unknown, outbound: false);
+                Add("Physical references — logical member unspecified", unknown, outbound: false, severity: MessageSeverity.Warning);
 
             var remote = _tree.Nodes.Add("External URI references (not fetched or navigable)");
 
             foreach (var item in query.ExternalDependencies(target))
                 remote.Nodes.Add($"{item.Uri} — {item.Source}");
 
+            if (remote.Nodes.Count > 0)
+                MessageColors.SetSeverity(remote, MessageSeverity.Info);
+
             var problems = _tree.Nodes.Add($"Scan diagnostics ({scan.Problems.Count})");
+            var problemSeverity = MessageSeverity.Normal;
 
             foreach (var problem in scan.Problems)
             {
@@ -267,6 +272,13 @@ internal sealed class DependencyExplorerPanel : UserControl
                     : new TreeNode($"{prefix} {detail}");
 
                 node.ToolTipText = node.Text;
+                var severity = problem.Kind is ReferenceProblemKind.Inaccessible or ReferenceProblemKind.Authentication
+                    ? MessageSeverity.Warning
+                    : MessageSeverity.Error;
+                MessageColors.SetSeverity(node, severity);
+
+                if (problemSeverity != MessageSeverity.Error)
+                    problemSeverity = severity;
 
                 if (problem.Reference is { } reference)
                     node.Tag = new ResourceAddress(reference.Document, reference.Member, reference.ReferencePath);
@@ -274,6 +286,7 @@ internal sealed class DependencyExplorerPanel : UserControl
                 problems.Nodes.Add(node);
             }
 
+            MessageColors.SetSeverity(problems, problemSeverity);
             _tree.ExpandAll();
 
             if (RequestedSection is { } dependents)
@@ -283,17 +296,22 @@ internal sealed class DependencyExplorerPanel : UserControl
                 RequestedSection = null;
             }
 
+            bool outsideScope = !scan.IsWithinScope(target.Location);
+            bool clean = scan.IsComplete && !dirty && !outsideScope && unresolvedDependencies.Count == 0 &&
+                unresolvedDependents.Count == 0 && unknown.Count == 0;
+
             SetStatus(
                 $"Scan scope: {scan.Scope}\n" +
                 (scan.IsCancelled ? "Cancelled — partial results." :
                     scan.IsComplete ? "Completed scan." :
                     "Incomplete scan — see diagnostics; absence is not proof of no references.") +
                 " Saved content only; arbitrary C# references are not discovered. Remote URIs are not fetched." +
-                (!scan.IsWithinScope(target.Location)
+                (outsideScope
                     ? " Query target is outside this scope; its outbound references were not inspected."
                     : "") +
                 (dirty ? " Open editors have unsaved changes not represented here." : ""),
-                target);
+                target,
+                clean ? MessageSeverity.Success : MessageSeverity.Warning);
         }
         finally
         {
@@ -302,15 +320,25 @@ internal sealed class DependencyExplorerPanel : UserControl
 
         _tree.QueueReflow();
 
-        void Add(string title, IReadOnlyList<DefinitionReference> references, bool outbound)
+        void Add(
+            string title,
+            IReadOnlyList<DefinitionReference> references,
+            bool outbound,
+            MessageSeverity severity = MessageSeverity.Normal)
         {
             var root = _tree.Nodes.Add($"{title} ({references.Count})");
+            MessageColors.SetSeverity(root, severity);
 
             foreach (var group in references.GroupBy(r => new ResourceAddress(outbound ? r.Target : r.Document)))
             {
                 var icon = ResourceIconKey(group.Key.Location);
                 var parent = root.Nodes.Add(string.Empty, group.Key.ToString(), icon, icon);
                 parent.ToolTipText = parent.Text;
+                bool outside = outbound && !scan.IsWithinScope(group.Key.Location);
+                var emphasis = outside && severity == MessageSeverity.Normal ? MessageSeverity.Warning : severity;
+
+                if (emphasis != MessageSeverity.Normal)
+                    MessageColors.SetSeverity(parent, emphasis);
 
                 foreach (var reference in group)
                 {
@@ -319,11 +347,14 @@ internal sealed class DependencyExplorerPanel : UserControl
                         : new ResourceAddress(reference.Document, reference.Member, reference.ReferencePath);
 
                     var text = $"{address} — {reference.ReferencePath}" +
-                               (outbound && !scan.IsWithinScope(reference.Target) ? " [outside inspected scope]" : "");
+                               (outside ? " [outside inspected scope]" : "");
 
                     var node = parent.Nodes.Add(string.Empty, text, icon, icon);
                     node.Tag = address;
                     node.ToolTipText = text;
+
+                    if (emphasis != MessageSeverity.Normal)
+                        MessageColors.SetSeverity(node, emphasis);
 
                     if (address == selected)
                         _tree.SelectedNode = node;

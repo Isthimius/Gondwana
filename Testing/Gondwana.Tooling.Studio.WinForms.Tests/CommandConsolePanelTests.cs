@@ -5,12 +5,53 @@ using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Core.Commands;
 using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.WinForms.Panels;
 
 namespace Gondwana.Tooling.Studio.WinForms.Tests;
 
 public sealed class CommandConsolePanelTests
 {
+    [Fact]
+    public void TranscriptUsesPlanAndExitSeveritiesWithoutOverridingAnsiOrOrdinaryText() => Sta(() =>
+    {
+        using var panel = new CommandConsolePanel(() => false);
+        var transcript = Transcript(panel);
+        panel.ClearTranscript();
+        panel.AppendCommand("assets delete");
+        panel.QueueOutput(new(CliOutputStream.StandardOutput, "Delete: warning.png\r\nWILL BR"));
+        panel.DrainOutput();
+        panel.QueueOutput(new(CliOutputStream.StandardOutput, "EAK: wall.gscn\nInfo: scan\nOpened error.gaf\n"));
+        panel.QueueOutput(new(CliOutputStream.StandardOutput, "\u001b[35mError: styled\u001b[0m\n"));
+        panel.QueueOutput(new(CliOutputStream.StandardError, "unmarked stderr\nError: failed\n"));
+        panel.DrainOutput();
+        panel.ReportExit(2, TimeSpan.Zero, "test");
+        panel.AppendCommand("scene info");
+        panel.QueueOutput(new(CliOutputStream.StandardOutput, "Delete: ordinary text\n"));
+        panel.DrainOutput();
+        panel.ReportExit(0, TimeSpan.Zero, "test");
+        ToolingAppearance.Apply(panel);
+
+        AssertColor("Delete: warning.png", MessageColors.For(MessageSeverity.Warning));
+        AssertColor("WILL BREAK: wall.gscn", MessageColors.For(MessageSeverity.Error));
+        AssertColor("Info: scan", MessageColors.For(MessageSeverity.Info));
+        AssertColor("Opened error.gaf", MessageColors.For(MessageSeverity.Normal));
+        AssertColor("Error: styled", CommandConsolePanel.ResolveColor(new AnsiColor(5, false), ToolingAppearance.Current));
+        AssertColor("unmarked stderr", MessageColors.For(MessageSeverity.Warning));
+        AssertColor("Error: failed", MessageColors.For(MessageSeverity.Error));
+        AssertColor("Process exited with code 2", MessageColors.For(MessageSeverity.Error));
+        AssertColor("Delete: ordinary text", MessageColors.For(MessageSeverity.Normal));
+        AssertColor("Process exited with code 0", MessageColors.For(MessageSeverity.Success));
+
+        void AssertColor(string text, Color expected)
+        {
+            int start = transcript.Text.IndexOf(text, StringComparison.Ordinal);
+            Assert.True(start >= 0, $"Missing: {text}");
+            transcript.Select(start, text.Length);
+            Assert.Equal(expected.ToArgb(), transcript.SelectionColor.ToArgb());
+        }
+    });
+
     [Fact]
     public void ClearKeepsIncompleteAnsiSequenceAndEstablishedStyle() => Sta(() =>
     {
@@ -159,7 +200,8 @@ public sealed class CommandConsolePanelTests
                      "kind":"secret","valueType":"string","aliases":["--password"],"choices":[],"extensions":[],"defaultValue":null}
                   ]
                 },
-                {"name":"modify","description":"Modify files","effect":"mutating","studioAllowed":false,"arguments":[],"options":[]}
+                {"name":"modify","description":"Modify files","effect":"mutating","studioAllowed":false,"arguments":[],"options":[]},
+                {"name":"save","description":"Save files","effect":"mutating","studioAllowed":true,"arguments":[],"options":[]}
               ]
             }
             """);
@@ -170,6 +212,7 @@ public sealed class CommandConsolePanelTests
         var command = builder.Controls.Find("CommandBuilderCommand", true).OfType<ComboBox>().Single();
         var insert = builder.Controls.Find("CommandBuilderInsert", true).OfType<Button>().Single();
         var execute = builder.Controls.Find("CommandBuilderExecute", true).OfType<Button>().Single();
+        var feedback = builder.Controls.Find("CommandBuilderFeedback", true).OfType<Label>().Single();
         var edit = builder.Controls.Find("CommandBuilderEdit", true).OfType<CheckBox>().Single();
         Assert.False(insert.Enabled);
         Assert.False(execute.Enabled);
@@ -179,11 +222,17 @@ public sealed class CommandConsolePanelTests
         Assert.Equal("inspect \"My Game.gaf\"", preview.Text);
         Assert.True(insert.Enabled);
         Assert.True(execute.Enabled);
+        Assert.Equal(MessageColors.For(MessageSeverity.Info), feedback.ForeColor);
         edit.Checked = true;
         preview.Text = "inspect file.gaf --password secret";
+        Assert.Equal(MessageColors.For(MessageSeverity.Error), feedback.ForeColor);
         Assert.False(insert.Enabled);
         Assert.False(execute.Enabled);
+        preview.Text = "save";
+        Assert.True(execute.Enabled);
+        Assert.Equal(MessageColors.For(MessageSeverity.Warning), feedback.ForeColor);
         preview.Text = "modify";
+        Assert.Equal(MessageColors.For(MessageSeverity.Warning), feedback.ForeColor);
         Assert.True(insert.Enabled);
         Assert.False(execute.Enabled);
         command.SelectedIndex = 1;

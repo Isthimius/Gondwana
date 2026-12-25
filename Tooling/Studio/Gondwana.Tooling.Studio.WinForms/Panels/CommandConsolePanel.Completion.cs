@@ -1,5 +1,6 @@
 using Gondwana.Tooling.Studio.Core.Commands;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
+using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 
 namespace Gondwana.Tooling.Studio.WinForms.Panels;
 
@@ -155,7 +156,7 @@ internal sealed partial class CommandConsolePanel
                 {
                     if (!IsDisposed && !Disposing && _cancellation is null && _input.Focused)
                     {
-                        _status.Text = "CLI unavailable";
+                        SetStatus("CLI unavailable", MessageSeverity.Error);
                         ShowAssistance(installation.Error!);
                     }
 
@@ -183,7 +184,7 @@ internal sealed partial class CommandConsolePanel
             Catalog = catalog;
 
             if (_status.Text is "CLI not checked" or "CLI unavailable")
-                _status.Text = "CLI " + catalog.CliVersion;
+                SetStatus("CLI " + catalog.CliVersion, MessageSeverity.Normal);
 
             _completedInput = input;
             _completedCaret = caret;

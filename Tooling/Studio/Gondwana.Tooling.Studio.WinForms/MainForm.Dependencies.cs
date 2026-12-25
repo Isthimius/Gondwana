@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Gondwana.Tooling.Assets;
+using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.Tilesheets.WinForms;
 using Gondwana.Tooling.Studio.WinForms.Documents;
 using Gondwana.Tooling.Studio.WinForms.Panels;
@@ -84,8 +85,16 @@ public sealed partial class MainForm : IResourceNavigator
     private void OpenEditorSource(ResourceAddress address)
     {
         var result = Navigate(address);
-        _output.Log(result.Message);
-        _statusBar.Report(result.Message);
+        var severity = LogNavigation(result);
+        _statusBar.Report(result.Message, severity);
+    }
+
+    private MessageSeverity LogNavigation(ResourceNavigationResult result)
+    {
+        var severity = !result.Opened ? MessageSeverity.Error :
+            result.Exact ? MessageSeverity.Info : MessageSeverity.Warning;
+        _output.Log($"{severity}: {result.Message}");
+        return severity;
     }
 
     private void InitializeDependencies()
@@ -115,10 +124,10 @@ public sealed partial class MainForm : IResourceNavigator
         _dependencies.NavigateRequested += address =>
         {
             var result = Navigate(address);
-            _output.Log(result.Message);
+            var severity = LogNavigation(result);
 
             if (!result.Exact)
-                _dependencies.SetStatus(result.Message);
+                _dependencies.SetStatus(result.Message, severity: severity);
         };
 
         Browser.Tree.ItemDrag += (_, e) =>
@@ -201,7 +210,7 @@ public sealed partial class MainForm : IResourceNavigator
         _dependencyArchivePath = null;
 
         if (!_disposed)
-            _dependencies.SetStatus("Saved content changed. Refresh / Rescan to update dependencies.");
+            _dependencies.SetStatus("Saved content changed. Refresh / Rescan to update dependencies.", severity: MessageSeverity.Warning);
     }
 
     private string? ExplicitDependencyArchive() =>
@@ -257,7 +266,7 @@ public sealed partial class MainForm : IResourceNavigator
         var scope = Browser.WorkingDirectory;
         // Never prompt or access the UI-owned credential cache from the scanner thread.
         var credentials = new Dictionary<string, string?>(_archivePasswords, StringComparer.OrdinalIgnoreCase);
-        _dependencies.SetStatus($"Scanning saved content in {scope}…");
+        _dependencies.SetStatus($"Scanning saved content in {scope}…", severity: MessageSeverity.Info);
 
         try
         {
@@ -345,7 +354,7 @@ public sealed partial class MainForm : IResourceNavigator
                             if (_dependencyTarget is null)
                                 PresentNoDependencyTarget();
                             else
-                                _dependencies.SetStatus($"Scan failed: {ex.Message}");
+                                _dependencies.SetStatus($"Scan failed: {ex.Message}", severity: MessageSeverity.Error);
                         }
                     },
                     token).ConfigureAwait(false);
