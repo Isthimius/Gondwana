@@ -122,6 +122,9 @@ $previousPackages = $env:NUGET_PACKAGES
 
 Push-Location -LiteralPath $repo
 try {
+    # A cleanup can remove an already registered directory. Restore needs it
+    # to exist even before we publish the first package of the new build.
+    [IO.Directory]::CreateDirectory($feed) | Out-Null
     [IO.Directory]::CreateDirectory($stage) | Out-Null
     Copy-Item -LiteralPath 'global.json' -Destination $work
 
@@ -155,7 +158,6 @@ try {
     }
 
     Set-Location -LiteralPath $work
-    [IO.Directory]::CreateDirectory($feed) | Out-Null
     Register-LocalFeed $feed
     Publish-LocalPackages $stage $feed $projects.BaseName $version
 
