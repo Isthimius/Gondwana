@@ -3,6 +3,7 @@
     {
       "Key": "siege.fortifications.tower",
       "Frame": { "Tilesheet": "siege.fortifications.stone", "RegionName": "tower" },
+      "RenderSize": "20, 32",
       "AnimationKey": "siege.fortifications.damage",
       "StartAnimation": true,
       "Visible": true,
@@ -13,6 +14,7 @@
     {
       "Key": "siege.fortifications.flag",
       "Frame": { "Tilesheet": "siege.fortifications.stone", "RegionName": "flag" },
+      "RenderSize": "20, 32",
       "Visible": true
     }
   ]
