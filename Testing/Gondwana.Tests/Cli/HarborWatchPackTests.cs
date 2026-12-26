@@ -117,6 +117,8 @@ public sealed partial class SemanticAssetPackTests
             foreach (var sprite in new[] { main, harbor })
             {
                 Assert.Same(tower, sprite.Template);
+                Assert.Equal(new Size(20, 32), sprite.RenderSize);
+                Assert.Equal(new Size(16, 8), sprite.CollisionArea.Size);
                 Assert.Equal(23, sprite.CurrentFrame.Overhang.Top);
                 Assert.Equal(new Rectangle(2, 23, 16, 8), sprite.CurrentFrame.CollisionArea);
                 Assert.Equal(TileCollisionType.Blocking, sprite.CollisionType);

@@ -21,3 +21,4 @@ using System.Runtime.InteropServices;
 [assembly: InternalsVisibleTo("Spot.Tests")]
 [assembly: InternalsVisibleTo("Gondwana.Blazor")]
 [assembly: InternalsVisibleTo("Gondwana.Avalonia")]
+[assembly: InternalsVisibleTo("Gondwana.Hosting")]

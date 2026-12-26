@@ -173,7 +173,7 @@ In the following steps, add members inside the named classes. When a method alre
 <a id="blazor-step-6a"></a>
 ### Step 6a — Load the tilesheet
 
-In `Shared/GameContent.cs`, keep the generated imports and `Engine` property. Add this property to the class.
+In `Shared/GameContent.cs`, add `using Gondwana.Drawing.Tilesheets;` to the imports. Keep the generated `Engine` property and add this property to the class.
 
 ```csharp
 public Tilesheet Bubble { get; private set; } = null!;

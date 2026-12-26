@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using Gondwana.Assets;
 using Gondwana.Drawing.Sprites;
+using Gondwana.Hosting;
 using Gondwana.Scenes;
 using MyGame.Shared;
 
@@ -78,13 +79,88 @@ public sealed class TemplateAssetPackTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => gameScene.CreateInitialScene());
     }
 
-    private void OpenGame(bool broken = false)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DisposingFailedHostAllowsFreshHostToLoadSamePacks(bool breakGame)
+    {
+        var archives = AssetManager.Instance.Count;
+        using var failed = new StartupHost(breakGame, !breakGame);
+        Assert.Throws<InvalidDataException>(() => failed.Initialize());
+        Assert.Null(failed.Scene);
+        Assert.NotNull(SpriteManager.Instance.GetTemplate("siege.support.tower"));
+
+        failed.Dispose();
+
+        Assert.True(failed.ReleasedBeforeClosingArchives);
+        Assert.Equal(archives, AssetManager.Instance.Count);
+        Assert.Null(SpriteManager.Instance.GetTemplate("siege.fortifications.tower"));
+
+        using var next = new StartupHost();
+        next.StartContent();
+        Assert.Equal("Main", next.Scene!.ID);
+        Assert.NotNull(SpriteManager.Instance.GetTemplate("siege.fortifications.tower"));
+    }
+
+    [Fact]
+    public void FailedHostLeavesUnrelatedAndReplacementRegistrationsAlone()
+    {
+        var sprites = SpriteManager.Instance;
+        var unrelated = sprites.CreateTemplate("other.tower");
+
+        try
+        {
+            using var failed = new StartupHost(breakGame: true);
+            Assert.Throws<InvalidDataException>(() => failed.Initialize());
+            Assert.True(sprites.RemoveTemplate("siege.support.tower"));
+            var replacement = sprites.CreateTemplate("siege.support.tower");
+
+            failed.Dispose();
+
+            Assert.Same(unrelated, sprites.GetTemplate(unrelated.Key));
+            Assert.Same(replacement, sprites.GetTemplate(replacement.Key));
+        }
+        finally
+        {
+            sprites.RemoveTemplate(unrelated);
+        }
+    }
+
+    private sealed class StartupHost(bool breakGame = false, bool breakPack = false) : GameHostBase
+    {
+        private readonly GameContent _content = new();
+        internal bool ReleasedBeforeClosingArchives { get; private set; }
+
+        // Exercise a fresh host through scene binding without starting the process-wide engine loop.
+        internal void StartContent() => InitializeGameContent();
+
+        protected override void ConfigurePlatform() { }
+
+        protected override void LoadAssets()
+        {
+            OpenGame(_content, breakGame);
+            _content.OpenPacks(path => Pack(path, broken: breakPack && path == Towers), LoadStartupArchive);
+        }
+
+        protected override Scene CreateInitialScene() => new GameScene(_content).CreateInitialScene();
+
+        protected override void OnDisposed()
+        {
+            ReleasedBeforeClosingArchives = SpriteManager.Instance.GetTemplate("siege.support.tower") is null &&
+                AssetManager.Instance.GetAll().Any(archive => archive.SourcePath?.EndsWith("siege.support.gaf") == true);
+            _content.Dispose();
+        }
+    }
+
+    private void OpenGame(bool broken = false) => OpenGame(_content, broken);
+
+    private static void OpenGame(GameContent content, bool broken)
     {
         using var game = Archive(("SceneDefinition_Main.gscn", broken ? "malformed" : """
             { "ID": "Main", "Layers": [{ "ID": "actors", "Columns": 1, "Rows": 1,
               "Sprites": [{ "TemplateKey": "siege.fortifications.tower" }] }] }
             """));
-        _content.LoadAssets(game);
+        content.LoadAssets(game);
     }
 
     private static MemoryStream Pack(string path, string required = "1.0.0", bool broken = false)

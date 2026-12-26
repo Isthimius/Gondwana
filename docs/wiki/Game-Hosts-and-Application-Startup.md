@@ -157,7 +157,7 @@ Each host imports `Shared/AssetPacks.targets`. This reads the selected IDs and l
 
 The host opens the game and calls `GameContent.OpenPacks` with a function that supplies file streams or downloaded bytes. Shared checks the actual manifests against the inventory and verifies dependency order before registering any definitions. `GameContent.LoadAll` calls `Engine.Instance.Serializers.LoadAll` once per pack, then once on the game's archive. Select the initial scene from the game result. Leave sample scenes out of a reusable pack because the loader creates every packed scene.
 
-If a load fails, startup stops before binding a scene. Only the failed call rolls back. Keep the earlier archives alive for normal engine teardown and let `Game.OnDisposed` dispose the content. Correct the named archive and restart the game before loading again.
+If a load fails, startup stops before binding a scene. Only the failed call rolls back immediately. Generated hosts pass `LoadStartupArchive` to `GameContent.OpenPacks` so the host can track earlier registrations until engine initialization succeeds. Dispose a failed host before creating another. This releases those registrations in reverse order before `Game.OnDisposed` closes the archives. After successful initialization, normal engine teardown owns cleanup.
 
 ### Adopting packs in an existing game
 

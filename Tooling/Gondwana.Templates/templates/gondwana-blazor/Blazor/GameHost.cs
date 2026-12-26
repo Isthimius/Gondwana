@@ -102,7 +102,9 @@ internal sealed class GameHost : BlazorGpuGameHost
         _game.Content.LoadAssets(stream);
 //-:cnd:noEmit
 #if GONDWANA_PACKS
-        _game.Content.OpenPacks(path => new MemoryStream(_assetBytes["assets/" + path], writable: false));
+        _game.Content.OpenPacks(
+            path => new MemoryStream(_assetBytes["assets/" + path], writable: false),
+            LoadStartupArchive);
 #endif
 //+:cnd:noEmit
 

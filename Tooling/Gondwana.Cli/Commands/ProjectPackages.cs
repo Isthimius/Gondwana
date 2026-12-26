@@ -19,6 +19,7 @@ internal sealed class ProjectPackages
         public bool IsPinned => Version != VersionSpec;
     }
 
+    private readonly bool importsPackTargets;
     private readonly Dictionary<string, XDocument> documents = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, byte[]> originals = new(StringComparer.OrdinalIgnoreCase);
 
@@ -169,7 +170,11 @@ internal sealed class ProjectPackages
                 !new[] { "true", "false" }.Contains(e.Value, StringComparer.OrdinalIgnoreCase)))
             Limitations.Add("Ambiguous central package management settings.");
 
-        if (documents.Values.Any(d => d.Descendants().Any(e => e.Name.LocalName is "Import" or "ImportGroup")))
+        var imports = documents.Values.SelectMany(d => d.Descendants())
+            .Where(e => e.Name.LocalName is "Import" or "ImportGroup").ToArray();
+        importsPackTargets = imports is [var import] && TemplatePackImport.Matches(import, Project, Path);
+
+        if (imports.Length > 0 && (!importsPackTargets || !TemplatePackImport.HasTrustedTargets(Path)))
             Limitations.Add("Explicit MSBuild imports require manual review before package edits.");
 
         if (documents.Values.Any(d => d.Descendants().Any(e =>
@@ -232,6 +237,12 @@ internal sealed class ProjectPackages
 
         if (hosts.Length > 1)
             Limitations.Add("Multiple Gondwana platform adapters; host selection is ambiguous.");
+    }
+
+    internal void CheckPackTargets(string hostPath)
+    {
+        if (importsPackTargets && !TemplatePackImport.HasTrustedTargets(hostPath))
+            throw new InvalidOperationException("Shared/AssetPacks.targets differs from the template. Review it before editing packages.");
     }
 
     internal static string? FindAncestorFile(string directory, string name)
@@ -529,6 +540,8 @@ internal sealed class ProjectPackages
 
         foreach (var project in projects)
         {
+            project.CheckPackTargets(project.Path);
+
             foreach (var (path, document) in project.documents)
             {
                 var original = project.originals[path];

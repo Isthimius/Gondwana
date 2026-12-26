@@ -80,7 +80,9 @@ internal sealed class GameHost : WinFormsGameHost
         _game.Content.LoadAssets(stream);
 //-:cnd:noEmit
 #if GONDWANA_PACKS
-        _game.Content.OpenPacks(path => File.OpenRead(Path.Combine(AppContext.BaseDirectory, "assets", path)));
+        _game.Content.OpenPacks(
+            path => File.OpenRead(Path.Combine(AppContext.BaseDirectory, "assets", path)),
+            LoadStartupArchive);
 #endif
 //+:cnd:noEmit
     }
