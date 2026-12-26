@@ -229,6 +229,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         SavePath = ChooseSavePath;
         NewArchivePath = ChooseNewArchivePath;
+        PackAllDestination = ChoosePackAllDestination;
+        ReviewPackAll = dialog => dialog.ShowDialog(_packAllProgress);
         NewArchiveProtection = ChooseNewArchiveProtection;
 
         AllowInvalidSave = _ => ThemedMessageBox.Show(
@@ -255,7 +257,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         AssetPassword = path => InputDialog.Show(
             $"Password for {Path.GetFileName(path)}:",
             "Asset password",
-            owner: (IWin32Window?)_refreshProgressDialog ?? this,
+            owner: (IWin32Window?)_refreshProgressDialog ?? _packAllProgress ?? (IWin32Window)this,
             password: true);
 
         _packages.PasswordProvider = path =>
@@ -398,6 +400,9 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             async () => await SaveActiveDocument(saveAs: true));
         Gondwana.Tooling.Studio.Shared.WinForms.Dpi.ToolbarGlyphs.SetFileOperationGlyph(saveAsDocumentItem, "save-as");
 
+        file.DropDownItems.Add(new ToolStripSeparator());
+
+        Add(file, "Pack All", Keys.None, async () => await PackAllAsync());
         file.DropDownItems.Add(new ToolStripSeparator());
 
         Add(
@@ -939,8 +944,9 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
     private (bool Encrypt, string? Password) ChooseNewArchiveProtection()
     {
+        IWin32Window owner = (IWin32Window?)_packAllProgress ?? this;
         bool encrypt = ThemedMessageBox.Show(
-            this,
+            owner,
             "Enable password protection?",
             "New asset file",
             MessageBoxButtons.YesNo) == DialogResult.Yes;
@@ -949,7 +955,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
             ? InputDialog.Show(
                 "Password:",
                 "New asset file",
-                owner: this,
+                owner: owner,
                 password: true)
             : null;
 
@@ -1460,6 +1466,12 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
         if (e.Cancel)
             return;
+
+        if (_packAllProgress is not null)
+        {
+            e.Cancel = true;
+            return;
+        }
 
         if (_shutdownApproved)
         {
