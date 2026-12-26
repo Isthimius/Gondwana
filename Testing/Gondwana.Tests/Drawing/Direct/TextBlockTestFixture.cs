@@ -17,6 +17,13 @@ internal sealed class TextBlockTestFixture : IDisposable
     internal TextProbe Text { get; }
     internal static long Tick(int frame) => HighResTimer.TicksPerSecond + frame * (HighResTimer.TicksPerSecond / 16);
 
+    // Match the linear metrics and aliased glyphs of the paint used by TextBlock layout.
+    internal static SKFont CreateMeasurementFont(float size) => new(SKTypeface.Default, size)
+    {
+        LinearMetrics = true,
+        Edging = SKFontEdging.Alias
+    };
+
     internal TextBlockTestFixture(DirectDrawingMode mode = DirectDrawingMode.SceneLayer)
     {
         Engine.Instance.EngineDispatcher.BindToCurrentThread();

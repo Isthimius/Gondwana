@@ -257,8 +257,8 @@ public sealed class TextBlockRegressionTests
     {
         using var fixture = new TextBlockTestFixture();
         using var reference = new TextBlockTestFixture();
-        using var paint = new SKPaint { Typeface = SKTypeface.Default, TextSize = 16f };
-        var size = new Size((int)MathF.Ceiling(paint.MeasureText("WW")) + 1, 100);
+        using var font = CreateMeasurementFont(16f);
+        var size = new Size((int)MathF.Ceiling(font.MeasureText("WW")) + 1, 100);
         fixture.Text.SetSize(size).SetText(content).RevealSetCount(count);
         reference.Text.SetSize(size).SetText(expectedText).EnableWrapping(false);
         var expected = reference.Render();
