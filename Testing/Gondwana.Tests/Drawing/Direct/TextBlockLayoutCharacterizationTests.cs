@@ -217,14 +217,14 @@ public sealed class TextBlockLayoutCharacterizationTests
 
     private static float Measure(string text)
     {
-        using var paint = new SKPaint { Typeface = SKTypeface.Default, TextSize = 16f };
-        return paint.MeasureText(text);
+        using var font = TextBlockTestFixture.CreateMeasurementFont(16f);
+        return font.MeasureText(text);
     }
 
     private static float NaturalLineHeight(float size)
     {
-        using var paint = new SKPaint { Typeface = SKTypeface.Default, TextSize = size };
-        var metrics = paint.FontMetrics;
+        using var font = TextBlockTestFixture.CreateMeasurementFont(size);
+        var metrics = font.Metrics;
         return metrics.Descent - metrics.Ascent + metrics.Leading;
     }
 }

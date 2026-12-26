@@ -41,8 +41,12 @@ internal sealed class BedroomDrawing : DirectDrawingBase
     private readonly GamerState _game;
     private readonly SKPaint _paint = new() { IsAntialias = true };
 
-    private readonly SKPaint _text = new()
-    { IsAntialias = true, Typeface = SKTypeface.FromFamilyName("Arial", SKFontStyle.Bold) };
+    private readonly SKPaint _text = new() { IsAntialias = true };
+    private readonly SKFont _font = new(SKTypeface.FromFamilyName("Arial", SKFontStyle.Bold))
+    {
+        LinearMetrics = true,
+        Edging = SKFontEdging.Antialias
+    };
 
     internal BedroomDrawing(
         RenderSurfaceHostBase host,
@@ -523,14 +527,15 @@ internal sealed class BedroomDrawing : DirectDrawingBase
         SKColor color,
         SKTextAlign align)
     {
-        _text.TextSize = size;
+        _font.Size = size;
         _text.Color = color;
-        _text.TextAlign = align;
 
         c.DrawText(
             value,
             x,
             y,
+            align,
+            _font,
             _text);
     }
 
@@ -541,6 +546,7 @@ internal sealed class BedroomDrawing : DirectDrawingBase
         {
             _paint.Dispose();
             _text.Dispose();
+            _font.Dispose();
         }
 
         base.Dispose(disposing);
