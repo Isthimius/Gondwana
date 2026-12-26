@@ -127,11 +127,11 @@ internal sealed class ViewerContentCatalog
         candidates.Add(source);
     }
 
-    internal Source? Tilesheet(string name, Source? authored = null) => Select(_sheets, name, "GTS", authored);
+    internal Source? Tilesheet(string name, Func<Source?>? resolveTie = null) => Select(_sheets, name, "GTS", resolveTie);
     internal Source? Machine(string key) => Select(_machines, key, "GANI state machine");
     internal Source? Animation(string key) => Select(_animations, key, "GANI");
 
-    private static Source? Select(Dictionary<string, List<Source>> index, string key, string format, Source? authored = null)
+    private static Source? Select(Dictionary<string, List<Source>> index, string key, string format, Func<Source?>? resolveTie = null)
     {
         if (!index.TryGetValue(key, out var candidates))
             return null;
@@ -144,7 +144,7 @@ internal sealed class ViewerContentCatalog
 
         // A snapshot can name the exact packed member even when several nearby archives
         // supply the same logical key. Keep loose overrides and all unresolved diagnostics.
-        if (loose.Count == 0 && authored is { Packed: true })
+        if (loose.Count == 0 && resolveTie?.Invoke() is { Packed: true } authored)
         {
             var matches = candidates.Where(candidate => candidate == authored).ToArray();
 

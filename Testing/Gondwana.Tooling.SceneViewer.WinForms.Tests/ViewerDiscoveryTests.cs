@@ -565,6 +565,97 @@ public sealed partial class ViewerTests
         Assert.True(scene[0]![0, 0]!.TileAnimator.IsCycling);
     }
 
+    /// <summary>A unique catalog match does not require resolving an unusable authoring hint.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UniqueTilesheetIgnoresMalformedPackedHint(bool packed)
+    {
+        WriteContent();
+
+        if (packed)
+            PackSheet();
+
+        var scenes = SceneDefinitionSerializer.Instance;
+        var definition = scenes.Load(ScenePath);
+        definition.TilesheetSources = [SceneTilesheetSourceDefinition.Packed("sheet", "stale\0path.gaf", "sheet.gts")];
+
+        // Save rebases paths. Serialize directly to retain the invalid archive path on disk.
+        File.WriteAllText(ScenePath, scenes.ToJson(definition));
+        using var scene = new ViewerSceneLoader().Load(ScenePath);
+        Assert.True(scene[0]![0, 0]!.TileAnimator.IsCycling);
+        Assert.Equal(32, TilesheetRegistry.Instance.GetOrNull("sheet")!.SkBitmap.Width);
+    }
+
+    private void PackCompetingSheets()
+    {
+        var sheets = TilesheetDefinitionSerializer.Instance;
+        var other = sheets.Load(Path.Combine(_directory, "sheet.gts"));
+        other.Image.FilePath = "wrong-source.png";
+        Pack("another.gaf", AssetTypes.TilesheetDefinition, "arbitrary-sheet-entry", sheets.ToJson(other));
+        PackSheet();
+    }
+
+    /// <summary>Either the scene or the animation can disambiguate the other document's stale loose reference.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SceneAndAnimationShareTheExactPackedTilesheet(bool sceneHasAddress)
+    {
+        WriteContent();
+        PackCompetingSheets();
+
+        if (sceneHasAddress)
+        {
+            var scene = SceneDefinitionSerializer.Instance.Load(ScenePath);
+            scene.TilesheetSources = [SceneTilesheetSourceDefinition.Packed("sheet", "sheets.gaf", "arbitrary-sheet-entry")];
+            SceneDefinitionSerializer.Instance.Save(ScenePath, scene);
+        }
+        else
+        {
+            var path = Path.Combine(_directory, "animation.gani");
+            var animation = AnimationDefinitionSerializer.Instance.Load(path);
+            animation.TilesheetSources = [AnimationTilesheetSourceDefinition.Packed("sheet", "sheets.gaf", "arbitrary-sheet-entry")];
+            AnimationDefinitionSerializer.Instance.Save(path, animation);
+        }
+
+        using var loaded = new ViewerSceneLoader().Load(ScenePath);
+        Assert.True(loaded[0]![0, 0]!.TileAnimator.IsCycling);
+        Assert.Equal(32, TilesheetRegistry.Instance.GetOrNull("sheet")!.SkBitmap.Width);
+    }
+
+    /// <summary>A frame without a source can use another placed template's exact address in either order.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TemplateFramesShareTheExactPackedTilesheetRegardlessOfPlacementOrder(bool addressedFirst)
+    {
+        WriteContent();
+        PackCompetingSheets();
+        File.Delete(Path.Combine(_directory, "animation.gani"));
+        var definition = SceneDefinitionSerializer.Instance.Load(ScenePath);
+        definition.TilesheetSources.Clear();
+        definition.AnimationSources.Clear();
+
+        foreach (var layer in definition.Layers)
+            layer.Tiles.Clear();
+
+        SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
+        var addressed = Template("Addressed");
+        addressed.TilesheetSources = [SpriteTilesheetSourceDefinition.Packed("sheet", "sheets.gaf", "arbitrary-sheet-entry")];
+        var implicitFrame = Template("Implicit");
+        implicitFrame.TilesheetSources.Clear();
+        WriteTemplates("actors.gspr", false, addressed, implicitFrame);
+        Place(addressedFirst ? "Addressed" : "Implicit");
+        Place(addressedFirst ? "Implicit" : "Addressed");
+
+        using var scene = new ViewerSceneLoader().Load(ScenePath);
+        var sheet = TilesheetRegistry.Instance.GetOrNull("sheet");
+        Assert.NotNull(sheet);
+        Assert.Equal(2, SpriteManager.Instance.AllSprites.Count);
+        Assert.All(SpriteManager.Instance.AllSprites, sprite => Assert.Same(sheet, sprite.CurrentFrame.Tilesheet));
+    }
+
     /// <summary>An unmatched address cannot silently select another packed entry with the same logical name.</summary>
     [Fact]
     public void MissingPackedTilesheetEntryKeepsBothCandidatesInDiagnostics()

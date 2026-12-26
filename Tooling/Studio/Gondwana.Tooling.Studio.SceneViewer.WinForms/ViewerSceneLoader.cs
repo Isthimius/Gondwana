@@ -14,7 +14,15 @@ namespace Gondwana.Tooling.Studio.SceneViewer.WinForms;
 /// <summary>Resolves local and authored dependencies, then delegates materialization to the runtime.</summary>
 internal sealed class ViewerSceneLoader
 {
-    private readonly Dictionary<string, (string Path, string? Entry)> _tilesheets = new(StringComparer.Ordinal);
+    private sealed record TilesheetSource(
+        string Name,
+        string Directory,
+        string? Path,
+        string? Entry,
+        LoadedAnimation? Animation = null);
+
+    private readonly List<TilesheetSource> _sheetSources = [];
+    private readonly Dictionary<string, ViewerContentCatalog.Source> _tilesheets = new(StringComparer.Ordinal);
     private readonly Dictionary<string, AssetsFile> _archives = new(StringComparer.OrdinalIgnoreCase);
 
     private sealed record LoadedAnimation(ViewerContentCatalog.Source Source, AnimationDefinition Definition);
@@ -44,13 +52,12 @@ internal sealed class ViewerSceneLoader
 
         foreach (var source in definition.TilesheetSources)
         {
-            LoadTilesheet(
+            bool packed = source.Kind == SceneTilesheetSourceKind.PackedDefinitionFile;
+            _sheetSources.Add(new(
                 source.Tilesheet,
                 directory,
-                source.Kind == SceneTilesheetSourceKind.PackedDefinitionFile,
-                source.GtsPath,
-                source.AssetsFilePath,
-                source.AssetEntryName);
+                packed ? source.AssetsFilePath : source.GtsPath,
+                packed ? source.AssetEntryName : null));
         }
 
         foreach (var source in definition.AnimationSources)
@@ -105,7 +112,7 @@ internal sealed class ViewerSceneLoader
             var document = new ViewerContentCatalog.SpriteDocument(source, member);
 
             if (member.Frame is { } frame)
-                LoadSpriteTilesheet(document, frame.Tilesheet);
+                CollectSpriteTilesheet(document, frame.Tilesheet);
 
             if (member.AnimationKey is { } animation)
                 LoadSpriteAnimation(document, animation);
@@ -117,19 +124,8 @@ internal sealed class ViewerSceneLoader
         }
 
         var tiles = definition.Layers.SelectMany(layer => layer.Tiles).ToList();
-        var sheets = tiles.Select(tile => tile.Frame?.Tilesheet).Concat(placements.Select(placement =>
-            placement.Overrides?.Frame?.Tilesheet));
         var animations = tiles.Select(tile => tile.AnimationKey).Concat(placements.Select(placement =>
             placement.Overrides?.AnimationKey));
-
-        foreach (var name in sheets.OfType<string>().Distinct(StringComparer.Ordinal))
-        {
-            if (_tilesheets.ContainsKey(name))
-                continue;
-
-            var source = _catalog.Tilesheet(name) ?? throw new InvalidDataException($"No GTS source for '{name}'.");
-            LoadTilesheet(name, directory, source.Packed, source.Path, source.Path, source.Entry);
-        }
 
         foreach (var key in animations.OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
         {
@@ -145,12 +141,19 @@ internal sealed class ViewerSceneLoader
         foreach (var machine in _machines.Values)
             LoadMachineCycles(machine);
 
-        foreach (var loaded in _animations.Values)
-        {
-            foreach (var name in loaded.Definition.Frames.Select(frame => frame.Tilesheet).Distinct(StringComparer.Ordinal))
-                if (!_tilesheets.ContainsKey(name))
-                    LoadTilesheet(name, Path.GetDirectoryName(loaded.Source.Path)!, false, null, null, null);
-        }
+        // Collect every used source before resolving names. An explicit packed address
+        // can disambiguate a fallback from an earlier placement or animation.
+        foreach (var source in _sheetSources.OrderByDescending(source => source.Entry is not null))
+            LoadTilesheet(source);
+
+        var sheets = tiles.Select(tile => tile.Frame?.Tilesheet)
+            .Concat(placements.Select(placement => placement.Overrides?.Frame?.Tilesheet))
+            .Concat(templates.Values.Select(template => template.Definition.Frame?.Tilesheet))
+            .Concat(_animations.Values.SelectMany(loaded => loaded.Definition.Frames.Select(frame => frame.Tilesheet)));
+
+        foreach (var name in sheets.OfType<string>().Distinct(StringComparer.Ordinal))
+            if (!_tilesheets.ContainsKey(name))
+                LoadTilesheet(new(name, directory, null, null));
 
         RegisterCycles();
         var registered = SpriteDefinitionSerializer.Instance.ToAllTemplates(new() { Definitions = templates.Values.Select(template => template.Definition).ToList() });
@@ -188,7 +191,7 @@ internal sealed class ViewerSceneLoader
 
         foreach (string name in animation.Frames.Select(frame => frame.Tilesheet).Distinct(StringComparer.Ordinal))
             if (!animation.TilesheetSources.Any(source => source.Tilesheet == name))
-                LoadSpriteTilesheet(document, name);
+                CollectSpriteTilesheet(document, name);
     }
 
     private static ViewerContentCatalog.Source SpriteAnimationSource(SpriteAnimationSourceDefinition authored,
@@ -284,7 +287,7 @@ internal sealed class ViewerSceneLoader
                 if (cycle.TilesheetSources.Any(sheet => sheet.Tilesheet == name))
                     continue;
                 foreach (var template in machine.Templates.Where(template => template.Definition.TilesheetSources.Any(sheet => sheet.Tilesheet == name)))
-                    LoadSpriteTilesheet(template, name);
+                    CollectSpriteTilesheet(template, name);
             }
         }
     }
@@ -304,33 +307,36 @@ internal sealed class ViewerSceneLoader
             ?? throw new InvalidDataException($"No animation cycle '{key}' in {source}.");
         Validate(AnimationDefinitionValidator.Validate(animation), "GANI");
 
+        var loaded = new LoadedAnimation(source, animation);
+
         foreach (var sheet in animation.TilesheetSources)
-            LoadTilesheet(
+        {
+            bool packed = sheet.Kind == AnimationTilesheetSourceKind.PackedDefinitionFile;
+            _sheetSources.Add(new(
                 sheet.Tilesheet,
                 Path.GetDirectoryName(source.Path)!,
-                sheet.Kind == AnimationTilesheetSourceKind.PackedDefinitionFile,
-                sheet.GtsPath,
-                sheet.AssetsFilePath,
-                sheet.AssetEntryName);
+                packed ? sheet.AssetsFilePath : sheet.GtsPath,
+                packed ? sheet.AssetEntryName : null,
+                loaded));
+        }
 
-        _animations.Add(animation.Key, new(source, animation));
+        _animations.Add(animation.Key, loaded);
         return animation;
     }
 
-    private void LoadSpriteTilesheet(ViewerContentCatalog.SpriteDocument document, string name)
+    private void CollectSpriteTilesheet(ViewerContentCatalog.SpriteDocument document, string name)
     {
         var source = document.Definition.TilesheetSources.SingleOrDefault(source => source.Tilesheet == name);
 
-        if (source is null && _tilesheets.ContainsKey(name))
+        if (source is null)
             return;
 
-        LoadTilesheet(
+        bool packed = source.Kind == SpriteTilesheetSourceKind.PackedDefinitionFile;
+        _sheetSources.Add(new(
             name,
             Path.GetDirectoryName(document.Source.Path)!,
-            source?.Kind == SpriteTilesheetSourceKind.PackedDefinitionFile,
-            source?.GtsPath,
-            source?.AssetsFilePath,
-            source?.AssetEntryName);
+            packed ? source.AssetsFilePath : source.GtsPath,
+            packed ? source.AssetEntryName : null));
     }
 
     private void RegisterCycles()
@@ -342,48 +348,41 @@ internal sealed class ViewerSceneLoader
             _cycles.Add(cycle.CycleKey, cycle);
     }
 
-    private void LoadTilesheet(
-        string name,
-        string directory,
-        bool packed,
-        string? loosePath,
-        string? archivePath,
-        string? entry)
+    private void LoadTilesheet(TilesheetSource request)
     {
-        var description = loosePath ?? $"{archivePath} :: {entry}";
+        var name = request.Name;
+        var description = request.Entry is null ? request.Path : $"{request.Path} :: {request.Entry}";
 
         try
         {
-            var authored = packed && !string.IsNullOrWhiteSpace(archivePath) && !string.IsNullOrWhiteSpace(entry)
-                ? new ViewerContentCatalog.Source(Resolve(archivePath, directory), entry)
-                : null;
-            var selected = _catalog.Tilesheet(name, authored);
+            _tilesheets.TryGetValue(name, out var previous);
 
-            if (selected is not null)
+            ViewerContentCatalog.Source AuthoredSource()
             {
-                packed = selected.Packed;
-                entry = selected.Entry;
-                description = selected.ToString();
+                if (string.IsNullOrWhiteSpace(request.Path))
+                    throw new InvalidDataException(
+                        $"No local GTS or explicit authored source exists for tilesheet '{name}'.");
+
+                return new(Resolve(request.Path, request.Directory), request.Entry);
             }
 
-            if (selected is null && string.IsNullOrWhiteSpace(packed ? archivePath : loosePath))
-                throw new InvalidDataException(
-                    $"No local GTS or explicit authored source exists for tilesheet '{name}'.");
+            // Resolve authored paths only for a packed tie or when discovery has no match.
+            // A stale loose path may reuse a previous choice, but cannot override it.
+            var selected = _catalog.Tilesheet(name, () => request.Entry is null ? previous : AuthoredSource())
+                ?? AuthoredSource();
+            description = selected.ToString();
 
-            var location = selected?.Path ?? Resolve(packed ? archivePath : loosePath, directory);
-            var identity = (location, packed ? entry : null);
-
-            if (_tilesheets.TryGetValue(name, out var previous))
+            if (previous is not null)
             {
-                if (!string.Equals(previous.Path, location, StringComparison.OrdinalIgnoreCase) ||
-                    previous.Entry != identity.Item2)
+                if (previous != selected)
                     throw new InvalidDataException(
-                        $"Conflicting sources for tilesheet '{name}':\n" +
-                        $"{new ViewerContentCatalog.Source(previous.Path, previous.Entry)}\n{new ViewerContentCatalog.Source(location, identity.Item2)}");
+                        $"Conflicting sources for tilesheet '{name}':\n{previous}\n{selected}");
 
                 return;
             }
 
+            var (location, entry) = selected;
+            bool packed = selected.Packed;
             TilesheetDefinition definition;
 
             if (packed)
@@ -412,13 +411,16 @@ internal sealed class ViewerSceneLoader
                 TilesheetDefinitionValidator.Validate(definition, sheet.SkBitmap.Width, sheet.SkBitmap.Height),
                 "GTS");
 
-            _tilesheets.Add(name, identity);
+            _tilesheets.Add(name, selected);
         }
         catch (Exception ex)
         {
-            throw new InvalidDataException(
-                $"Tilesheet source '{name}' could not be loaded: {description}\n{ex.Message}",
-                ex);
+            var message = $"Tilesheet source '{name}' could not be loaded: {description}\n{ex.Message}";
+
+            if (request.Animation is { } animation)
+                message = $"Animation source '{animation.Definition.Key}' could not be loaded: {animation.Source}\n{message}";
+
+            throw new InvalidDataException(message, ex);
         }
     }
 
