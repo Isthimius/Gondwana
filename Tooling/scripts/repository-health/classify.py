@@ -1,5 +1,6 @@
 """Pure status and history rules for public Actions metadata."""
 from datetime import datetime, timedelta, timezone
+import re
 
 
 COMPLETED = {
@@ -41,14 +42,44 @@ def pr_key(run):
     return ('branch', repository, branch) if repository and branch else None
 
 
-def classify_runs(runs, is_pr=False):
-    """Newest first. Only cancelled PR runs with a known replacement are neutral."""
+def pages_duplicates(runs):
+    """Map cancelled Pages runs to successful siblings, in either creation order."""
+    # Compare the actual run intervals. Queuing delays vary and reruns retain
+    # their original creation time, so only first attempts can establish overlap.
+    successful = {}
+    cancelled = []
+    for run in runs:
+        sha = run.get('head_sha') or ''
+        if (run.get('event') != 'dynamic' or run.get('head_branch') != 'gh-pages'
+                or run.get('run_attempt') != 1 or run.get('status') != 'completed'
+                or not re.fullmatch(r'[0-9a-f]{40}', sha)):
+            continue
+        start = timestamp(run.get('created_at'))
+        end = timestamp(run.get('updated_at'))
+        if not start or not end or end < start:
+            continue
+        if run.get('conclusion') == 'success':
+            successful.setdefault(sha, []).append((start, end, run['id']))
+        elif run.get('conclusion') == 'cancelled':
+            cancelled.append((sha, start, end, run['id']))
+
+    duplicates = {}
+    for sha, start, end, run_id in cancelled:
+        for other_start, other_end, other_id in successful.get(sha, ()):
+            if start <= other_end and other_start <= end:
+                duplicates[run_id] = other_id
+                break
+    return duplicates
+
+
+def classify_runs(runs, is_pr=False, *, superseded=()):
+    """Newest first. Treat only verified superseded cancellations as skipped."""
     seen = set()
     result = []
     for run in sorted(runs, key=lambda r: (r['created_at'], r['id']), reverse=True):
         value = status(run)
         key = pr_key(run) if is_pr else None
-        if run.get('conclusion') == 'cancelled' and key and key in seen:
+        if run.get('conclusion') == 'cancelled' and (run['id'] in superseded or (key and key in seen)):
             value = 'skipped'
         if key:
             seen.add(key)
