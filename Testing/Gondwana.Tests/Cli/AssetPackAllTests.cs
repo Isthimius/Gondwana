@@ -274,6 +274,50 @@ public sealed partial class SemanticAssetPackTests
         Assert.False(File.Exists(Output));
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void PackAllResolvesIncomingTemplatesBeforeDiscoveringMedia(bool replace, bool newArchive)
+    {
+        string path = Path.Combine(Source, "destination.gaf");
+        var actors = Path.Combine(Source, "actors.gspr");
+        File.WriteAllText(actors, """{ "Key": "tower" }""");
+
+        if (!newArchive)
+        {
+            using var existing = AssetsFile.LoadOrCreate(path, null, false, register: false);
+
+            if (replace)
+                existing.Add(AssetTypes.SpriteDefinition, actors, "actors.gspr");
+
+            existing.Save();
+        }
+
+        var scene = """
+            { "ID":"castle", "Layers":[{"ID":"actors","Columns":1,"Rows":1,
+              "Sprites":[{"TemplateKey":"tower"}]}] }
+            """;
+        var serializer = SceneDefinitionSerializer.Instance;
+        var level = serializer.FromDocumentJson(scene, "castle.gscn");
+
+        if (!replace)
+            level.Definitions[0].SpriteSources.Add(SceneSpriteSourceDefinition.Packed("tower", "destination.gaf", "actors.gspr"));
+
+        var loose = Path.Combine(Source, "castle.gscn");
+        serializer.SaveDocument(loose, level);
+        var plan = AssetPackAllPlan.Create(Source, path, ActiveDefinitions);
+        Assert.Equal(replace ? 1 : 0, plan.ReplacementCount);
+        Assert.True(File.Exists(actors));
+        Assert.True(File.Exists(loose));
+        plan.Relocation!.Commit();
+        Assert.False(File.Exists(actors));
+        Assert.False(File.Exists(loose));
+        using var result = AssetsFile.LoadOrCreate(path, null, false, register: false);
+        var packed = serializer.LoadDocument(result, "castle.gscn");
+        Assert.Equal("actors.gspr", Assert.Single(packed.Definitions[0].SpriteSources).AssetEntryName);
+    }
+
     [Fact]
     public void PackAllRejectsMissingAndAmbiguousInputsWithoutCreatingADestination()
     {

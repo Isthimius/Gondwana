@@ -102,7 +102,11 @@ public sealed class AssetPackAllPlan
             return zip.Cast<ZipEntry>().Any(entry => entry.IsCrypted) ? credentials?.Invoke(path) : null;
         }
 
-        var scan = DefinitionReferenceDiscovery.Scan(scope, Password, existing ? destination : null, cancellation);
+        var scan = DefinitionReferenceDiscovery.Inventory(scope, Password, cancellation);
+
+        if (existing)
+            scan.Include(destination, archive: true);
+
         var loose = scan.Included.Select(key => scan.Contents[key].Location)
             .Where(location => location.AssetEntryName is null && PackDefinitionDocument.IsNative(location.AssetType))
             .OrderBy(location => location.Path, StringComparer.Ordinal).ToArray();
@@ -128,6 +132,14 @@ public sealed class AssetPackAllPlan
             };
         }
 
+        AssetLocation Packed(AssetLocation source) => new(
+            source.AssetType, destination, Path.GetRelativePath(scan.Scope, source.Path).Replace('\\', '/'));
+
+        // Discover referenced media only after the complete set of incoming documents is visible.
+        foreach (var document in selected)
+            scan.OverlayIncoming(Packed(document), scan.Contents[DefinitionReferenceDiscovery.Key(document)]);
+
+        scan.Analyze();
         var sources = selected.Select(document => document.Path).ToHashSet(DefinitionReferenceDiscovery.Paths);
         var dependencies = scan.References.Where(reference => reference.Document.AssetEntryName is null &&
                 sources.Contains(reference.Document.Path))
@@ -159,8 +171,7 @@ public sealed class AssetPackAllPlan
             .DistinctBy(DefinitionReferenceDiscovery.Key);
         var mappings = selected.Concat(sharedMedia)
             .OrderBy(source => source.Path, StringComparer.Ordinal).ThenBy(source => source.AssetType)
-            .Select(source => new ReferenceRelocation(source, new AssetLocation(
-                source.AssetType, destination, Path.GetRelativePath(scan.Scope, source.Path).Replace('\\', '/'))))
+            .Select(source => new ReferenceRelocation(source, Packed(source)))
             .ToArray();
 
         foreach (var group in mappings.GroupBy(mapping => mapping.Source.AssetType).OrderBy(group => group.Key))

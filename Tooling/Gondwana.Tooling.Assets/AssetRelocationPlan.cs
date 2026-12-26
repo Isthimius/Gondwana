@@ -268,13 +268,7 @@ public sealed partial class AssetRelocationPlan
                 }
 
                 if (archiveMoveSources is not null)
-                {
-                    // Resolve explicit packed selectors against the incoming members. Analyze each incoming
-                    // document just once at its loose path, where its original relative references are valid.
-                    var key = DefinitionReferenceDiscovery.Key(destination);
-                    _scan.Included.Remove(key);
-                    _scan.Contents[key] = new(destination, content.Bytes);
-                }
+                    _scan.OverlayIncoming(destination, content);
             }
 
             _preview.Add($"Move {source} → {destination}");
