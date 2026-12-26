@@ -39,18 +39,20 @@ The editor follows the same WinForms workspace model as the Gondwana Tilesheets 
 
 ## Asset packs
 
-Choose **View → Asset Pack** in the standalone editor. The pane lists native members
+In Studio or the standalone editor, activate the GAF document and choose
+**View → Asset Pack**. The pane opens beside **Preview** in the same tab group.
+Drag the tab to dock it elsewhere within that document. It lists native members
 and media in the active archive. **Create** adds an optional manifest after you
 apply the properties in the pane. Use **Properties** to change its ID, version, display name,
 credits, exact dependency versions, license and thumbnail. Existing logical keys
 remain unchanged.
 
 **Validate draft** checks the current buffer and resolves declared packs beside the GAF.
-**Validate saved** checks the file on disk. Save As keeps the original document open.
+**Validate saved** checks the file on disk. Standalone **Save As** keeps the original document open. Studio switches to the new path.
 Create, edit and remove each support Undo and Redo. Removing the manifest leaves the
-archive's assets intact. The Studio host continues to use its two original panes.
+archive's assets intact.
 
-See the [standalone asset pack workflow](https://github.com/Isthimius/Gondwana/wiki/Standalone-Desktop-Tools#asset-packs-in-the-standalone-gaf-editor).
+See the [asset pack workflow](https://github.com/Isthimius/Gondwana/wiki/Standalone-Desktop-Tools#asset-packs-in-the-standalone-gaf-editor).
 
 ## Reusable controls and Studio integration
 
@@ -191,16 +193,16 @@ MIT
 ## Editor-local docking
 
 AssetEditorControl remains a reusable WinForms UserControl. Each instance owns an
-inner DockPanelSuite surface with Assets (entry grid, filters, and commands) and Preview panes.
+inner DockPanelSuite surface with **Assets**, **Preview** and **Asset Pack** panes.
 The host application has one conventional status bar below its docking surface; it reports active-document operation results.
 The standalone application still hosts the entire editor as **one outer document**;
 the working-directory browser and other documents belong to the outer DockPanel.
 An embedding host does not need to create or manage the internal panes.
 
-The Assets and Preview panes use document-style groups with tabs at the top.
-Floating and auto-hide are disabled for the inner pane. The status bar is not dockable.
+All three panes use document-style groups with tabs at the top.
+Floating and auto-hide are disabled for the inner panes. The status bar is not dockable.
 Closing a pane using its close button hides it without closing the document.
-Use **View** to restore either pane in the active GAF document, or choose
+Use **View** to restore any pane in the active GAF document, or choose
 **Show all asset panes**. The application status bar remains visible independently of pane visibility.
 Layouts, including hidden panes, persist per editor type and entry application.
 

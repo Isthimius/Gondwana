@@ -211,6 +211,11 @@ working directory and choose **Add New …**. **File > Open…** opens an existi
 file directly. Each document has its own editor panes; use **View** to reveal
 hidden panes.
 
+With a GAF document active, choose **View → Asset Pack** to inspect its contents,
+edit its optional manifest or validate the draft and saved archive. The pane
+starts as a tab beside **Preview**. Drag it to dock it within the GAF document
+alongside **Assets** or **Preview**.
+
 **Save** writes the active document, **Save As** chooses a new destination,
 and `*` on a tab indicates unsaved changes. Closing a dirty document prompts
 you to save or discard its changes. **Save All** saves modified documents in

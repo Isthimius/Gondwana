@@ -28,29 +28,108 @@ public sealed partial class CompositionTests
         return path;
     }
 
+    private static void SaveTwoPaneArchiveLayout()
+    {
+        using var form = new Form { Opacity = 0, ShowInTaskbar = false };
+        var workspace = new EditorDockWorkspace("gaf");
+        form.Controls.Add(workspace);
+        var assets = workspace.AddPane("assets", "Assets");
+        var preview = workspace.AddPane("preview", "Preview");
+        workspace.Place(assets, () => assets.Show(workspace.DockPanel, DockState.Document));
+        workspace.Place(preview, () => preview.Show(assets.Pane, DockAlignment.Right, .30));
+        workspace.InitializeLayout();
+        workspace.ResetLayout();
+        form.Show();
+        Application.DoEvents();
+        preview.Hide();
+    }
+
     [Fact]
-    public void StandalonePackPaneRestoresOlderLayoutsAndLeavesEmbeddedEditorAlone() => RunSta(root =>
+    public void StudioPackPaneBelongsToTheActiveArchiveAndRestoresOlderLayouts() => RunSta(root =>
     {
         var path = CreatePackArchive(root);
-        using var archive = AssetsFile.LoadOrCreate(
-            path,
-            null,
-            false,
-            register: false);
+        var otherPath = CreatePackArchive(root, "other");
+        SaveTwoPaneArchiveLayout();
+        using var studio = Host(root);
+        var tab = studio.OpenDocument(path);
+        var editor = Assert.IsType<AssetEditorControl>(tab.Document.Editor);
+        Application.DoEvents();
+        Assert.Equal(["Assets", "Preview", "Asset Pack"], tab.Document.PaneNames);
+        Assert.False(editor.IsPaneVisible("Preview"));
+        Assert.True(editor.IsPaneVisible("Asset Pack"));
+        var inner = Assert.Single(Descendants(editor).OfType<EditorDockWorkspace>());
+        var pack = inner.DockPanel.Contents.OfType<PersistentDockContent>().Single(pane => pane.PersistenceId == "gaf.pack");
+        Assert.DoesNotContain(pack, studio.Workspace.Contents.Cast<IDockContent>());
+        pack.Hide();
 
-        using (var first = new Form())
-        {
-            var embedded = new AssetEditorControl(archive);
-            first.Controls.Add(embedded);
-            first.Show();
-            Application.DoEvents();
-            Assert.Null(embedded.PackPane);
-            Assert.False(embedded.ShowPane("Asset Pack"));
-            Assert.Equal(["Assets", "Preview"], AssetEditorControl.PaneNames);
-            var workspace = Descendants(embedded).OfType<EditorDockWorkspace>().Single();
-            workspace.DockPanel.Contents.OfType<DockContent>().Single(pane => pane.Text == "Preview").Hide();
-        }
+        var view = (ToolStripMenuItem)studio.MainMenuStrip!.Items[1];
+        studio.RebuildViewMenu();
+        var item = view.DropDownItems.OfType<ToolStripMenuItem>().Single(entry => entry.Text == "Asset Pack");
+        Assert.False(item.Checked);
+        item.PerformClick();
+        Application.DoEvents();
+        Assert.True(editor.IsPaneVisible("Asset Pack"));
+        Assert.False(editor.IsPaneVisible("Preview"));
+        Assert.False(tab.Document.Dirty());
 
+        var other = studio.OpenDocument(otherPath);
+        var sibling = Assert.IsType<AssetEditorControl>(other.Document.Editor);
+        Assert.NotSame(editor.PackPane, sibling.PackPane);
+        Assert.True(sibling.PackPane.Apply(new() { Id = "other", Version = "1.0.0", DisplayName = "Other" }));
+        Assert.True(other.Document.Dirty());
+        Assert.Null(AssetPackManifest.Read(editor.AssetsFile));
+        Assert.False(tab.Document.Dirty());
+
+        studio.NewDocument("gscn").Activate();
+        Application.DoEvents();
+        studio.RebuildViewMenu();
+        Assert.DoesNotContain(view.DropDownItems.OfType<ToolStripMenuItem>(), entry => entry.Text == "Asset Pack");
+        tab.Activate();
+        Application.DoEvents();
+        studio.RebuildViewMenu();
+        Assert.True(view.DropDownItems.OfType<ToolStripMenuItem>().Single(entry => entry.Text == "Asset Pack").Checked);
+        editor.ResetLayout();
+    });
+
+    [Fact]
+    public void StudioSaveRevealsPendingPackPropertiesAndPersistsAppliedEdits() => RunSta(root =>
+    {
+        var path = CreatePackArchive(root);
+        using var studio = Host(root);
+        var tab = studio.OpenDocument(path);
+        var editor = Assert.IsType<AssetEditorControl>(tab.Document.Editor);
+        Assert.True(editor.ShowPane("Asset Pack"));
+        Application.DoEvents();
+        var pane = editor.PackPane;
+        Descendants(pane).OfType<ToolStrip>().SelectMany(bar => bar.Items.OfType<ToolStripButton>())
+            .Single(button => button.Text == "Create").PerformClick();
+        var fields = Assert.Single(Descendants(pane).OfType<AssetPackPropertiesEditor>());
+        var manifest = fields.ReadFields();
+        Assert.True(tab.Document.Dirty());
+        var inner = Assert.Single(Descendants(editor).OfType<EditorDockWorkspace>());
+        inner.DockPanel.Contents.OfType<DockContent>().Single(content => content.Text == "Asset Pack").Hide();
+        Assert.False(AwaitUi(studio.SaveDocument(tab)));
+        Assert.True(editor.IsPaneVisible("Asset Pack"));
+        Assert.Null(AssetPackManifest.Read(editor.AssetsFile));
+
+        Descendants(fields).OfType<Button>().Single(button => button.Text == "Apply").PerformClick();
+        Assert.False(pane.Editing);
+        Assert.True(tab.Document.Dirty());
+        editor.History.Undo();
+        Assert.False(tab.Document.Dirty());
+        Assert.Null(AssetPackManifest.Read(editor.AssetsFile));
+        editor.History.Redo();
+        Assert.True(AwaitUi(studio.SaveDocument(tab)));
+        Assert.False(tab.Document.Dirty());
+        using var saved = AssetsFile.LoadOrCreate(path, null, false, register: false);
+        Assert.Equal(manifest.Id, AssetPackManifest.Read(saved)!.Id);
+    });
+
+    [Fact]
+    public void StandalonePackPaneRestoresOlderLayouts() => RunSta(root =>
+    {
+        var path = CreatePackArchive(root);
+        SaveTwoPaneArchiveLayout();
         Assert.True(File.Exists(new DockLayoutStore("gaf").FilePath));
         using var shell = StandaloneHost(path, "gaf");
         var editor = Assert.IsType<AssetEditorControl>(StandaloneEditor(shell, "gaf"));

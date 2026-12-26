@@ -248,7 +248,7 @@ public sealed class DockLayoutTests
             Assert.False(pane.IsHidden);
             editor.Model.ResetLayout();
             Assert.False(File.Exists(Layout("gaf")));
-            Assert.Equal(new[] { "Assets", "Preview" }, Panes(editor.Model).Select(p => p.Text).Order().ToArray());
+            Assert.Equal(new[] { "Asset Pack", "Assets", "Preview" }, Panes(editor.Model).Select(p => p.Text).Order(StringComparer.Ordinal).ToArray());
         }
     });
 
