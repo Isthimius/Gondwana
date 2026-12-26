@@ -13,4 +13,9 @@
         <PackageReference Include="Gondwana.Widgets" Version="[2.7.0]" />
     </ItemGroup>
 
+    <!-- Optional. The browser can request the selected archives without fetching a directory listing. -->
+    <ItemGroup Condition="Exists('assets/packs.json')">
+        <EmbeddedResource Include="assets/packs.json" LogicalName="Gondwana.AssetPacks" />
+    </ItemGroup>
+
 </Project>

@@ -30,6 +30,13 @@ function Test-StagedArchive([string] $Path) {
         throw "Archive at $Path differs from the generated shared source."
     }
 }
+function Test-StagedPack([string] $Assets) {
+    $files = @(Get-ChildItem -LiteralPath "$Assets/packs" -Filter '*.gaf')
+    if ($files.Count -ne 1 -or $files[0].Name -cne 'consumer.towers.gaf' -or
+        (Get-FileHash -LiteralPath $files[0].FullName).Hash -ne $packHash) {
+        throw "Expected only the installed tower pack in $Assets/packs."
+    }
+}
 $previousPackages = $env:NUGET_PACKAGES
 $previousCliHome = $env:DOTNET_CLI_HOME
 $previousIntegrityCheck = $env:DOTNET_SKIP_WORKLOAD_INTEGRITY_CHECK
@@ -175,10 +182,24 @@ try {
             }
         }
         Run dotnet @('restore', 'app/Consumer.sln', '--configfile', 'NuGet.Config', '-p:Configuration=Release', '-p:EnableWindowsTargeting=true')
+        # Keep Debug as the ordinary game. The browser test starts it with --no-build.
+        if (Test-Path app/Shared/assets/packs.json) { throw 'The starter game should have no inventory.' }
+        Run dotnet @('build', $blazor, '-c', 'Debug', '--no-restore', '-bl:debug-build.binlog')
+
+        # Install through the packaged CLI. Leave another GAF beside it to catch accidental wildcard staging.
+        New-Item -ItemType Directory 'pack-source' | Out-Null
+        '{"Key":"consumer.towers.tower"}' | Set-Content pack-source/tower.gspr
+        '{"schemaVersion":1,"id":"consumer.towers","version":"1.0.0","displayName":"Towers"}' | Set-Content towers.json
+        Run $cli @('assets', 'pack', 'pack-source', 'consumer.towers.gaf', '--manifest', 'towers.json')
+        Run $cli @('packs', 'install', 'consumer.towers.gaf', '--project', 'app', '--commit')
+        $packHash = (Get-FileHash consumer.towers.gaf).Hash
+        Copy-Item consumer.towers.gaf app/Shared/assets/packs/unlisted.gaf
+
         foreach ($platform in 'Avalonia', 'WinForms') {
             Run dotnet @('publish', "app/$platform/Consumer.$platform.csproj", '-c', 'Release', '--no-restore',
                 '-p:EnableWindowsTargeting=true', '-o', "published-$platform")
             Test-StagedArchive "published-$platform/assets/Consumer.gaf"
+            Test-StagedPack "published-$platform/assets"
 
             # Also exercise desktop templates directly and compile the other backbuffer choice.
             $templateName = "gondwana-$($platform.ToLowerInvariant())"
@@ -193,20 +214,24 @@ try {
         $nativeItems | Set-Content native-items.json
         Run dotnet @('build', $blazor, '-c', 'Release', '--no-restore', '-bl:build.binlog')
         Run dotnet @('publish', $blazor, '-c', 'Release', '--no-restore', '-o', 'published', '-bl:publish.binlog')
-        # Match a new user's default dotnet run configuration as well as Release publishing.
-        Run dotnet @('build', $blazor, '-c', 'Debug', '--no-restore', '-bl:debug-build.binlog')
         $compileItems = & dotnet msbuild $blazor -t:ResolveReferences -getItem:Compile -p:Configuration=Release
         if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect compilation items' }
         $compileItems | Set-Content compile-items.json
         if (($compileItems -join "`n") -match 'gondwana-audio\.js') { throw 'JavaScript included as C# compilation input' }
         Test-StagedArchive 'app/Blazor/wwwroot/assets/Consumer.gaf'
         Test-StagedArchive 'published/wwwroot/assets/Consumer.gaf'
+        Test-StagedPack 'published/wwwroot/assets'
         if (!(Test-Path published/wwwroot/gondwana-audio.js)) { throw 'Published audio module missing' }
         if (Test-Path app/Blazor/wwwroot/gondwana-audio.js) { throw 'Build unexpectedly copied audio into source wwwroot' }
         Copy-Item "$PSScriptRoot/package.json", "$PSScriptRoot/package-lock.json", "$PSScriptRoot/browser.mjs" $WorkRoot
         Run npm @('ci', '--no-audit', '--no-fund')
         Run npx @('playwright', 'install', 'chromium')
         Run node @('browser.mjs', $WorkRoot, $version)
+        Run dotnet @('clean', 'app/Consumer.sln', '-c', 'Release', '-p:EnableWindowsTargeting=true')
+        Test-StagedArchive 'app/Shared/assets/Consumer.gaf'
+        if ((Get-FileHash app/Shared/assets/packs/consumer.towers.gaf).Hash -ne $packHash) {
+            throw 'Build, publish or clean changed the installed pack.'
+        }
     } finally { Pop-Location }
 } finally {
     $env:NUGET_PACKAGES = $previousPackages

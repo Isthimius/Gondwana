@@ -58,4 +58,6 @@
         </ItemGroup>
     </Target>
 
+    <Import Project="../Shared/AssetPacks.targets" Condition="Exists('../Shared/AssetPacks.targets')" />
+
 </Project>

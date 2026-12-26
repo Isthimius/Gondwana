@@ -25,7 +25,11 @@ Separate scaffolding checks cover `gondwana new all` and `gondwana new blazor,wi
 including exact solution membership, the shared starter GAF and GPU selection for each desktop host.
 It publishes each desktop host and builds a separate GPU solution for each desktop
 template using `dotnet new`. The shared starter GAF must match all three published
-copies and the Blazor development copy byte for byte. An isolated
+copies and the Blazor development copy byte for byte. Debug runs without an
+inventory. The CLI then builds and installs a small sprite pack for Release.
+All three publishers must include only that pack and ignore another GAF in
+the same folder. Chromium checks the exact requests for both configurations.
+The source game and installed pack must survive a clean. An isolated
 NuGet cache and package source mapping prevent published Gondwana packages from
 satisfying the restore. Third-party dependencies come from NuGet.org.
 

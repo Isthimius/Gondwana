@@ -39,4 +39,6 @@
                  CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
 
+    <Import Project="../Shared/AssetPacks.targets" Condition="Exists('../Shared/AssetPacks.targets')" />
+
 </Project>

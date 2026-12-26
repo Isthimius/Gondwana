@@ -1,4 +1,3 @@
-using Gondwana;
 using Gondwana.Scenes;
 
 namespace MyGame.Shared;
@@ -11,7 +10,7 @@ public sealed class GameScene(GameContent content)
     public Scene CreateInitialScene()
     {
         // Load the packed definitions once. Choose the starting scene by its ID in Studio.
-        var loaded = Engine.Instance.Serializers.LoadAll(content.Archive);
+        var loaded = content.LoadAll();
         Current = loaded.Scenes["Main"];
         return Current;
     }

@@ -100,6 +100,11 @@ internal sealed class GameHost : BlazorGpuGameHost
     {
         using var stream = new MemoryStream(_assetBytes["assets/" + GameContent.ArchiveName], writable: false);
         _game.Content.LoadAssets(stream);
+//-:cnd:noEmit
+#if GONDWANA_PACKS
+        _game.Content.OpenPacks(path => new MemoryStream(_assetBytes["assets/" + path], writable: false));
+#endif
+//+:cnd:noEmit
 
         // Downloads happen in GameRenderSurface before Initialize(). These hooks are
         // synchronous: consume downloaded bytes here; never use async void.

@@ -42,6 +42,10 @@
 
     <ItemGroup>
         <Compile Include="../../Gondwana.Blazor/Rendering/SkiaNativeInitializationDiagnostic.cs" Link="Blazor/SkiaNativeInitializationDiagnostic.cs" />
+        <!-- Exercise the same inventory and startup code as consumers of the template package. -->
+        <Compile Include="../../Tooling/Gondwana.Templates/templates/Shared/GameContent*.cs" Link="Templates/%(Filename)%(Extension)" />
+        <Compile Include="../../Tooling/Gondwana.Templates/templates/Shared/GameScene.cs" Link="Templates/GameScene.cs" />
+        <EmbeddedResource Include="Templates/packs.json" LogicalName="Gondwana.AssetPacks" />
         <Compile Include="../../docs/examples/RuntimeTelemetryExample.cs" Link="Examples/RuntimeTelemetryExample.cs" />
         <!-- Exercise pure sample processing without a Windows audio device or platform dependency. -->
         <Compile Include="../../Gondwana.Audio.NAudio/VariableSpeedSampleProvider.cs" Link="Audio/VariableSpeedSampleProvider.cs" />

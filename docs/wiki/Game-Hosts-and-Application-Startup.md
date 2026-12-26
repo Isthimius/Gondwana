@@ -140,7 +140,7 @@ For a game named `MyGame`, the first scene comes from `Main.gscn` in `Shared/ass
 In all three templates, `GameContent.LoadAssets` opens the archive. Later, `GameScene.CreateInitialScene` loads the packed definitions once and selects the scene by its ID.
 
 ```csharp
-var loaded = Engine.Instance.Serializers.LoadAll(content.Archive);
+var loaded = content.LoadAll();
 Current = loaded.Scenes["Main"];
 return Current;
 ```
@@ -148,6 +148,27 @@ return Current;
 Leave the earlier `LoadTilesheets` and `LoadAnimationCycles` hooks empty unless you need to add content outside those definitions. For example, [[Make Your First Game in 30 Minutes]] uses a raw PNG from the archive to create an additional tilesheet.
 
 From the generated game directory, `gondwana add avalonia`, `gondwana add winforms` or `gondwana add blazor` adds another host to the solution. See the [[Gondwana CLI Cheatsheet]] for project selection.
+
+## Using installed asset packs
+
+Use the [[Gondwana CLI Cheatsheet]] to install a pack into a generated game. Keep the optional `Shared/assets/packs.json` and the corresponding editable GAFs in `Shared/assets/packs/` together. Rebuild after changing either. Without an inventory, the starter game reads only its own GAF.
+
+Each host imports `Shared/AssetPacks.targets`. This reads the selected IDs and links only their archives under `assets/packs/` for desktop or `wwwroot/assets/packs/` for Blazor. The Blazor development manifest points to the physical copies in Shared. The Shared assembly embeds the inventory so the browser never needs to fetch it or list a directory. For example, under a `/game/` base URL, a pack named `siege.fortifications` is served at `/game/assets/packs/siege.fortifications.gaf`.
+
+The host opens the game and calls `GameContent.OpenPacks` with a function that supplies file streams or downloaded bytes. Shared checks the actual manifests against the inventory and verifies dependency order before registering any definitions. `GameContent.LoadAll` calls `Engine.Instance.Serializers.LoadAll` once per pack, then once on the game's archive. Select the initial scene from the game result. Leave sample scenes out of a reusable pack because the loader creates every packed scene.
+
+If a load fails, startup stops before binding a scene. Only the failed call rolls back. Keep the earlier archives alive for normal engine teardown and let `Game.OnDisposed` dispose the content. Correct the named archive and restart the game before loading again.
+
+### Adopting packs in an existing game
+
+Generate a separate sample with the current templates and matching Gondwana packages. Compare the following files and merge the changes into your project, preserving your own startup code.
+
+1. Copy `Shared/AssetPacks.targets` and `Shared/GameContent.AssetPacks.cs`. Use your game's namespace. Merge the optional embedded resource from the Shared project file.
+2. Merge the `GameContent.cs` changes for opening and disposing archives. Update `GameScene.CreateInitialScene` to call `content.LoadAll()` while keeping your starting scene ID.
+3. In each platform project, import the shared targets and merge the `OpenPacks` call from its `GameHost.cs`. For Blazor, also merge the download list in `GameRenderSurface.razor`.
+4. Build and run without an inventory, then install the pack and rebuild. Verify the published archives on every platform you ship.
+
+Installing templates, adding a host or installing a pack never rewrites your existing game code.
 
 ## A typical WinForms host
 

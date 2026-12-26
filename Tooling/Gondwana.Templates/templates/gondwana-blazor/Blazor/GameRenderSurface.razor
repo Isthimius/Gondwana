@@ -111,6 +111,9 @@
         string[] paths =
         [
             "assets/" + GameContent.ArchiveName,
+#if GONDWANA_PACKS
+            .. GameContent.PackPaths.Select(path => "assets/" + path),
+#endif
             // PNG example: wwwroot/assets/spot_defaults.png
             // "assets/spot_defaults.png",
             // GAF example: wwwroot/assets/game.gaf, containing Image:spot_defaults.png
@@ -118,8 +121,18 @@
         ];
 
         var assets = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+
         foreach (var path in paths)
-            assets.Add(path, await Http.GetByteArrayAsync(path, cancellationToken));
+        {
+            try
+            {
+                assets.Add(path, await Http.GetByteArrayAsync(path, cancellationToken));
+            }
+            catch (HttpRequestException ex)
+            {
+                throw new IOException($"Unable to download '{path}'.", ex);
+            }
+        }
 
         return assets;
     }

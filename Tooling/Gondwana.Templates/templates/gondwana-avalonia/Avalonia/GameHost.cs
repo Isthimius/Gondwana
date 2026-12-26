@@ -87,6 +87,11 @@ internal sealed class GameHost : AvaloniaBitmapGameHost
     {
         using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "assets", GameContent.ArchiveName));
         _game.Content.LoadAssets(stream);
+//-:cnd:noEmit
+#if GONDWANA_PACKS
+        _game.Content.OpenPacks(path => File.OpenRead(Path.Combine(AppContext.BaseDirectory, "assets", path)));
+#endif
+//+:cnd:noEmit
     }
 
     /// <inheritdoc/>

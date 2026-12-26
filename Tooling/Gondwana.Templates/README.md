@@ -34,7 +34,8 @@ Each `dotnet new` template creates one solution with **two projects**. The Share
 | `Shared/MyGame.Shared.csproj` | Dependencies that every host can use on .NET 10 |
 | `Shared/Game.cs` | Initialization, simulation updates and cleanup |
 | `Shared/GameContent.cs` | Open the archive and load extra assets such as raw images |
-| `Shared/GameScene.cs` | Load packed definitions, select the initial scene and configure views |
+| `Shared/GameScene.cs` | Select the initial scene and configure views |
+| `Shared/GameContent.AssetPacks.cs` | Check the optional inventory and load pack definitions before the game |
 | `Shared/GameObjects.cs` | Sprites and direct drawings |
 | `Shared/GameInput.cs` | Input subscriptions and responses shared across hosts |
 | `Shared/assets/MyGame.gaf` | The editable source archive, including `Main.gscn` |
@@ -50,13 +51,28 @@ The first run loads **Main**, an 8×8 grid of 64-pixel cells on an orthogonal la
 All three hosts call `GameContent.LoadAssets` to open the archive. In `GameScene.CreateInitialScene`, the shared code loads the packed definitions once and selects the starting scene by ID.
 
 ```csharp
-var loaded = Engine.Instance.Serializers.LoadAll(content.Archive);
+var loaded = content.LoadAll();
 Current = loaded.Scenes["Main"];
 ```
 
 If you rename the scene ID in Studio, update `"Main"` here. The earlier `LoadTilesheets` and `LoadAnimationCycles` hooks are for extra content such as a raw image with no tilesheet definition or a cycle created in code. Leave the packed definitions to `LoadAll` to avoid registering them twice.
 
 Desktop builds copy the archive to `assets/` beside the executable. Blazor stages it under `Blazor/wwwroot/assets/` and downloads it before the host initializes. Edit only the source in `Shared/assets/`. Keep the archive in source control.
+
+### Use an optional asset pack
+
+The starter game needs only its own GAF. To add a local pack, run the following from the game directory. Review the first command's proposed changes before applying them.
+
+```bash
+gondwana packs install ../Packs/siege.fortifications.gaf
+gondwana packs install ../Packs/siege.fortifications.gaf --commit
+```
+
+Commit `Shared/assets/packs.json` and the editable copies in `Shared/assets/packs/` together. Rebuild after changes. The shared build target stages only the selected GAFs, and Shared embeds the inventory for the browser. Blazor requests the GAFs by their exact app-relative paths. With no inventory, startup requests only the game GAF.
+
+`GameContent.OpenPacks` checks pack identities and dependency order. `GameContent.LoadAll()` loads each archive once, ending with the game. Choose the starting scene in `GameScene.cs`. If a later archive fails, fix the reported file and restart the game. Earlier loads stay registered until shutdown.
+
+For an existing game, see [Game Hosts and Application Startup](https://github.com/Isthimius/Gondwana/wiki/Game-Hosts-and-Application-Startup#using-installed-asset-packs) for the files to adopt. Adding a host leaves existing shared game code alone.
 
 ### Create multiple hosts
 

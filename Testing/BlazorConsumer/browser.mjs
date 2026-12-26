@@ -37,7 +37,7 @@ console.log('Launching Chromium with SwiftShader');
 const browser = await chromium.launch({ headless: true, args: [
     '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
 ] });
-async function verify(url, label) {
+async function verify(url, label, hasPack) {
     console.log(`${label}: creating browser context`);
     const context = await browser.newContext();
     await context.tracing.start({ screenshots: true, snapshots: true });
@@ -88,7 +88,11 @@ async function verify(url, label) {
         }, null, { timeout: 120_000 });
         // Program awaits the JSHost audio import before rendering App. Also verify the asset URL itself.
         const archiveUrl = new URL('assets/Consumer.gaf', url).href;
-        assert(responses.some(r => r.url === archiveUrl && r.status === 200), 'Shared starter archive was not downloaded');
+        const expectedArchives = [archiveUrl];
+        if (hasPack) expectedArchives.push(new URL('assets/packs/consumer.towers.gaf', url).href);
+        const archiveRequests = responses.filter(r => /\.gaf$|\/packs\.json$/.test(new URL(r.url).pathname));
+        assert.deepEqual(archiveRequests, expectedArchives.map(url => ({ url, status: 200 })),
+            'Fetch just the game and installed GAFs once each, in order');
         assert(responses.some(r => r.url.endsWith('/gondwana-audio.js') && r.status === 200), 'Startup audio import missing');
         assert(responses.some(r => /\.wasm(?:\?|$)/.test(r.url) && r.status === 200), 'WASM never loaded');
         const first = await page.evaluate(() => window.__gpu.draws);
@@ -124,38 +128,43 @@ const server = createServer(async (req, res) => {
         res.writeHead(200, { 'Content-Type': mime[extname(file)] ?? 'application/octet-stream' }).end(data);
     } catch { res.writeHead(404).end(); }
 });
-let dev;
-try {
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    await verify(`http://127.0.0.1:${server.address().port}/game/`, 'published');
+async function verifyDevelopment(configuration, label, hasPack) {
     // Reserve an available port, then hand it to the DevServer.
     const reservation = createServer();
     await new Promise(resolve => reservation.listen(0, '127.0.0.1', resolve));
     const port = reservation.address().port;
     await new Promise(resolve => reservation.close(resolve));
     const url = `http://127.0.0.1:${port}/`;
-    dev = spawn('dotnet', ['run', '--project', 'app/Blazor/Consumer.Blazor.csproj', '-c', 'Debug', '--no-build', '--no-launch-profile', '--urls', url],
+    const dev = spawn('dotnet', ['run', '--project', 'app/Blazor/Consumer.Blazor.csproj', '-c', configuration, '--no-build', '--no-launch-profile', '--urls', url],
         { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     let devLog = '';
     dev.stdout.on('data', data => { devLog += data; });
     dev.stderr.on('data', data => { devLog += data; });
-    let ready = false;
-    for (let attempt = 0; attempt < 120; attempt++) {
-        if (dev.exitCode !== null) throw new Error(`DevServer exited: ${devLog}`);
-        try { ready = (await fetch(url)).ok; } catch { /* server still starting */ }
-        if (ready) break;
-        await new Promise(resolve => setTimeout(resolve, 500));
-    }
-    assert(ready, `DevServer did not start: ${devLog}`);
-    try { await verify(url, 'development'); }
-    finally { await writeFile(join(root, 'browser-results/devserver.log'), devLog); }
-} finally {
-    if (dev) {
+    try {
+        let ready = false;
+        for (let attempt = 0; attempt < 120; attempt++) {
+            if (dev.exitCode !== null) throw new Error(`DevServer exited: ${devLog}`);
+            try { ready = (await fetch(url)).ok; } catch { /* server still starting */ }
+            if (ready) break;
+            await new Promise(resolve => setTimeout(resolve, 500));
+        }
+        assert(ready, `DevServer did not start: ${devLog}`);
+        await verify(url, label, hasPack);
+    } finally {
         if (process.platform === 'win32') {
             const kill = spawn('taskkill', ['/pid', String(dev.pid), '/T', '/F'], { windowsHide: true });
             await new Promise(resolve => kill.on('exit', resolve));
         } else dev.kill('SIGTERM');
+        await writeFile(join(root, `browser-results/${label}-devserver.log`), devLog);
     }
+}
+
+try {
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    await verify(`http://127.0.0.1:${server.address().port}/game/`, 'published', true);
+    await verifyDevelopment('Debug', 'development', false);
+    await verifyDevelopment('Release', 'development-packs', true);
+} finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));
     clearTimeout(watchdog);

@@ -89,7 +89,10 @@ function Test-TemplatePackage([string]$directory, [string]$expectedVersion) {
             Test-TemplateProject $archive "$folder/Shared/MyGame.Shared.csproj" 'templates/Shared/MyGame.Shared.csproj' $version
 
             $scene = Read-PackageText $archive "content/$folder/Shared/GameScene.cs"
-            if (!$scene.Contains('Serializers.LoadAll(content.Archive)') -or
+            $content = Read-PackageText $archive "content/$folder/Shared/GameContent.AssetPacks.cs"
+            if (!$scene.Contains('content.LoadAll()') -or !$content.Contains('Serializers.LoadAll(archive)') -or
+                !$archive.GetEntry("content/$folder/Shared/AssetPacks.targets") -or
+                $archive.GetEntry("content/$folder/Shared/assets/packs.json") -or
                 !$scene.Contains('.Scenes["Main"]') -or $scene.Contains('.LoadScene(')) {
                 throw "Expected $folder to load the archive once and select Main by ID."
             }

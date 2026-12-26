@@ -4,8 +4,8 @@ using Gondwana.Drawing.Tilesheets;
 
 namespace MyGame.Shared;
 
-/// <summary>Opens the Studio archive and owns it for the lifetime of the game.</summary>
-public sealed class GameContent : IDisposable
+/// <summary>Owns the game archive and any installed packs until the host shuts down.</summary>
+public sealed partial class GameContent : IDisposable
 {
     public const string ArchiveName = "__GameName__.gaf";
     private static Engine Engine => Engine.Instance;
@@ -13,14 +13,23 @@ public sealed class GameContent : IDisposable
 
     public AssetsFile Archive => _archive ?? throw new InvalidOperationException("Load assets first.");
 
-    // GameScene.CreateInitialScene calls LoadAll once for the archive's definitions.
+    // GameScene.CreateInitialScene calls LoadAll once for each archive.
     // Use these earlier hooks only for additional content, such as fonts or raw images.
     public void LoadAssets(Stream stream)
     {
         // The host supplies a local file or the bytes already downloaded by the browser.
         // AssetsFile buffers the stream and uses the path to resolve packed references.
-        _archive = AssetsFile.Load(stream, password: null, register: true,
-            sourcePath: stream is FileStream file ? file.Name : Path.GetFullPath(Path.Combine("assets", ArchiveName)));
+        if (_archive is not null || _loadStarted)
+            throw new InvalidOperationException("Game content has already been opened.");
+
+        try
+        {
+            _archive = OpenArchive(stream, ArchiveName);
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidDataException($"Cannot open '{ArchiveName}'. {ex.Message}", ex);
+        }
     }
 
     // TODO: Decode any extra images that have no packed tilesheet definition.
@@ -43,5 +52,6 @@ public sealed class GameContent : IDisposable
     {
         _archive?.Dispose();
         _archive = null;
+        DisposePacks();
     }
 }

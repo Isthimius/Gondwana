@@ -106,7 +106,7 @@ The window or browser component calls `Initialize()` on your game host. Follow t
 
 1. The platform sets up input adapters. `OnKeyboardAdapterInitialized` is the point to register keys.
 2. The host supplies the archive to `GameContent.LoadAssets`. Desktop builds copy it beside the executable in `assets/`. Blazor stages a copy under `wwwroot/assets/` and downloads it before initialization. The game can then decode assets synchronously in `LoadTilesheets`.
-3. `GameScene.CreateInitialScene` calls `LoadAll` to load the archive's definitions and picks the scene with ID `Main`. Once the scene is bound, `GameObjects.CreateSprites` can place the player on its layer.
+3. `GameScene.CreateInitialScene` calls `content.LoadAll()` to load the archive's definitions and picks the scene with ID `Main`. Once the scene is bound, `GameObjects.CreateSprites` can place the player on its layer.
 4. `OnEngineInitialized` runs before the simulation starts. We'll connect the input and movement handlers here.
 5. The host calls `UnhookEvents` during disposal. This is where we'll remove our subscriptions.
 
@@ -196,7 +196,7 @@ The image stream stays open until decoding finishes. Each source frame is 93×96
 Open `Shared/GameScene.cs` and inspect `CreateInitialScene()`. Leave the generated method in place. These two lines load the definitions and choose the board.
 
 ```csharp
-var loaded = Engine.Instance.Serializers.LoadAll(content.Archive);
+var loaded = content.LoadAll();
 Current = loaded.Scenes["Main"];
 ```
 
