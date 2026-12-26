@@ -169,6 +169,30 @@ public sealed class DefinitionReferenceDiscovery
         _ => ReferenceProblemKind.Invalid
     };
 
+    // Detached inspection for pack drafts. Restrict physical reads as well as logical lookup
+    // so neither a loose file nor a neighboring pack can mask an undeclared dependency.
+    private readonly bool _snapshotOnly;
+
+    internal DefinitionReferenceDiscovery(
+        string scope,
+        IEnumerable<Content> snapshots,
+        CancellationToken cancellation)
+    {
+        Scope = scope;
+        _scopeFiles = [];
+        _credentials = _ => null;
+        _cancellation = cancellation;
+        _snapshotOnly = true;
+
+        foreach (var content in snapshots)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            var key = Key(content.Location);
+            Contents.Add(key, content);
+            Included.Add(key);
+        }
+    }
+
     private DefinitionReferenceDiscovery(
         string scope,
         Func<string, string?>? credentials,
@@ -643,6 +667,11 @@ public sealed class DefinitionReferenceDiscovery
 
         if (Contents.TryGetValue(Key(location), out var found))
             return found;
+
+        if (_snapshotOnly)
+            throw new ReferenceInspectionException(
+                ReferenceProblemKind.Missing,
+                $"Missing packed resource {location} in the pack or its declared dependencies.");
 
         if (location.AssetEntryName is not null)
         {

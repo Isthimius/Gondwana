@@ -1,0 +1,260 @@
+using Gondwana.Assets;
+using Gondwana.Audio.GSND;
+using Gondwana.Drawing.Animation;
+using Gondwana.Video.GVID;
+
+namespace Gondwana.Tooling.Assets;
+
+/// <summary>One provider in dependency order. Paths identify the inspected files, never credentials.</summary>
+public sealed record AssetPackProvider(string Id, string Version, string Path);
+
+/// <summary>A pack issue with a stable category and the physical source that needs attention.</summary>
+public sealed record AssetPackDiagnostic(string Code, string Source, string Message, bool IsWarning = false);
+
+/// <summary>Offline validation results. Only a successful report can be used as a load plan.</summary>
+public sealed record AssetPackReport(
+    IReadOnlyList<AssetPackProvider> LoadOrder,
+    IReadOnlyList<AssetPackDiagnostic> Diagnostics)
+{
+    public bool IsValid => Diagnostics.All(issue => issue.IsWarning);
+}
+
+/// <summary>Inspects a bounded set of archives, independently of the authoring workspace and runtime registries.</summary>
+public static class AssetPackValidator
+{
+    /// <summary>Checks a saved pack and its exact dependencies from the specified directory or its own directory.</summary>
+    public static AssetPackReport Validate(
+        string path,
+        string? scope = null,
+        Func<string, string?>? credentials = null,
+        CancellationToken cancellation = default) =>
+        Inspect(path, scope, null, null, credentials, cancellation);
+
+    /// <summary>Checks an open draft as it exists in memory. The caller retains ownership of the archive.</summary>
+    public static AssetPackReport Validate(
+        AssetsFile archive,
+        string? scope = null,
+        Func<string, string?>? credentials = null,
+        CancellationToken cancellation = default) =>
+        Inspect(archive.SourcePath ?? "draft.gaf", scope, archive, null, credentials, cancellation);
+
+    /// <summary>Checks the game against exactly the selected packs. Each provider may still use only declared dependencies.</summary>
+    public static AssetPackReport ValidateGame(
+        string gamePath,
+        IEnumerable<string> packPaths,
+        Func<string, string?>? credentials = null,
+        CancellationToken cancellation = default) =>
+        Inspect(gamePath, null, null, packPaths.ToArray(), credentials, cancellation);
+
+    private sealed record Snapshot(
+        string Path,
+        AssetPackManifest? Manifest,
+        DefinitionReferenceDiscovery.Content[] Entries)
+    {
+        internal AssetPackManifest RequiredManifest =>
+            Manifest ?? throw new InvalidDataException($"Missing {AssetPackManifest.EntryName} in '{Path}'.");
+    }
+
+    private static AssetPackReport Inspect(
+        string path,
+        string? scope,
+        AssetsFile? draft,
+        string[]? gameProviders,
+        Func<string, string?>? credentials,
+        CancellationToken cancellation)
+    {
+        var problems = new List<AssetPackDiagnostic>();
+        var providers = new Dictionary<string, Snapshot>(StringComparer.Ordinal);
+        var order = new List<AssetPackProvider>();
+        var source = Path.GetFullPath(path);
+
+        try
+        {
+            var root = draft is null ? Read(source) : Capture(source, draft);
+
+            if (gameProviders is null)
+            {
+                var directory = Path.GetFullPath(scope ?? Path.GetDirectoryName(source)!);
+                providers.Add(root.RequiredManifest.Id, root);
+                var pending = new Queue<Snapshot>();
+                pending.Enqueue(root);
+
+                while (pending.TryDequeue(out var consumer))
+                {
+                    foreach (var dependency in consumer.RequiredManifest.Dependencies)
+                    {
+                        cancellation.ThrowIfCancellationRequested();
+
+                        if (providers.ContainsKey(dependency.Id))
+                            continue;
+
+                        // IDs are validated portable file stems. Do not probe arbitrary archive paths from content.
+                        var candidate = Path.Combine(directory, dependency.Id + ".gaf");
+                        source = $"{consumer.Path} requires '{dependency.Id}' {dependency.Version} at {candidate}";
+                        var provider = Read(candidate);
+
+                        if (provider.RequiredManifest.Id != dependency.Id)
+                            throw new InvalidDataException($"Found pack '{provider.RequiredManifest.Id}' instead.");
+
+                        providers.Add(dependency.Id, provider);
+                        pending.Enqueue(provider);
+                    }
+                }
+            }
+            else
+            {
+                foreach (var file in gameProviders)
+                {
+                    source = Path.GetFullPath(file);
+                    var provider = Read(source);
+
+                    if (!providers.TryAdd(provider.RequiredManifest.Id, provider))
+                        throw new InvalidDataException($"Multiple providers of '{provider.RequiredManifest.Id}'.");
+                }
+            }
+
+            source = root.Path;
+            var selected = AssetPackLoadOrder.Resolve(providers.Values.Select(pack => pack.RequiredManifest));
+            var closures = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+            var keys = new Dictionary<(string Kind, string Key), string>();
+
+            foreach (var manifest in selected)
+            {
+                var pack = providers[manifest.Id];
+                var allowed = new HashSet<string>(StringComparer.Ordinal) { manifest.Id };
+
+                foreach (var dependency in manifest.Dependencies)
+                    allowed.UnionWith(closures[dependency.Id]);
+
+                closures.Add(manifest.Id, allowed);
+                order.Add(new(manifest.Id, manifest.Version, pack.Path));
+                Check(pack, allowed.SelectMany(id => providers[id].Entries), keys, problems, cancellation);
+            }
+
+            if (gameProviders is not null)
+                Check(root, providers.Values.SelectMany(pack => pack.Entries).Concat(root.Entries), keys, problems, cancellation);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            problems.Add(new("pack.dependency", source, ex.Message));
+        }
+
+        return new(order, problems);
+
+        Snapshot Read(string file)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            DefinitionReferenceDiscovery.CheckPath(file);
+            if (!File.Exists(file))
+                throw new FileNotFoundException($"Archive not found: {file}", file);
+
+            var password = credentials?.Invoke(file);
+            AssetsFile.Validate(file, password);
+            using var archive = AssetsFile.LoadOrCreate(file, password, encrypt: false, register: false);
+            return Capture(file, archive);
+        }
+
+        Snapshot Capture(string file, AssetsFile archive)
+        {
+            var manifest = AssetPackManifest.Read(archive);
+            var entries = new List<DefinitionReferenceDiscovery.Content>();
+
+            foreach (var (entry, bytes) in AssetImportPlan.Snapshot(archive))
+            {
+                cancellation.ThrowIfCancellationRequested();
+                SafeFilePath.ValidateRelative(entry.AssetName);
+                entries.Add(new(new(entry.AssetType, file, entry.AssetName), bytes));
+            }
+
+            return new(file, manifest, entries.ToArray());
+        }
+    }
+
+    private static void Check(
+        Snapshot pack,
+        IEnumerable<DefinitionReferenceDiscovery.Content> allowed,
+        Dictionary<(string Kind, string Key), string> keys,
+        List<AssetPackDiagnostic> problems,
+        CancellationToken cancellation)
+    {
+        var scan = new DefinitionReferenceDiscovery(pack.Path, allowed, cancellation);
+        var diagnostics = new ProjectContentDiagnostics();
+
+        foreach (var entry in pack.Entries)
+        {
+            cancellation.ThrowIfCancellationRequested();
+
+            if (!PackDefinitionDocument.IsNative(entry.Location.AssetType))
+                continue;
+
+            var source = entry.Location.ToString();
+
+            try
+            {
+                var first = scan.Found.Count;
+                entry.Document = SemanticPackPlan.Discover(
+                    entry.Location, entry.Bytes, Resolve, scan.Found.Add, cancellation,
+                    (reference, error) => problems.Add(new("pack.reference", reference?.ReferencePath ?? source, error.Message)),
+                    (member, uri, field) => problems.Add(new("pack.uri", source, $"{member}.{field} uses external URI {uri}.", true)));
+
+                foreach (var (identity, member) in entry.Document!.Members())
+                {
+                    switch (member)
+                    {
+                        case AudioDefinition group:
+                            foreach (var resource in group.Resources)
+                                Register("audio resource", resource.Key);
+
+                            break;
+                        case VideoDefinition:
+                            // Video metadata is returned to the caller without global registration.
+                            break;
+                        case AnimationStateMachineDefinition:
+                            Register("state machine", identity, ignoreCase: true);
+                            break;
+                        default:
+                            var type = entry.Location.AssetType;
+                            Register(type.ToString(), identity, type is AssetTypes.AnimationDefinition or AssetTypes.SpriteDefinition);
+                            break;
+                    }
+                }
+
+                diagnostics.CheckDocument(scan, entry, first, cancellation);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                problems.Add(new("pack.definition", source, ex.Message));
+            }
+
+            (AssetLocation, byte[]) Resolve(AssetLocation? location, AssetTypes type, string? selector, bool machine)
+            {
+                // Native paths guide the editor. Runtime lookup uses the logical key. A stale
+                // hint is recoverable only if the declared closure itself supplies the key.
+                if (location is not null && selector is not null && PackDefinitionDocument.IsNative(type) &&
+                    !scan.Includes(location))
+                {
+                    var fallback = scan.Resolve(null, type, selector, machine);
+                    problems.Add(new("pack.hint", source, $"Stale source {location} for '{selector}'. Found {fallback.Location}.", true));
+                    return (fallback.Location, fallback.Bytes);
+                }
+
+                var dependency = scan.Resolve(location, type, selector, machine);
+                return (dependency.Location, dependency.Bytes);
+            }
+
+            void Register(string kind, string key, bool ignoreCase = false)
+            {
+                if (pack.Manifest is { } manifest && !key.StartsWith(manifest.Id + ".", StringComparison.Ordinal))
+                    problems.Add(new("pack.prefix", source, $"{kind} '{key}' must start with '{manifest.Id}.' for distribution."));
+
+                var identity = (kind, ignoreCase ? key.ToUpperInvariant() : key);
+
+                if (!keys.TryAdd(identity, source))
+                    problems.Add(new("pack.duplicate", source, $"{kind} '{key}' also supplied by {keys[identity]}."));
+            }
+        }
+
+        foreach (var issue in diagnostics.Problems)
+            problems.Add(new("pack.media", issue.Source, issue.Message));
+    }
+}

@@ -44,7 +44,9 @@ public sealed class ProjectContentDiagnostics
 
     private readonly Dictionary<(string Document, string Selector), Dictionary<string, (long Columns, long Rows)>> _regionGrids = new();
 
-    private ProjectContentDiagnostics()
+    internal IReadOnlyList<ReferenceScanProblem> Problems => _problems;
+
+    internal ProjectContentDiagnostics()
     {
     }
 
