@@ -35,10 +35,10 @@ internal sealed class HelpCommand : Command
             "[cyan]gondwana add winforms|avalonia|blazor[/]",
             "Add a platform host to the existing game solution, reusing Shared and its GAF.");
 
-        table.AddRow("[cyan]gondwana packs find <directory>[/]", "Find local asset packs.");
+        table.AddRow("[cyan]gondwana packs find <directory>[/]", "Find local GAF files.");
         table.AddRow("[cyan]gondwana packs list[/]", "List installed packs and local edits.");
         table.AddRow("[cyan]gondwana packs install|update <file>[/]", "Preview a project change. Add --commit to apply.");
-        table.AddRow("[cyan]gondwana packs remove <id>[/]", "Preview a removal. Add --commit to apply.");
+        table.AddRow("[cyan]gondwana packs remove <filename>[/]", "Preview a removal. Add --commit to apply.");
 
         table.AddRow("[cyan]gondwana serve[/]", "Serve a published browser build with WASM isolation headers.");
 
@@ -59,15 +59,15 @@ internal sealed class HelpCommand : Command
         table.AddRow("[cyan]gondwana audio info <file>[/]", "Inspect GSND members and references.");
         table.AddRow("[cyan]gondwana audio validate <file>[/]", "Validate GSND structure and direct references.");
 
-        table.AddRow("[cyan]gondwana assets inspect <file>[/]", "Show bundle summary, pack metadata and entry sizes.");
+        table.AddRow("[cyan]gondwana assets inspect <file>[/]", "Show bundle summary and entry sizes.");
 
         table.AddRow(
             "[cyan]gondwana assets validate <file>[/]",
             "Validate archive integrity, paths, and tilesheet contents.");
 
         table.AddRow(
-            "[cyan]gondwana assets validate <file> --pack --scope <directory> --json[/]",
-            "Validate a reusable pack and its declared providers, and report load order.");
+            "[cyan]gondwana assets validate <file> --pack --json[/]",
+            "Check for missing assets and key collisions in a self-contained pack.");
 
         table.AddRow(
             "[cyan]gondwana assets unpack <file> <output>[/]",
@@ -135,7 +135,6 @@ internal sealed class HelpCommand : Command
         table.AddRow("[cyan]gondwana templates list[/]", "List installed Gondwana templates.");
         table.AddRow("[cyan]gondwana pack[/]", "Pack a directory of files into an asset bundle (shorthand).");
         table.AddRow("[cyan]gondwana assets pack[/]", "Pack a directory of files into an asset bundle.");
-        table.AddRow("[cyan]gondwana assets pack <source> <output> --manifest <file>[/]", "Build and validate a reusable GAF.");
         table.AddRow("[cyan]gondwana assets import <source> <archive>[/]", "Preview or commit a semantic import.");
 
         table.AddRow("[cyan]gondwana assets replace <source> <archive>[/]", "Preview or commit raw replacement of a typed entry.");

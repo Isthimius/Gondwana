@@ -29,33 +29,23 @@ public sealed partial class GameContent
             sourcePath: origin);
     }
 
-    /// <summary>Open and check every selected pack before registering any definitions.</summary>
+    /// <summary>Open the selected GAFs before registering any definitions.</summary>
     public void OpenPacks(Func<string, Stream> open, Func<AssetsFile, LoadedContent>? loadAtStartup = null)
     {
         if (_packs.Count != 0 || _loadStarted)
             throw new InvalidOperationException("Game content has already been opened.");
 
-        var manifests = new List<AssetPackManifest>();
         var path = AssetPackInventory.FileName;
 
         try
         {
-            foreach (var pack in Inventory.Value.Packs)
+            foreach (var relativePath in PackPaths)
             {
-                path = pack.RelativePath;
+                path = relativePath;
                 using var stream = open(path);
-                var archive = OpenArchive(stream, path);
-                _packs.Add(archive);
-                var manifest = AssetPackManifest.Read(archive);
-
-                if (manifest?.Id != pack.Id || manifest.Version != pack.Version)
-                    throw new InvalidDataException($"Expected pack '{pack.Id}' version {pack.Version}.");
-
-                manifests.Add(manifest);
+                _packs.Add(OpenArchive(stream, path));
             }
 
-            path = AssetPackInventory.FileName;
-            Inventory.Value.Verify(manifests);
             _loadAtStartup = loadAtStartup;
         }
         catch (Exception ex)
@@ -65,7 +55,7 @@ public sealed partial class GameContent
         }
     }
 
-    /// <summary>Load providers before consumers. Only the game chooses the initial scene.</summary>
+    /// <summary>Load the installed GAFs in order, then load the game and return its scenes.</summary>
     public LoadedContent LoadAll()
     {
         if (_loadStarted)

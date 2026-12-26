@@ -10,8 +10,8 @@ namespace Gondwana.Tests.Templates;
 [Collection("Global engine state")]
 public sealed class TemplateAssetPackTests : IDisposable
 {
-    private const string Support = "packs/siege.support.gaf";
-    private const string Towers = "packs/siege.fortifications.gaf";
+    private const string Support = "packs/Keep2.gaf";
+    private const string Towers = "packs/Bear.gaf";
     private readonly GameContent _content = new();
 
     [Fact]
@@ -28,15 +28,21 @@ public sealed class TemplateAssetPackTests : IDisposable
         Assert.Equal([Support, Towers], GameContent.PackPaths);
         var before = AssetManager.Instance.Count;
         OpenGame();
-        _content.OpenPacks(path => Pack(path));
-        Assert.Null(SpriteManager.Instance.GetTemplate("siege.fortifications.tower"));
+        var loaded = new List<string?>();
+        _content.OpenPacks(path => Pack(path), archive =>
+        {
+            loaded.Add(Path.GetFileName(archive.SourcePath));
+            return Engine.Instance.Serializers.LoadAll(archive);
+        });
+        Assert.Null(SpriteManager.Instance.GetTemplate("tower"));
 
         var scene = new GameScene(_content).CreateInitialScene();
 
+        Assert.Equal(["Keep2.gaf", "Bear.gaf", GameContent.ArchiveName], loaded);
         Assert.Equal("Main", scene.ID);
         var sprite = Assert.Single(SpriteManager.Instance.AllSprites, item => item.SceneLayer.Scene == scene);
-        Assert.Same(SpriteManager.Instance.GetTemplate("siege.fortifications.tower"), sprite.Template);
-        Assert.NotNull(SpriteManager.Instance.GetTemplate("siege.support.tower"));
+        Assert.Same(SpriteManager.Instance.GetTemplate("tower"), sprite.Template);
+        Assert.NotNull(SpriteManager.Instance.GetTemplate("support"));
         Assert.Equal(before + 3, AssetManager.Instance.Count);
         Assert.Contains(AssetManager.Instance.GetAll(), archive =>
             archive.SourcePath == Path.GetFullPath(Path.Combine("assets", Towers)));
@@ -45,20 +51,18 @@ public sealed class TemplateAssetPackTests : IDisposable
         Assert.Equal(before, AssetManager.Instance.Count);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void RejectsSwappedFilesOrWrongDependenciesBeforeLoading(bool swap)
+    [Fact]
+    public void MissingSecondFileClosesTheFirstBeforeLoadingDefinitions()
     {
         OpenGame();
         var before = AssetManager.Instance.Count;
         var error = Assert.Throws<InvalidDataException>(() =>
-            _content.OpenPacks(path => swap ? Pack(path == Support ? Towers : Support) : Pack(path, "2.0.0")));
+            _content.OpenPacks(path => path == Towers ? throw new FileNotFoundException() : Pack(path)));
 
-        Assert.Contains(swap ? Support : "2.0.0", error.Message);
+        Assert.Contains(Towers, error.Message);
         Assert.Equal(before, AssetManager.Instance.Count);
         Assert.Throws<InvalidOperationException>(() => _content.LoadAll());
-        Assert.Null(SpriteManager.Instance.GetTemplate("siege.support.tower"));
+        Assert.Null(SpriteManager.Instance.GetTemplate("support"));
         Assert.Null(SceneManager.Instance.Get("Main"));
     }
 
@@ -74,8 +78,8 @@ public sealed class TemplateAssetPackTests : IDisposable
 
         Assert.Contains(breakGame ? GameContent.ArchiveName : Path.GetFileName(Towers), error.Message);
         Assert.Same(Scene.Empty, gameScene.Current);
-        Assert.NotNull(SpriteManager.Instance.GetTemplate("siege.support.tower"));
-        Assert.Contains(AssetManager.Instance.GetAll(), archive => archive.SourcePath?.EndsWith("siege.support.gaf") == true);
+        Assert.NotNull(SpriteManager.Instance.GetTemplate("support"));
+        Assert.Contains(AssetManager.Instance.GetAll(), archive => Path.GetFileName(archive.SourcePath) == Path.GetFileName(Support));
         Assert.Throws<InvalidOperationException>(() => gameScene.CreateInitialScene());
     }
 
@@ -88,18 +92,18 @@ public sealed class TemplateAssetPackTests : IDisposable
         using var failed = new StartupHost(breakGame, !breakGame);
         Assert.Throws<InvalidDataException>(() => failed.Initialize());
         Assert.Null(failed.Scene);
-        Assert.NotNull(SpriteManager.Instance.GetTemplate("siege.support.tower"));
+        Assert.NotNull(SpriteManager.Instance.GetTemplate("support"));
 
         failed.Dispose();
 
         Assert.True(failed.ReleasedBeforeClosingArchives);
         Assert.Equal(archives, AssetManager.Instance.Count);
-        Assert.Null(SpriteManager.Instance.GetTemplate("siege.fortifications.tower"));
+        Assert.Null(SpriteManager.Instance.GetTemplate("tower"));
 
         using var next = new StartupHost();
         next.StartContent();
         Assert.Equal("Main", next.Scene!.ID);
-        Assert.NotNull(SpriteManager.Instance.GetTemplate("siege.fortifications.tower"));
+        Assert.NotNull(SpriteManager.Instance.GetTemplate("tower"));
     }
 
     [Fact]
@@ -112,8 +116,8 @@ public sealed class TemplateAssetPackTests : IDisposable
         {
             using var failed = new StartupHost(breakGame: true);
             Assert.Throws<InvalidDataException>(() => failed.Initialize());
-            Assert.True(sprites.RemoveTemplate("siege.support.tower"));
-            var replacement = sprites.CreateTemplate("siege.support.tower");
+            Assert.True(sprites.RemoveTemplate("support"));
+            var replacement = sprites.CreateTemplate("support");
 
             failed.Dispose();
 
@@ -146,8 +150,8 @@ public sealed class TemplateAssetPackTests : IDisposable
 
         protected override void OnDisposed()
         {
-            ReleasedBeforeClosingArchives = SpriteManager.Instance.GetTemplate("siege.support.tower") is null &&
-                AssetManager.Instance.GetAll().Any(archive => archive.SourcePath?.EndsWith("siege.support.gaf") == true);
+            ReleasedBeforeClosingArchives = SpriteManager.Instance.GetTemplate("support") is null &&
+                AssetManager.Instance.GetAll().Any(archive => Path.GetFileName(archive.SourcePath) == Path.GetFileName(Support));
             _content.Dispose();
         }
     }
@@ -158,25 +162,15 @@ public sealed class TemplateAssetPackTests : IDisposable
     {
         using var game = Archive(("SceneDefinition_Main.gscn", broken ? "malformed" : """
             { "ID": "Main", "Layers": [{ "ID": "actors", "Columns": 1, "Rows": 1,
-              "Sprites": [{ "TemplateKey": "siege.fortifications.tower" }] }] }
+              "Sprites": [{ "TemplateKey": "tower" }] }] }
             """));
         content.LoadAssets(game);
     }
 
-    private static MemoryStream Pack(string path, string required = "1.0.0", bool broken = false)
+    private static MemoryStream Pack(string path, bool broken = false)
     {
-        var id = Path.GetFileNameWithoutExtension(path);
-        var manifest = new AssetPackManifest
-        {
-            Id = id,
-            Version = "1.0.0",
-            DisplayName = id,
-            Dependencies = path == Towers ? [new() { Id = "siege.support", Version = required }] : []
-        };
-
-        return Archive(
-            ("Misc_gondwana.pack.json", manifest.ToJson()),
-            ("SpriteDefinition_units.gspr", broken ? "malformed" : $$"""{"Key":"{{id}}.tower"}"""));
+        var key = path == Support ? "support" : "tower";
+        return Archive(("SpriteDefinition_units.gspr", broken ? "malformed" : $$"""{"Key":"{{key}}"}"""));
     }
 
     private static MemoryStream Archive(params (string Entry, string Json)[] files)
@@ -199,8 +193,8 @@ public sealed class TemplateAssetPackTests : IDisposable
     public void Dispose()
     {
         SceneManager.Instance.Get("Main")?.Dispose();
-        SpriteManager.Instance.RemoveTemplate("siege.fortifications.tower");
-        SpriteManager.Instance.RemoveTemplate("siege.support.tower");
+        SpriteManager.Instance.RemoveTemplate("tower");
+        SpriteManager.Instance.RemoveTemplate("support");
         _content.Dispose();
     }
 }

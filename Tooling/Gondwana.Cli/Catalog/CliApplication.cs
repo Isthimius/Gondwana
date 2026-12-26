@@ -69,11 +69,11 @@ internal static class CliApplication
             {
                 branch.SetDescription("Discover and manage project-local asset packs.");
                 branch.AddCommand<FindPacksCommand>("find")
-                    .WithDescription("List asset packs in a local directory.")
+                    .WithDescription("Find GAF files in a local directory.")
                     .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("directory", "directory");
                 branch.AddCommand<ListPacksCommand>("list")
-                    .WithDescription("Show installed versions and locally modified packs.")
+                    .WithDescription("Show installed GAF files and local edits.")
                     .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("--project", "file-or-directory", extensions: [".csproj", ".sln"]);
 
@@ -143,17 +143,16 @@ internal static class CliApplication
                     .WithHint("--type", "choice", choices: Enum.GetNames<AssetTypes>());
 
                 branch.AddCommand<AssetsPackCommand>("pack")
-                    .WithDescription("Pack a directory into a bundle, optionally using a reusable asset pack manifest.")
-                    .WithExample("assets", "pack", "./Fortifications", "./Packs/siege.gaf", "--manifest", "./siege.json")
+                    .WithDescription("Pack a directory into a bundle (also available as gondwana pack).")
+                    .WithExample("assets", "pack", "./Fortifications", "./Packs/siege.gaf")
                     .WithEffect("mutating", studioAllowed: true)
-                    .WithHint("--manifest", "file", extensions: [".json"])
                     .WithHint("source", "directory")
                     .WithHint("output", "file", extensions: [".gaf", ".zip", ".assets"]);
 
                 branch.AddCommand<AssetsListCommand>("list").WithDescription("List bundle entries and byte sizes.")
                     .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("file", "file", extensions: [".gaf", ".zip", ".assets"]);
-                branch.AddCommand<AssetsInspectCommand>("inspect").WithDescription("Show bundle entries and any asset pack metadata.")
+                branch.AddCommand<AssetsInspectCommand>("inspect").WithDescription("Show bundle summary and entries.")
                     .WithExample("assets", "inspect", "./Packs/siege.gaf")
                     .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("file", "file", extensions: [".gaf", ".zip", ".assets"]);
@@ -171,10 +170,9 @@ internal static class CliApplication
                     .WithAliasOf("assets unpack");
 
                 branch.AddCommand<AssetsValidateCommand>("validate")
-                    .WithDescription("Validate bundle integrity and tilesheets or a pack and its declared dependencies.")
-                    .WithExample("assets", "validate", "./Packs/siege.gaf", "--pack", "--scope", "./Packs", "--json")
+                    .WithDescription("Validate bundle integrity and tilesheets. Use --pack to check for missing assets and key collisions.")
+                    .WithExample("assets", "validate", "./Packs/siege.gaf", "--pack", "--json")
                     .WithEffect("readOnly", studioAllowed: true)
-                    .WithHint("--scope", "directory")
                     .WithHint("--credentials", "file", extensions: [".json"], sensitive: true)
                     .WithHint("file", "file", extensions: [".gaf", ".zip", ".assets"]);
 
@@ -375,9 +373,8 @@ internal static class CliApplication
         root.AddCommand<AssetsPackCommand>("pack")
             .WithDescription("Pack a directory of files into an asset bundle.")
             .WithExample("pack", "./Assets", "./game.assets")
-            .WithExample("pack", "./Fortifications", "./Packs/siege.gaf", "--manifest", "./siege.json")
+            .WithExample("pack", "./Fortifications", "./Packs/siege.gaf")
             .WithEffect("mutating", studioAllowed: true)
-            .WithHint("--manifest", "file", extensions: [".json"])
             .WithHint("source", "directory")
             .WithHint("output", "file", extensions: [".gaf", ".zip", ".assets"])
             .WithAliasOf("assets pack");

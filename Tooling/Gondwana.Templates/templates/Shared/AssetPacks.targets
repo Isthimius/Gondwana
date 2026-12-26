@@ -18,21 +18,21 @@
                     if (packs == null || (string)packs.Attribute("type") != "array")
                         throw new InvalidDataException("Expected a packs array in " + Inventory);
 
-                    var ids = packs.Elements("item").Select(row => (string)row.Element("id")).ToArray();
+                    var names = packs.Elements("item").Select(row => (string)row.Element("fileName")).ToArray();
 
-                    // Restrict paths to portable pack IDs. GameContent verifies the full inventory and manifests.
-                    foreach (var id in ids)
+                    // Match AssetPackInventory.IsValidFileName before passing paths to MSBuild.
+                    foreach (var name in names)
                     {
-                        if (string.IsNullOrEmpty(id) || id.Length > 251 ||
-                            !Regex.IsMatch(id, @"\A[a-z0-9]+(?:[.-][a-z0-9]+)*\z") ||
-                            Regex.IsMatch(id, @"\A(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|\z)"))
-                            throw new InvalidDataException("Invalid pack ID in " + Inventory);
+                        if (string.IsNullOrEmpty(name) || name.Length > 255 ||
+                            !Regex.IsMatch(name, @"\A[A-Za-z0-9_-][A-Za-z0-9_. -]*\.[gG][aA][fF]\z") ||
+                            Regex.IsMatch(name.ToUpperInvariant(), @"\A(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]) *\."))
+                            throw new InvalidDataException("Invalid GAF filename in " + Inventory);
                     }
 
-                    if (ids.Distinct().Count() != ids.Length)
-                        throw new InvalidDataException("Duplicate pack ID in " + Inventory);
+                    if (names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Length)
+                        throw new InvalidDataException("Duplicate GAF filename in " + Inventory);
 
-                    Paths = ids.Select(id => "packs/" + id + ".gaf").ToArray();
+                    Paths = names.Select(name => "packs/" + name).ToArray();
                 }
             ]]></Code>
         </Task>

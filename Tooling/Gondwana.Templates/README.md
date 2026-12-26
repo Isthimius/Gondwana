@@ -35,7 +35,7 @@ Each `dotnet new` template creates one solution with **two projects**. The Share
 | `Shared/Game.cs` | Initialization, simulation updates and cleanup |
 | `Shared/GameContent.cs` | Open the archive and load extra assets such as raw images |
 | `Shared/GameScene.cs` | Select the initial scene and configure views |
-| `Shared/GameContent.AssetPacks.cs` | Check the optional inventory and load pack definitions before the game |
+| `Shared/GameContent.AssetPacks.cs` | Load the installed GAFs in order before the game |
 | `Shared/GameObjects.cs` | Sprites and direct drawings |
 | `Shared/GameInput.cs` | Input subscriptions and responses shared across hosts |
 | `Shared/assets/MyGame.gaf` | The editable source archive, including `Main.gscn` |
@@ -61,16 +61,16 @@ Desktop builds copy the archive to `assets/` beside the executable. Blazor stage
 
 ### Use an optional asset pack
 
-The starter game needs only its own GAF. To add a local pack, run the following from the game directory. Review the first command's proposed changes before applying them.
+The starter game needs only its own GAF. To load another GAF at startup, run these commands from the game directory. Review the preview before committing.
 
 ```bash
-gondwana packs install ../Packs/siege.fortifications.gaf
-gondwana packs install ../Packs/siege.fortifications.gaf --commit
+gondwana packs install ../Packs/Keep2.gaf
+gondwana packs install ../Packs/Keep2.gaf --commit
 ```
 
-Commit `Shared/assets/packs.json` and the editable copies in `Shared/assets/packs/` together. Rebuild after changes. The shared build target stages only the selected GAFs, and Shared embeds the inventory for the browser. Blazor requests the GAFs by their exact app-relative paths. With no inventory, startup requests only the game GAF.
+The CLI copies `Keep2.gaf` unchanged into `Shared/assets/packs/`. It records the filename and a hash in `Shared/assets/packs.json` so it can spot local edits before an update or removal. Commit the list and the copies together, then rebuild. The hosts stage only listed files. Blazor reads the list from the Shared assembly and downloads each GAF by its exact filename.
 
-`GameContent.OpenPacks` checks pack identities and dependency order. `GameContent.LoadAll()` loads each archive once, ending with the game. Choose the starting scene in `GameScene.cs`. If a later archive fails, fix the reported file and restart the game. Earlier loads stay registered until shutdown.
+`GameContent.OpenPacks` opens the files. `GameContent.LoadAll()` loads them in installation order, followed by the game's own archive. If one GAF uses sprites from another, install the sprites first. Choose the starting scene in `GameScene.cs`. If loading fails, fix the reported file and restart the game. Earlier loads stay registered until shutdown.
 
 For an existing game, see [Game Hosts and Application Startup](https://github.com/Isthimius/Gondwana/wiki/Game-Hosts-and-Application-Startup#using-installed-asset-packs) for the files to adopt. Adding a host leaves existing shared game code alone.
 
