@@ -25,6 +25,9 @@ public sealed partial class AssetRelocationPlan
     /// <summary>Gets the prepared human-readable review, including scope limitations.</summary>
     public IReadOnlyList<string> Preview => _preview.AsReadOnly();
 
+    /// <summary>Gets the number of existing typed entries that the reviewed move will replace.</summary>
+    public int ReplacementCount { get; private set; }
+
     /// <summary>Gets every file written or retired; hosts must protect open documents at these paths.</summary>
     public IReadOnlyList<string> AffectedFiles => _looseWrites.Keys.Concat(_archiveWrites.Keys).Concat(_removals)
         .Distinct(DefinitionReferenceDiscovery.Paths).ToArray();
@@ -58,6 +61,66 @@ public sealed partial class AssetRelocationPlan
             mappings);
 
         plan.Prepare(credentials, cancellation);
+        return plan;
+    }
+
+    /// <summary>Prepares moving selected loose files into a saved archive, allowing only their exact typed entries to be replaced.</summary>
+    /// <remarks>Review the replacement lines and affected files before committing. Other relocation operations still reject collisions.</remarks>
+    /// <param name="scope">Directory/project scope or single GAF for inbound reference discovery.</param>
+    /// <param name="archivePath">Existing destination archive on disk.</param>
+    /// <param name="sources">Loose files with their selected destination types and entry names.</param>
+    /// <param name="encryptEmptyArchive">The editor's encryption setting when there are no entries to inspect.</param>
+    /// <param name="credentials">Per-archive credential provider.</param>
+    /// <param name="cancellation">Cancellation token.</param>
+    /// <returns>A validated plan that retires the selected files only after installing all changes.</returns>
+    public static AssetRelocationPlan CreateArchiveMove(
+        string scope,
+        string archivePath,
+        IEnumerable<AssetImportSource> sources,
+        Func<string, string?>? credentials = null,
+        bool? encryptEmptyArchive = null,
+        CancellationToken cancellation = default)
+    {
+        ArgumentNullException.ThrowIfNull(sources);
+        cancellation.ThrowIfCancellationRequested();
+        archivePath = Path.GetFullPath(archivePath);
+
+        if (!File.Exists(archivePath))
+            throw new FileNotFoundException("Save the destination archive before moving files into it.", archivePath);
+
+        var paths = new HashSet<string>(DefinitionReferenceDiscovery.Paths);
+        var mappings = new List<ReferenceRelocation>();
+
+        foreach (var source in sources)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            var path = Path.GetFullPath(source.FilePath);
+
+            if (DefinitionReferenceDiscovery.Paths.Equals(path, archivePath) || !paths.Add(path))
+                throw new InvalidDataException($"Select each loose file once and exclude the destination archive: {path}.");
+
+            if (!Enum.IsDefined(source.AssetType) || string.IsNullOrWhiteSpace(source.EntryName))
+                throw new InvalidDataException($"Select an asset type and entry name for {path}.");
+
+            mappings.Add(new(new(source.AssetType, path), new(source.AssetType, archivePath, source.EntryName)));
+        }
+
+        if (mappings.Count == 0)
+            throw new InvalidDataException("Select at least one loose file to move.");
+
+        var scan = DefinitionReferenceDiscovery.Inventory(scope, credentials, cancellation);
+        scan.Include(archivePath, archive: true);
+        var plan = new AssetRelocationPlan(scan, mappings);
+        var archive = plan.WritableArchive(archivePath);
+
+        // An empty ZIP has no entry headers from which to recover the original AES choice.
+        if (archive.Entries.Count == 0)
+            plan._archiveWrites[archivePath] = archive with
+            {
+                Encrypt = encryptEmptyArchive ?? !string.IsNullOrEmpty(archive.Password)
+            };
+
+        plan.Prepare(credentials, cancellation, paths);
         return plan;
     }
 
@@ -104,7 +167,10 @@ public sealed partial class AssetRelocationPlan
             throw new IOException($"Destination exists: {path}.");
     }
 
-    private void Prepare(Func<string, string?>? credentials, CancellationToken cancellation)
+    private void Prepare(
+        Func<string, string?>? credentials,
+        CancellationToken cancellation,
+        HashSet<string>? archiveMoveSources = null)
     {
         SafeFilePath.ValidateDestinations(
             _mappings.Select(m => (m.Destination.Path, m.Destination.AssetEntryName is not null)));
@@ -176,7 +242,22 @@ public sealed partial class AssetRelocationPlan
 
                 if (existing.Entries.ContainsKey(
                         new() { AssetType = destination.AssetType, AssetName = destination.AssetEntryName }))
-                    throw new InvalidDataException($"Destination entry exists: {destination}.");
+                {
+                    if (archiveMoveSources is null)
+                        throw new InvalidDataException($"Destination entry exists: {destination}.");
+
+                    ReplacementCount++;
+                    _preview.Add($"Replace: {destination}");
+                }
+
+                if (archiveMoveSources is not null)
+                {
+                    // Resolve explicit packed selectors against the incoming members. Analyze each incoming
+                    // document just once at its loose path, where its original relative references are valid.
+                    var key = DefinitionReferenceDiscovery.Key(destination);
+                    _scan.Included.Remove(key);
+                    _scan.Contents[key] = new(destination, content.Bytes);
+                }
             }
 
             _preview.Add($"Move {source} → {destination}");
@@ -254,7 +335,8 @@ public sealed partial class AssetRelocationPlan
                             out var target))
                         return target;
 
-                    if (location is not null && sourceKeys.Contains(DefinitionReferenceDiscovery.Key(location)))
+                    if (location is not null && (sourceKeys.Contains(DefinitionReferenceDiscovery.Key(location)) ||
+                            (location.AssetEntryName is null && archiveMoveSources?.Contains(location.Path) == true)))
                         throw new InvalidDataException($"Reference still targets retired resource: {location}.");
 
                     var external = _scan.Resolve(location, type, selector, stateMachine);
@@ -264,7 +346,8 @@ public sealed partial class AssetRelocationPlan
                 cancellation);
 
         _preview.Add(
-            "Conflicts: none. Originals are retired only after destination and reference writes succeed. Save/close affected editors before committing.");
+            (ReplacementCount == 0 ? "Conflicts: none. " : "") +
+            "Originals are retired only after destination and reference writes succeed. Save/close affected editors before committing.");
 
         foreach (var path in AffectedFiles)
             _preview.Add($"Affected file: {path}");

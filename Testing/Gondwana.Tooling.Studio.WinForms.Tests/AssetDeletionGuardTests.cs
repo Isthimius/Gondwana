@@ -16,6 +16,8 @@ public sealed partial class CompositionTests
     [InlineData(144, "Delete")]
     [InlineData(192, "Delete anyway…")]
     [InlineData(144, "Move")]
+    [InlineData(144, "Add and replace")]
+    [InlineData(192, "Move and replace")]
     [InlineData(192, "Rename")]
     public void AssetReviewFitsBothButtonsAndDefaultsToCancel(int dpi, string action) => RunSta(_ =>
     {

@@ -29,9 +29,24 @@ public sealed partial class MainForm
         source.DoDragDrop(CreateAddressDrag(address), DragDropEffects.Copy);
     }
 
-    internal DataObject CreateAddressDrag(ResourceAddress address) => CreateResourceDrag(address) is { } resource
-        ? resource
-        : new ConsoleResourceDrag(address);
+    internal DataObject CreateAddressDrag(ResourceAddress address)
+    {
+        DataObject data = CreateResourceDrag(address) is { } resource
+            ? resource
+            : new ConsoleResourceDrag(address);
+
+        // Preserve the specialized editor payload. OLE FileDrop also lets a separate
+        // GAF process receive a whole loose file, never a member's containing file.
+        var location = address.Location;
+
+        if (address.Member is null && address.FieldPath is null && address.Region is null &&
+            location.AssetEntryName is null && !AssetArchiveFormat.IsArchive(location.Path) && File.Exists(location.Path))
+        {
+            data.SetData(DataFormats.FileDrop, autoConvert: false, new[] { location.Path });
+        }
+
+        return data;
+    }
 
     internal ResourceDragData? CreateResourceDrag(ResourceAddress address) => address.Location.AssetType switch
     {

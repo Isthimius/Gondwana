@@ -287,7 +287,9 @@ internal sealed partial class SemanticPackPlan
         if (found is null && location.AssetEntryName is not null)
             found = FindPacked(location);
 
-        if (_validateReusedTargets && found is not null && _incoming.Contains(found))
+        // A reused packed document still points at the replaced entry, never at its loose source.
+        if (_validateReusedTargets && found is not null && _incoming.Contains(found) &&
+            (!_replacementTargets.Contains(found) || !Same(found.Destination, location)))
             found = null;
 
         if (found is null && _entries.Values.Any(entry => Paths.Equals(entry.Location.Path, location.Path) &&

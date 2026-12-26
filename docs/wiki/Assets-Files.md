@@ -6,15 +6,16 @@ A loose file is one physical resource. A GAF/ZIP is a typed container whose entr
 
 | Operation | Source retained? | Reference behavior | Persistence |
 | --- | --- | --- | --- |
-| Add / Import | Yes | Rebase imported documents; optionally copy dependencies | Unsaved editor changes until Save |
+| Add / Import → Add | Yes | Rebase imported documents and optionally copy dependencies | Unsaved editor changes until Save |
+| Add / Import or Replace → Move | No, after successful commit | Update in-scope references and rebase moved documents | Reviewed disk transaction |
 | Pack | Yes | Relocate included dependencies into typed entries | Writes the output GAF |
 | Unpack / Export | Yes | Rebase copies; omitted dependencies remain packed | Writes loose copies |
 | Save As / Copy | Yes | Rebase copied content's outbound references only | Writes a new archive |
 | Rename / Move | No, after successful commit | Update discovered inbound references and rebase outbound references | Reviewed disk transaction |
 | Delete | No, after successful commit | Block surviving inbound references unless explicitly forced | Reviewed disk transaction |
-| Replace | Yes, replacement input retained | Same typed entry identity; no automatic dependency repair | Unsaved editor changes until Save |
+| Replace → Add | Yes | Copies bytes to the selected typed entry without dependency repair | Unsaved editor changes until Save |
 
-Replace is a low-level byte replacement, not a relocation or a guarantee that dependent definitions remain valid. Review member identities and dependencies before using it on native documents.
+**Replace → Add** copies raw bytes. Check member identities and dependencies before using it on native documents. The [archive editor workflow](#semantic-gaf-add--import) explains how to preview replacements and choose whether to keep loose files.
 
 This page owns the workflow overview. [Reference Relocation](Reference-Relocation) owns physical reference semantics, safety guarantees, and deferred capabilities. [CLI Cheatsheet](Gondwana-CLI-Cheatsheet) documents command syntax; [Studio](Gondwana-Studio) and [Studio & Desktop Tools](Studio-and-Desktop-Tools) describe authoring. Individual format pages own serialization and runtime loading details.
 
@@ -690,23 +691,32 @@ Multi-file export is **not globally atomic**: a crash, power loss, disk failure,
 
 ## Semantic GAF Add / Import
 
-The standalone Assets editor and Studio use the same `AssetEditorControl` workflow:
+Open the destination archive in Studio or the standalone Assets editor. Save edits to loose files first. Both editors read the files from disk.
 
-1. Select one or more loose files in **Add / Import**.
-2. Review the proposed type and destination entry name for each file. Common media types are inferred individually. The editor assigns fixed native types to GTS, GANI, GSCN, GSPR, GSND and GVID. Unknown files default to Misc and can be corrected.
-3. Choose **Import dependencies** to copy the known recursive dependency closure, or **Keep external references** to preserve dependencies outside the destination GAF. Explicitly selected files are still imported in either mode.
-4. Review additions, reused entries, physical reference transformations, and remaining external dependencies. **Import** applies the prepared plan; **Cancel** leaves the archive and dirty state unchanged.
-5. **Save** persists the changes. Import does not save automatically, move/delete source files, or change the borrowed archive instance or its password/encryption settings.
+1. Choose **Add / Import** for one or more files, or drag a loose file from Studio’s **Working Directory** or the standalone **Asset files** tree onto the open archive’s grid or **Preview**. You can drag directly from Studio to a separate standalone window. Windows File Explorer also supports dropping several files at once. Folders, archives, packed entries and individual definition members are excluded from file drops.
+2. Check each **Asset type** and **Destination entry**. GTS, GANI, GSCN, GSPR, GSND and GVID keep their native types. You can correct inferred media types and the `Misc` fallback for unknown files. To target an existing entry directly, start with **Replace** instead. This locks the selected type and name.
+3. Choose **Add…** or **Move…** to preview the changes. The editor warns when both the type and entry name match an existing entry. To keep both versions, change the destination name in **Add / Import**. If the preview lists replacements, the confirmation reads **Add and replace** or **Move and replace**. **Cancel** at either step leaves the archive and loose files unchanged.
+
+| Choice | Loose files and dependencies | When changes take effect |
+| --- | --- | --- |
+| **Add…** | Keeps the originals. Check **Import dependencies with Add** to copy referenced files recursively. Leave it unchecked to keep unselected dependencies external. | Changes stay in memory until **Save**. |
+| **Move…** | Updates discovered references in scope and removes only the selected loose files after all writes succeed. Clear the dependency checkbox to enable Move. | Confirmation commits to disk, refreshes the archive and clears its Undo history. |
+
+**Before moving**, save the archive and close other authoring documents, including any open in another application. Check the scope and affected files in the preview. Studio uses its working directory. The standalone editor uses its own workspace directory, even for a drag from Studio. References outside the inspected scope and arbitrary game code can still point to the old path.
+
+**Replace → Add…** copies the exact bytes into the selected entry without dependency processing. Check that other documents can still resolve any members they use. **Replace → Move…** uses the same reference checks and disk transaction as other moves.
+
+### How Add / Import handles dependencies
 
 Each native file remains one document containing all its logical members, in order. Member identities, animation assignments, scene relationships, audio URIs and video URIs are preserved. References use the current destination GAF path; externally retained paths are rebased relative to its directory. Known dependencies in subdirectories retain paths relative to the first selected file's directory. Dependencies outside that directory use `dependencies/<AssetType>/<filename>`; resources copied from another GAF use `dependencies/<archive-name>/<entry-name>`. All names are shown in the preview.
 
-Existing entries are resolved against the current in-memory archive, including unsaved edits. Exact typed packed references can reuse existing members; logical-only references require a unique member among selected/current documents. A leaf resource at the planned exact typed entry is reused only when its bytes are identical. Reused native documents are checked recursively against their existing references; any external dependencies they already have remain external and appear in the preview, even with Import dependencies selected. Basename matches alone never establish equivalence. Missing/ambiguous sources and conflicting native documents fail clearly. Existing entries are never replaced by Add / Import; change the destination name or supply an explicit source. This workflow does not certify the safety of the separate existing **Replace** command.
+**Add** checks the current archive, including unsaved edits. Only explicitly selected files can replace matching entries. Identical prepared bytes are reused. When replacing a definition, Add checks references to its logical members in the destination archive. It does not scan other archives or loose files for incoming references. A dependency discovered during import cannot overwrite a conflicting entry. Select that file explicitly to assign a different name or review a replacement.
 
-Only explicit physical dependencies are followed recursively; the importer does not scan neighboring folders or arbitrary project code to guess missing source metadata. Include the relevant files in the selection or author explicit sources. Referenced external archives use the destination password when opening is required; archives requiring a different password are not supported by this workflow. URI resources are not downloaded.
+Exact typed packed references can reuse existing members. Logical references require a unique member among selected and existing documents. Reused native documents keep their external dependencies, which appear in the preview even when dependency copying is enabled. A matching filename alone cannot resolve a missing or ambiguous source.
 
-The UI-independent `Gondwana.Tooling.Assets` library owns the dependency analysis shared by CLI and editors and uses Core document serializers and relocation. It buffers a snapshot and all prepared additions before applying them. A stale preview is rejected if archive contents changed. Cancellation or an ordinary multi-entry write failure removes attempted additions, preserving unrelated edits. Apply on the editor thread; this does not provide concurrent-writer synchronization or recovery from process termination/out-of-memory failure.
+The importer follows explicit file references recursively. It does not scan neighboring folders or game code to guess missing sources. Include the relevant files in the selection or author explicit sources. Referenced external archives use the destination password when opening is required; archives requiring a different password are not supported by this workflow. URI resources are not downloaded.
 
-Add / Import remains copy behavior. Reference-aware Move and portable Save As are described below; Delete reviews surviving inbound references as described below.
+The shared `Gondwana.Tooling.Assets` library prepares the additions and replacements against a snapshot. If the archive changes after preview, prepare a new plan. Cancellation or an ordinary write failure rolls back attempted additions and restores replaced bytes, preserving unrelated edits. Apply the plan on the editor thread. The in-memory operation provides no concurrent-writer synchronization or crash recovery.
 
 ## Reference-aware rename and move
 
@@ -714,7 +724,7 @@ Add / Import remains copy behavior. Reference-aware Move and portable Save As ar
 
 A scope is either one GAF or a directory inspected recursively. Directory scans inspect all six native definition formats and `.gaf`/`.zip` archives, excluding `bin`, `obj`, `.git`, `.vs`, and `node_modules`. Explicit source documents and source/destination archives are also inspected. Known external dependencies are validated but their inbound references are not claimed as scanned. Unreadable archives, wrong passwords, malformed documents, missing dependencies, ambiguous logical selectors, and links/junctions cause preflight failure. Each archive has its own credential; there is no shared-password assumption. Logical-only sources must have a unique candidate in the inspected inventory. No basename matching or arbitrary C# rewriting occurs. Audio and video URIs retain their original values.
 
-Supported operations include loose-file rename/move, loose-to-GAF, GAF-to-loose, cross-GAF moves, packed entry rename/path changes, and whole-GAF moves/renames. Native documents retain every logical member, order, names/keys/IDs, and non-location metadata. One document remains one file or typed entry. Inbound references follow exact physical mappings and moved documents rebase outbound references, including references to resources that stay external. Whole-GAF moves map all entries, preserve encryption and untouched binary bytes, and rebase both internal and external references. Case-only changes, swaps/overlapping source-destination identities, and overwriting existing destinations are rejected.
+Supported operations include loose-file rename/move, loose-to-GAF, GAF-to-loose, cross-GAF moves, packed entry rename/path changes, and whole-GAF moves/renames. Native documents retain every logical member, order, names/keys/IDs, and non-location metadata. One document remains one file or typed entry. Inbound references follow exact physical mappings and moved documents rebase outbound references, including references to resources that stay external. Whole-GAF moves map all entries, preserve encryption and untouched binary bytes, and rebase both internal and external references. Case-only changes and overlapping source and destination identities are rejected. CLI moves and **Rename / Move…** reject existing destinations. Only the editor’s loose-file import workflow allows **Move and replace** for explicitly selected files with matching typed entries.
 
 ### CLI preview and commit
 
@@ -733,7 +743,7 @@ Packed sources require `--type`; loose types default to standard extension infer
 
 ### Studio and standalone editor
 
-The shared GAF editor's **Rename / Move…** command asks for a destination file/GAF, an optional typed entry name (empty means loose), and an explicit scope. Studio suggests its working directory; standalone suggests its workspace directory. Other required archive passwords are requested separately. The preview lists moves, inbound member references, rebased documents, affected files, and source retirement. Confirming **Move** writes the transaction to disk; this differs from Add/Import, which leaves unsaved edits.
+The shared GAF editor's **Rename / Move…** command asks for a destination file/GAF, an optional typed entry name (empty means loose), and an explicit scope. Studio suggests its working directory; standalone suggests its workspace directory. Other required archive passwords are requested separately. The preview lists moves, inbound member references, rebased documents, affected files, and source retirement. Confirming **Move** writes the transaction to disk, including when you start from **Add / Import** or **Replace**.
 
 Save the current GAF first and close other authoring documents. Both hosts reject conflicting open models, and the shared editor checks that its current bytes match disk before moving. It refreshes its borrowed archive after a successful entry move. Studio's **File → Move / rename content…** handles closed loose files and whole GAFs, with all other authoring documents closed; its workspace and package catalog refresh afterward. Reopen relocated documents at their new paths. Other applications and CLI sessions cannot be inspected: save/close those editors yourself before committing.
 
@@ -779,7 +789,7 @@ The CLI handles one physical file, typed entry, or whole archive per invocation;
 
 The shared GAF editor's **Delete** command asks for a search scope and displays direct references with their owning document, logical member, selector, and field. The preview shows scope and inspected files in blue, planned deletions and disk writes in amber, broken references in red, and a clean reference check in green. When surviving references exist, **Delete anyway…** requires a separate confirmation to break the listed relationships. Canceling or refusing confirmation leaves archive contents, dirty state, and notifications unchanged.
 
-Studio's **File → Delete content…** selects one or several closed loose files and/or whole GAF/ZIP archives. Studio suggests its working directory; standalone suggests its workspace directory. Both use the same planner and executor. Save the current archive. In Studio, saved unrelated native documents can stay open, including other entries in the same GAF. Close documents from plugins first because their preview inputs may omit references. Tool panels such as External Asset Importer can stay open. The preview lists editor conflicts at the top in red and disables deletion. Save pending edits, reload stale tabs, and close open targets and affected dependents before trying again. **Delete anyway…** cannot override these checks. In the standalone editor, close other archives first. Whole-archive deletion requires closing that archive too. A successful packed deletion refreshes the same borrowed archive instance, workspace, and Studio package catalog. It is committed to disk immediately and leaves the editor clean, just like Move; it is not an unsaved Add/Import operation. External applications cannot be inspected, so save/close those editors yourself.
+Studio's **File → Delete content…** selects one or several closed loose files and/or whole GAF/ZIP archives. Studio suggests its working directory; standalone suggests its workspace directory. Both use the same planner and executor. Save the current archive. In Studio, saved unrelated native documents can stay open, including other entries in the same GAF. Close documents from plugins first because their preview inputs may omit references. Tool panels such as External Asset Importer can stay open. The preview lists editor conflicts at the top in red and disables deletion. Save pending edits, reload stale tabs, and close open targets and affected dependents before trying again. **Delete anyway…** cannot override these checks. In the standalone editor, close other archives first. Whole-archive deletion requires closing that archive too. A successful packed deletion refreshes the same borrowed archive instance, workspace, and Studio package catalog. Like Move, deletion commits to disk immediately and leaves the editor clean. External applications cannot be inspected, so save/close those editors yourself.
 
 ### Transactions and recovery
 
@@ -793,9 +803,9 @@ The same `.gondwana-relocate-<id>.json` recovery manifest and sibling backups de
 ## GAF document undo and redo
 
 **Edit → Undo** (Ctrl+Z) and **Edit → Redo** (Ctrl+Y or Ctrl+Shift+Z) target the
-active archive. Add/Import, including approved dependencies, is one step; reused
-entries survive Undo. Replace restores exact bytes for the same typed nested
-entry name. Identical replacement and zero-addition import create no step. Raw
+active archive. **Add** records new entries, copied dependencies and replacements
+in one step. Undo removes additions, restores the previous bytes of replaced
+entries and leaves reused entries alone. Unchanged bytes create no step. Raw
 native-definition replacement does not discover logical members or rewrite
 inbound references. The asset grid, type selector, and toolbar route document
 shortcuts; Search keeps native text Undo. Filters, selection where possible,

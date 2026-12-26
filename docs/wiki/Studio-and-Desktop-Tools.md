@@ -52,9 +52,9 @@ by default; evicting history never makes an unreachable saved state clean.
 
 History includes in-memory edits to loose and GAF-backed GTS/GSCN/GANI/GSPR/GSND definitions.
 It cannot reverse committed archive relocation, file deletion, or cross-file
-reference rewrites. GAF Add/Import (including dependencies) is one step per approved
-import; Replace retains the exact typed entry and payload. Identical replacements
-and zero-addition imports create no step. Scene painting and fill edits participate
+reference rewrites. A GAF **Add** records new entries, copied dependencies and
+replacements together. Undo restores the previous bytes of replaced entries.
+An Add that changes no bytes creates no step. Scene painting and fill edits participate
 in document history. Audio history changes GSND metadata; it never deletes
 media, downloads URIs, or rewrites an audio archive.
 
@@ -200,7 +200,13 @@ Relative filesystem references, including GAF paths, are rebased to keep pointin
 
 ## Asset management
 
-The Assets editor hosted by Studio is the same control used standalone. Add / Import creates unsaved archive changes; Export writes a copy immediately; Rename / Move and Delete review a scope and commit to disk immediately. Save As copies and rebases outgoing references without changing inbound references to the original.
+Drag a loose file from Studio’s **Working Directory**, the standalone **Asset files** tree or File Explorer onto an open GAF’s grid or **Preview**. You can drag directly from Studio to a separate standalone window. **Add / Import** opens the same review. **Replace** fixes the destination type and name.
+
+- **Add…** keeps the loose files and leaves edits pending until **Save**. Check **Import dependencies with Add** to include referenced files. **Replace → Add…** copies raw bytes.
+- **Move…** updates references within the receiving editor’s scope, saves to disk and removes only the selected loose files after successful writes. Save the archive and close other authoring documents first. Move clears archive Undo history.
+- Matching types and destination names trigger a warning. Review **Add and replace** or **Move and replace** before confirming. **Cancel** leaves files unchanged.
+
+**Export** writes a copy immediately. **Rename / Move…** and **Delete** review a scope and commit to disk. **Save As** copies and rebases outgoing references without changing inbound references to the original.
 
 See [Assets Files](Assets-Files) for the workflow overview and [Reference Relocation](Reference-Relocation#shared-tooling-and-safety) for discovery, transactions, credentials, and intentional limitations. CLI adapters use those same shared planners, rather than UI code.
 
