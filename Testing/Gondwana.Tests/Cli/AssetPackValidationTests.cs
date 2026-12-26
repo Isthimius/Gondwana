@@ -68,14 +68,71 @@ public sealed class AssetPackValidationTests : IDisposable
     }
 
     [Fact]
-    public void RejectsUnprefixedKeysAndCaseInsensitiveTemplateCollisions()
+    public void UnprefixedKeysWarnWithoutChangingResolutionOrBlockingDistribution()
+    {
+        var art = Save("art", Pack("art"), "actors.gspr", """{"Key":"tower"}""");
+        var path = Save("maps", Pack("maps", "art"), "castle.gscn", """
+            { "ID":"maps.main", "Layers":[{"ID":"actors", "Columns":1, "Rows":1,
+              "Sprites":[{"TemplateKey":"tower"}]}] }
+            """);
+        using var draft = AssetsFile.LoadOrCreate(path, null, false, register: false);
+
+        foreach (var report in new[] { AssetPackValidator.Validate(draft), AssetPackValidator.Validate(path) })
+        {
+            Assert.True(report.IsValid);
+            Assert.Equal(["art", "maps"], report.LoadOrder.Select(pack => pack.Id));
+            var warning = Assert.Single(report.Diagnostics);
+            Assert.Equal("pack.prefix", warning.Code);
+            Assert.True(warning.IsWarning);
+            Assert.Contains("tower", warning.Message);
+            Assert.Contains("art.", warning.Message);
+        }
+
+        var game = Save("game", null, "other.gspr", """{"Key":"TOWER"}""");
+        var conflict = AssetPackValidator.ValidateGame(game, [art, path]);
+        Assert.False(conflict.IsValid);
+        Assert.Contains(conflict.Diagnostics, issue => issue.Code == "pack.duplicate" && !issue.IsWarning);
+    }
+
+    [Fact]
+    public void UnresolvedReferencesStillFailAlongsidePrefixWarnings()
+    {
+        var path = Save("maps", Pack("maps"), "castle.gscn", """
+            { "ID":"Main", "Layers":[{"ID":"actors", "Columns":1, "Rows":1,
+              "Sprites":[{"TemplateKey":"missing"}]}] }
+            """);
+        var report = AssetPackValidator.Validate(path);
+        Assert.False(report.IsValid);
+        Assert.Contains(report.Diagnostics, issue => issue.Code == "pack.prefix" && issue.IsWarning);
+        Assert.Contains(report.Diagnostics, issue => issue.Code == "pack.reference" && !issue.IsWarning);
+    }
+
+    [Fact]
+    public void MissingRootManifestIsDistinctFromAnUnusableDependency()
+    {
+        var art = Save("art", null, "actors.gspr", """{"Key":"art.tower"}""");
+        var ordinary = AssetPackValidator.Validate(art);
+        Assert.False(ordinary.IsValid);
+        Assert.Equal("pack.manifest.missing", Assert.Single(ordinary.Diagnostics).Code);
+        Assert.True(AssetPackValidator.ValidateGame(art, []).IsValid);
+
+        var maps = Save("maps", Pack("maps", "art"), "walls.gspr", """{"Key":"maps.wall"}""");
+        var dependent = AssetPackValidator.Validate(maps);
+        Assert.False(dependent.IsValid);
+        Assert.Equal("pack.dependency", Assert.Single(dependent.Diagnostics).Code);
+    }
+
+    [Fact]
+    public void PrefixWarningDoesNotHideCaseInsensitiveTemplateCollisions()
     {
         var path = Save("art", Pack("art"), "actors.gspr", """{"Key":"art.tower"}""");
         using var draft = AssetsFile.LoadOrCreate(path, null, false, register: false);
         Add(draft, "other.gspr", """{"Key":"ART.TOWER"}""");
         var report = AssetPackValidator.Validate(draft);
-        Assert.Contains(report.Diagnostics, issue => issue.Code == "pack.prefix");
+        Assert.False(report.IsValid);
+        Assert.Contains(report.Diagnostics, issue => issue.Code == "pack.prefix" && issue.IsWarning);
         var duplicate = Assert.Single(report.Diagnostics, issue => issue.Code == "pack.duplicate");
+        Assert.False(duplicate.IsWarning);
         Assert.Contains("actors.gspr", duplicate.Source + duplicate.Message);
         Assert.Contains("other.gspr", duplicate.Source + duplicate.Message);
         Assert.True(AssetPackValidator.Validate(path).IsValid);
