@@ -269,24 +269,14 @@ exposes this via `--target` and optional packed `--entry` / `--type`.
 The Studio plugin's existing diagnostics UI
 and scanner remain unchanged.
 
-## Portable asset packs
+## Reusable GAFs
 
-Use `AssetPackValidator.Validate(path, scope)` on a saved GAF or pass a named
-`AssetsFile` to inspect pending editor changes. The dependency directory defaults
-to the directory containing the selected pack. A requirement for `siege.stone`
-selects `siege.stone.gaf` there and checks its manifest ID and exact version.
-The validator never walks an unrelated working directory to fill in missing keys.
+Use `AssetPackValidator.Validate(path)` to check a saved GAF by itself or pass
+an open `AssetsFile` to inspect its current contents. Checks stay within that
+archive even when other GAFs or loose assets exist beside it.
 
-`ValidateGame(gamePath, packPaths)` checks the final composition. Each pack sees
-only itself and its declared dependencies. The game sees the selected packs.
-A successful report lists providers in load order. A missing pack ID prefix
-produces a `pack.prefix` warning and leaves the key unchanged. Duplicate runtime
-keys, unresolved dependencies, missing resources and invalid frames still fail
-validation. A missing manifest in the selected GAF reports `pack.manifest.missing`.
-A missing provider manifest reports `pack.dependency`. Remote media and stale
-authoring hints can produce warnings. No URI is fetched. An authoring hint can
-be stale if the required logical key is still available from the right provider.
-
-Game code with its own archive sources can pass the selected manifests to
-`AssetPackLoadOrder.Resolve` before the first `LoadAll`. This checks dependency
-versions, cycles and minimum engine versions without registering content.
+`ValidateGame(gamePath, packPaths)` checks the selected archives in the supplied
+order, then the game. Each archive can use its own assets and earlier ones.
+Duplicate runtime keys, missing references and invalid frames fail validation.
+Stale source hints with a resolvable key and external media URLs produce
+warnings. The validator never downloads remote media or changes asset keys.

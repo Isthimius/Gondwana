@@ -41,23 +41,15 @@ The editor follows the same WinForms workspace model as the Gondwana Tilesheets 
 
 In Studio or the standalone editor, activate the GAF document and choose
 **View → Asset Pack**. The pane opens beside **Preview** in the same tab group.
-Drag the tab to dock it elsewhere within that document. It lists native members
-and media in the active archive. **Create** adds an optional manifest after you
-apply the properties in the pane. Use **Properties** to change its ID, version, display name,
-credits, exact dependency versions, license and thumbnail. Existing logical keys
-remain unchanged.
+Drag the tab to dock it elsewhere within that document. It lists the members
+of each definition and counts the other entries by type.
 
-**Apply** updates the open draft. **Validate draft** checks it immediately and resolves
-declared packs beside the GAF. Choose **Save** before **Validate saved** to check the
-new manifest on disk. Standalone **Save As** keeps the original document open.
-Studio switches to the new path.
+**Validate draft** checks the current archive, including unsaved changes.
+**Validate saved** checks the file on disk. Neither command changes the GAF.
+Duplicate keys and unresolved references fail validation.
 
-Prefixing shared keys with the pack ID helps avoid collisions. A missing prefix
-produces a warning. Duplicate keys and unresolved dependencies fail validation
-and appear before warnings.
-
-Create, edit and remove each support Undo and Redo. Removing the manifest leaves the
-archive's assets intact.
+To include usage notes, add a `README.md` as an ordinary `Misc` entry.
+Standalone **Save As** keeps the original document open. Studio switches to the new path.
 
 See the [asset pack workflow](https://github.com/Isthimius/Gondwana/wiki/Standalone-Desktop-Tools#asset-packs-in-the-standalone-gaf-editor).
 

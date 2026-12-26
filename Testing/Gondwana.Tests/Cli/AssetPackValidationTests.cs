@@ -9,128 +9,77 @@ public sealed class AssetPackValidationTests : IDisposable
     private readonly string _root = Directory.CreateTempSubdirectory("asset-pack-").FullName;
 
     [Fact]
-    public void OrdersSharedDependenciesOnceAndBreaksTiesById()
+    public void PlainGafWithOptionalReadmeWorksInMemoryAndOnDisk()
     {
-        var root = Pack("root", "z", "a");
-        var a = Pack("a", "common");
-        var z = Pack("z", "common");
-        var common = Pack("common");
-        Assert.Equal(["common", "a", "z", "root"], AssetPackLoadOrder.Resolve([root, z, a, common]).Select(x => x.Id));
-        Assert.Throws<InvalidDataException>(() => AssetPackLoadOrder.Resolve([a, common, common]));
-        Assert.Throws<InvalidDataException>(() => AssetPackLoadOrder.Resolve([root, z, a]));
-    }
-
-    [Fact]
-    public void ReportsCyclesIncompatibleEngineAndVersionConflicts()
-    {
-        var a = Pack("a", "b");
-        var b = Pack("b", "a");
-        var cycle = Assert.Throws<InvalidDataException>(() => AssetPackLoadOrder.Resolve([a, b]));
-        Assert.Contains("a -> b -> a", cycle.Message);
-        b.Dependencies.Clear();
-        b.Version = "2.0.0";
-        var conflict = Assert.Throws<InvalidDataException>(() => AssetPackLoadOrder.Resolve([a, b]));
-        Assert.Contains("2.0.0", conflict.Message);
-        b.MinimumEngineVersion = "999.0.0";
-        Assert.Throws<InvalidDataException>(() => AssetPackLoadOrder.Resolve([b]));
-    }
-
-    [Fact]
-    public void GameCanResolveATemplateThatItsNeighborCannotBorrow()
-    {
-        var art = Save("art", Pack("art"), "actors.gspr", """{"Key":"art.tower"}""");
-        var scene = """
-            { "ID":"maps.main", "Layers":[{"ID":"actors", "Columns":1, "Rows":1,
-              "Sprites":[{"TemplateKey":"art.tower"}]}] }
-            """;
-        var maps = Save("maps", Pack("maps"), "castle.gscn", scene);
-        var game = Save("castle", null, "game.gscn", scene.Replace("maps.main", "Main", StringComparison.Ordinal));
-        var bytes = File.ReadAllBytes(maps);
-
-        Assert.False(AssetPackValidator.Validate(maps).IsValid);
-        var undeclared = AssetPackValidator.ValidateGame(game, [art, maps]);
-        Assert.Contains(undeclared.Diagnostics, issue => issue.Message.Contains("art.tower", StringComparison.Ordinal));
-        Assert.Equal(bytes, File.ReadAllBytes(maps));
-        Assert.True(AssetPackValidator.ValidateGame(game, [art]).IsValid);
-
-        using var draft = AssetsFile.LoadOrCreate(maps, null, false, register: false);
-        AssetPackManifestEditor.Write(draft, Pack("maps", "art"));
-        var resolved = AssetPackValidator.Validate(draft);
-        Assert.True(resolved.IsValid, string.Join(Environment.NewLine, resolved.Diagnostics));
-        Assert.Equal(["art", "maps"], resolved.LoadOrder.Select(pack => pack.Id));
-        Assert.False(AssetPackValidator.Validate(maps).IsValid);
-        draft.Save();
-        Assert.True(AssetPackValidator.ValidateGame(game, [maps, art]).IsValid);
-        File.Delete(art);
-        var missing = AssetPackValidator.Validate(maps);
-        Assert.False(missing.IsValid);
-        Assert.Contains("art", Assert.Single(missing.Diagnostics).Source);
-    }
-
-    [Fact]
-    public void UnprefixedKeysWarnWithoutChangingResolutionOrBlockingDistribution()
-    {
-        var art = Save("art", Pack("art"), "actors.gspr", """{"Key":"tower"}""");
-        var path = Save("maps", Pack("maps", "art"), "castle.gscn", """
-            { "ID":"maps.main", "Layers":[{"ID":"actors", "Columns":1, "Rows":1,
-              "Sprites":[{"TemplateKey":"tower"}]}] }
-            """);
+        var path = Save("Keep2", "actors.gspr", """{"Key":"tower"}""");
         using var draft = AssetsFile.LoadOrCreate(path, null, false, register: false);
+        Assert.Empty(AssetPackValidator.Validate(path).Diagnostics);
+        using var readme = new MemoryStream("Tower sprite"u8.ToArray());
+        draft.Add(AssetTypes.Misc, "README.txt", readme);
+        Assert.Empty(AssetPackValidator.Validate(draft).Diagnostics);
+        draft.Save();
 
-        foreach (var report in new[] { AssetPackValidator.Validate(draft), AssetPackValidator.Validate(path) })
+        var report = AssetPackValidator.Validate(path);
+        Assert.Equal([path], report.LoadOrder);
+        Assert.Empty(report.Diagnostics);
+    }
+
+    [Fact]
+    public void OnlySelectedArchivesInLoadOrderCanSupplyMissingKeys()
+    {
+        var art = Save("Art", "actors.gspr", """{"Key":"tower"}""");
+        var scene = """
+            { "ID":"Main", "Layers":[{"ID":"actors", "Columns":1, "Rows":1,
+              "Sprites":[{"TemplateKey":"tower"}]}] }
+            """;
+        var maps = Save("maps", "castle.gscn", scene);
+        var game = Save("game", "game.gscn", scene.Replace("Main", "Game", StringComparison.Ordinal));
+        var bytes = File.ReadAllBytes(maps);
+        using var draft = AssetsFile.LoadOrCreate(maps, null, false, register: false);
+
+        foreach (var report in new[] { AssetPackValidator.Validate(maps), AssetPackValidator.Validate(draft),
+            AssetPackValidator.ValidateGame(game, [maps, art]) })
         {
-            Assert.True(report.IsValid);
-            Assert.Equal(["art", "maps"], report.LoadOrder.Select(pack => pack.Id));
-            var warning = Assert.Single(report.Diagnostics);
-            Assert.Equal("pack.prefix", warning.Code);
-            Assert.True(warning.IsWarning);
-            Assert.Contains("tower", warning.Message);
-            Assert.Contains("art.", warning.Message);
+            Assert.False(report.IsValid);
+            Assert.Contains(report.Diagnostics, issue => issue.Code == "pack.reference" &&
+                !issue.IsWarning && issue.Message.Contains("tower", StringComparison.Ordinal));
         }
 
-        var game = Save("game", null, "other.gspr", """{"Key":"TOWER"}""");
-        var conflict = AssetPackValidator.ValidateGame(game, [art, path]);
-        Assert.False(conflict.IsValid);
-        Assert.Contains(conflict.Diagnostics, issue => issue.Code == "pack.duplicate" && !issue.IsWarning);
+        var ordered = AssetPackValidator.ValidateGame(game, [art, maps]);
+        Assert.True(ordered.IsValid, string.Join(Environment.NewLine, ordered.Diagnostics));
+        Assert.Equal([art, maps, game], ordered.LoadOrder);
+        Assert.Equal(bytes, File.ReadAllBytes(maps));
     }
 
     [Fact]
-    public void UnresolvedReferencesStillFailAlongsidePrefixWarnings()
+    public void DuplicatesAcrossGameAndSelectedFilesAreErrors()
     {
-        var path = Save("maps", Pack("maps"), "castle.gscn", """
-            { "ID":"Main", "Layers":[{"ID":"actors", "Columns":1, "Rows":1,
-              "Sprites":[{"TemplateKey":"missing"}]}] }
-            """);
-        var report = AssetPackValidator.Validate(path);
+        var art = Save("art", "actors.gspr", """{"Key":"tower"}""");
+        var game = Save("game", "other.gspr", """{"Key":"TOWER"}""");
+        var report = AssetPackValidator.ValidateGame(game, [art]);
         Assert.False(report.IsValid);
-        Assert.Contains(report.Diagnostics, issue => issue.Code == "pack.prefix" && issue.IsWarning);
-        Assert.Contains(report.Diagnostics, issue => issue.Code == "pack.reference" && !issue.IsWarning);
+        Assert.Contains(report.Diagnostics, issue => issue.Code == "pack.duplicate" && !issue.IsWarning);
+        Assert.False(AssetPackValidator.ValidateGame(game, [game]).IsValid);
     }
 
     [Fact]
-    public void MissingRootManifestIsDistinctFromAnUnusableDependency()
+    public void MissingArchiveIsReportedWithoutCreatingIt()
     {
-        var art = Save("art", null, "actors.gspr", """{"Key":"art.tower"}""");
-        var ordinary = AssetPackValidator.Validate(art);
-        Assert.False(ordinary.IsValid);
-        Assert.Equal("pack.manifest.missing", Assert.Single(ordinary.Diagnostics).Code);
-        Assert.True(AssetPackValidator.ValidateGame(art, []).IsValid);
-
-        var maps = Save("maps", Pack("maps", "art"), "walls.gspr", """{"Key":"maps.wall"}""");
-        var dependent = AssetPackValidator.Validate(maps);
-        Assert.False(dependent.IsValid);
-        Assert.Equal("pack.dependency", Assert.Single(dependent.Diagnostics).Code);
+        var path = Path.Combine(_root, "absent.gaf");
+        var result = AssetPackValidator.Validate(path);
+        Assert.False(result.IsValid);
+        Assert.Equal(path, Assert.Single(result.Diagnostics).Source);
+        Assert.False(File.Exists(path));
     }
 
     [Fact]
-    public void PrefixWarningDoesNotHideCaseInsensitiveTemplateCollisions()
+    public void DraftDetectsCaseInsensitiveTemplateCollisions()
     {
-        var path = Save("art", Pack("art"), "actors.gspr", """{"Key":"art.tower"}""");
+        var path = Save("art", "actors.gspr", """{"Key":"art.tower"}""");
         using var draft = AssetsFile.LoadOrCreate(path, null, false, register: false);
         Add(draft, "other.gspr", """{"Key":"ART.TOWER"}""");
         var report = AssetPackValidator.Validate(draft);
         Assert.False(report.IsValid);
-        Assert.Contains(report.Diagnostics, issue => issue.Code == "pack.prefix" && issue.IsWarning);
         var duplicate = Assert.Single(report.Diagnostics, issue => issue.Code == "pack.duplicate");
         Assert.False(duplicate.IsWarning);
         Assert.Contains("actors.gspr", duplicate.Source + duplicate.Message);
@@ -139,17 +88,15 @@ public sealed class AssetPackValidationTests : IDisposable
     }
 
     [Fact]
-    public void StaleAuthoringHintWarnsOnlyWhenTheDeclaredProviderHasTheKey()
+    public void StaleAuthoringHintWarnsWhenASelectedFileHasTheKey()
     {
-        Save("art", Pack("art"), "actors.gspr", """{"Key":"art.tower"}""");
-        var path = Save("maps", Pack("maps", "art"), "castle.gscn", """
+        var provider = Save("art", "actors.gspr", """{"Key":"art.tower"}""");
+        var path = Save("maps", "castle.gscn", """
             { "ID":"maps.main", "Layers":[{"ID":"actors", "Columns":1, "Rows":1,
               "Sprites":[{"TemplateKey":"art.tower"}]}],
               "SpriteSources":[{"TemplateKey":"art.tower","Kind":"LooseDefinitionFile","GsprPath":"old.gspr"}] }
             """);
-        using var stream = File.OpenRead(path);
-        using var draft = AssetsFile.Load(stream, password: null, register: false, sourcePath: path);
-        var report = AssetPackValidator.Validate(draft);
+        var report = AssetPackValidator.ValidateGame(path, [provider]);
         Assert.True(report.IsValid, string.Join(Environment.NewLine, report.Diagnostics));
         Assert.Equal("pack.hint", Assert.Single(report.Diagnostics).Code);
     }
@@ -158,7 +105,7 @@ public sealed class AssetPackValidationTests : IDisposable
     public void ExplicitLooseMediaCannotBeSatisfiedByTheAuthorsFiles()
     {
         File.WriteAllBytes(Path.Combine(_root, "sound.wav"), [1, 2, 3]);
-        var pack = Save("sounds", Pack("sounds"), "sounds.gsnd", """
+        var pack = Save("sounds", "sounds.gsnd", """
             {"Key":"set","Resources":[{"Key":"sounds.crash","SourceKind":"LooseFile","FilePath":"sound.wav"}]}
             """);
         var report = AssetPackValidator.Validate(pack);
@@ -168,7 +115,7 @@ public sealed class AssetPackValidationTests : IDisposable
     [Fact]
     public void ExternalUrisAreReportedWithoutDownloadingOrBlockingValidation()
     {
-        var pack = Save("intro", Pack("intro"), "intro.gvid", """
+        var pack = Save("intro", "intro.gvid", """
             {"Key":"intro","Resources":[{"Key":"episode","SourceKind":"Uri","SourceUri":"https://example.invalid/intro.mp4"}]}
             """);
         var report = AssetPackValidator.Validate(pack);
@@ -181,7 +128,7 @@ public sealed class AssetPackValidationTests : IDisposable
     [InlineData(true)]
     public void IndependentMembersCanMoveFromTheSameMissingOrStaleHint(bool existing)
     {
-        var provider = Save("art", Pack("art"), "tower.gspr", """{"Key":"art.tower"}""");
+        var provider = Save("art", "tower.gspr", """{"Key":"art.tower"}""");
 
         using (var archive = AssetsFile.LoadOrCreate(provider, null, false, register: false))
         {
@@ -193,14 +140,14 @@ public sealed class AssetPackValidationTests : IDisposable
             archive.Save();
         }
 
-        var consumer = Save("maps", Pack("maps", "art"), "main.gscn", """
+        var consumer = Save("maps", "main.gscn", """
             { "ID":"maps.main", "Layers":[{"ID":"actors", "Columns":1, "Rows":1,
               "Sprites":[{"TemplateKey":"art.tower"},{"TemplateKey":"art.wall"}]}],
               "SpriteSources":[
                  {"TemplateKey":"art.tower","Kind":"PackedDefinitionFile","AssetsFilePath":"art.gaf","AssetEntryName":"old.gspr"},
                  {"TemplateKey":"art.wall","Kind":"PackedDefinitionFile","AssetsFilePath":"art.gaf","AssetEntryName":"old.gspr"}] }
             """);
-        var report = AssetPackValidator.Validate(consumer);
+        var report = AssetPackValidator.ValidateGame(consumer, [provider]);
         Assert.True(report.IsValid, string.Join(Environment.NewLine, report.Diagnostics));
         Assert.Equal(2, report.Diagnostics.Count(problem => problem.Code == "pack.hint"));
     }
@@ -210,7 +157,7 @@ public sealed class AssetPackValidationTests : IDisposable
     [InlineData("gvid")]
     public void GroupNamesAreUniqueAcrossDocumentsInOneArchive(string extension)
     {
-        var path = Save("media", Pack("media"), "first." + extension, """{"Key":"group","Resources":[]}""");
+        var path = Save("media", "first." + extension, """{"Key":"group","Resources":[]}""");
         using var draft = AssetsFile.LoadOrCreate(path, null, false, register: false);
         Add(draft, "second." + extension, """{"Key":"group","Resources":[]}""");
         var report = AssetPackValidator.Validate(draft);
@@ -225,14 +172,14 @@ public sealed class AssetPackValidationTests : IDisposable
     [InlineData("Simple", 0, true, "duration")]
     public void TransitionsCheckCyclesInAnotherArchive(string type, double throttle, bool onEnd, string expected)
     {
-        Save("art", Pack("art"), "walk.gani", System.Text.Json.JsonSerializer.Serialize(new
+        var provider = Save("art", "walk.gani", System.Text.Json.JsonSerializer.Serialize(new
         {
             Key = "art.walk",
             ThrottleTime = throttle,
             CycleType = type,
             Frames = new[] { new { Tilesheet = "art.sheet" } }
         }));
-        var consumer = Save("maps", Pack("maps", "art"), "state.gani", System.Text.Json.JsonSerializer.Serialize(new
+        var consumer = Save("maps", "state.gani", System.Text.Json.JsonSerializer.Serialize(new
         {
             Definitions = Array.Empty<object>(),
             StateMachines = new[]
@@ -252,26 +199,14 @@ public sealed class AssetPackValidationTests : IDisposable
                 }
             }
         }));
-        var report = AssetPackValidator.Validate(consumer);
+        var report = AssetPackValidator.ValidateGame(consumer, [provider]);
         Assert.Contains(report.Diagnostics, issue => issue.Code == "pack.transition" && issue.Message.Contains(expected));
     }
 
-    private static AssetPackManifest Pack(string id, params string[] requires) => new()
-    {
-        Id = id,
-        DisplayName = id,
-        Version = "1.0.0",
-        Dependencies = requires.Select(key => new AssetPackDependency { Id = key, Version = "1.0.0" }).ToList()
-    };
-
-    private string Save(string name, AssetPackManifest? manifest, string entry, string json)
+    private string Save(string name, string entry, string json)
     {
         var path = Path.Combine(_root, name + ".gaf");
         using var archive = AssetsFile.LoadOrCreate(path, null, false, register: false);
-
-        if (manifest is not null)
-            AssetPackManifestEditor.Write(archive, manifest);
-
         Add(archive, entry, json);
         archive.Save();
         return path;

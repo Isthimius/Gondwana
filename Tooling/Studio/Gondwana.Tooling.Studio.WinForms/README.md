@@ -211,8 +211,8 @@ working directory and choose **Add New …**. **File > Open…** opens an existi
 file directly. Each document has its own editor panes; use **View** to reveal
 hidden panes.
 
-With a GAF document active, choose **View → Asset Pack** to inspect its contents,
-edit its optional manifest or validate the draft and saved archive. The pane
+With a GAF document active, choose **View → Asset Pack** to inspect its contents
+and validate either the draft or the saved archive. The read-only pane
 starts as a tab beside **Preview**. Drag it to dock it within the GAF document
 alongside **Assets** or **Preview**.
 
