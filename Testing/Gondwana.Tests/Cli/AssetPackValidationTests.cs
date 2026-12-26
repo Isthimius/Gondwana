@@ -170,7 +170,10 @@ public sealed class AssetPackValidationTests : IDisposable
     {
         Save("art", Pack("art"), "walk.gani", System.Text.Json.JsonSerializer.Serialize(new
         {
-            Key = "art.walk", ThrottleTime = throttle, CycleType = type, Frames = new[] { new { Tilesheet = "art.sheet" } }
+            Key = "art.walk",
+            ThrottleTime = throttle,
+            CycleType = type,
+            Frames = new[] { new { Tilesheet = "art.sheet" } }
         }));
         var consumer = Save("maps", Pack("maps", "art"), "state.gani", System.Text.Json.JsonSerializer.Serialize(new
         {
