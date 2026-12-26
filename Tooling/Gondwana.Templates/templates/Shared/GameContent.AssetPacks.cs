@@ -7,6 +7,7 @@ public sealed partial class GameContent
 {
     private static readonly Lazy<AssetPackInventory> Inventory = new(ReadInventory);
     private readonly List<AssetsFile> _packs = [];
+    private Func<AssetsFile, LoadedContent>? _loadAtStartup;
     private bool _loadStarted;
 
     /// <summary>App-relative paths beneath assets/ for the browser to download before startup.</summary>
@@ -29,7 +30,7 @@ public sealed partial class GameContent
     }
 
     /// <summary>Open and check every selected pack before registering any definitions.</summary>
-    public void OpenPacks(Func<string, Stream> open)
+    public void OpenPacks(Func<string, Stream> open, Func<AssetsFile, LoadedContent>? loadAtStartup = null)
     {
         if (_packs.Count != 0 || _loadStarted)
             throw new InvalidOperationException("Game content has already been opened.");
@@ -55,6 +56,7 @@ public sealed partial class GameContent
 
             path = AssetPackInventory.FileName;
             Inventory.Value.Verify(manifests);
+            _loadAtStartup = loadAtStartup;
         }
         catch (Exception ex)
         {
@@ -82,11 +84,11 @@ public sealed partial class GameContent
         return LoadArchive(game);
     }
 
-    private static LoadedContent LoadArchive(AssetsFile archive)
+    private LoadedContent LoadArchive(AssetsFile archive)
     {
         try
         {
-            return Engine.Serializers.LoadAll(archive);
+            return _loadAtStartup is null ? Engine.Serializers.LoadAll(archive) : _loadAtStartup(archive);
         }
         catch (Exception ex)
         {
@@ -100,5 +102,6 @@ public sealed partial class GameContent
             _packs[i].Dispose();
 
         _packs.Clear();
+        _loadAtStartup = null;
     }
 }
