@@ -308,6 +308,29 @@ By default dependencies must be in the planned package. Use `--allow-external` o
 
 Packing validates before writing, builds a temporary sibling archive, and replaces the destination only after successful writing and validation. Failure or cancellation leaves an existing output intact. The output itself is excluded when inside the source directory. Without `--append`, a nonempty invocation replaces the package completely; an empty input leaves it unchanged. Input files are not modified. `assets unpack` performs the corresponding semantic export described below.
 
+### Reusable asset packs
+
+Use an [asset pack manifest](Assets-Files) when distributing a library of
+native definitions and media. For a manifest with ID `siege`, use a resource
+name such as `siege.tower` and an output filename of `siege.gaf`.
+
+```sh
+gondwana assets pack ./Fortifications ./Packs/siege.gaf --manifest ./siege.json
+gondwana assets inspect ./Packs/siege.gaf
+gondwana assets validate ./Packs/siege.gaf --pack --scope ./Packs --json
+```
+
+The selected manifest becomes the single root `Misc / gondwana.pack.json`
+entry. A source file supplied as `--manifest` is excluded from ordinary file
+enumeration. A second reserved entry is a conflict. The CLI checks the staged
+archive using the final destination path before replacing the output.
+
+Build dependencies first as `<id>.gaf` beside the output. Each must have the
+declared ID and exact version. Only the declared dependency tree can supply
+external content. `--allow-external` cannot admit loose media or unrelated GAFs.
+Creation uses the output password for protected providers. Keep credential files
+outside the source directory.
+
 ### `gondwana assets pack <source> <output>`
 
 | Argument / Option | Short | Default | Description |
@@ -317,6 +340,7 @@ Packing validates before writing, builds a temporary sibling archive, and replac
 | `--type <name>` | `-t` | `Misc` | Default type for files whose type cannot be inferred from the extension. |
 | `--recurse` | `-r` | `true` | Recurse into subdirectories. |
 | `--append` | `-a` | `false` | Retain existing entries; replace matching typed documents in full. Nonempty packing without this option replaces the output. |
+| `--manifest <file>` | | *(none)* | Use a JSON pack manifest and validate the complete pack before installation. |
 | `--allow-external` | | `false` | Permit verified explicit loose/external-GAF dependencies outside the package. |
 | `--type-map <file>` | `-m` | *(built-in defaults)* | Optional JSON type-map file. Resolution order: this option → CWD config → executable config → built-in defaults. |
 | `--password <value>` | `-p` | *(none)* | Password-protect the bundle. Required with `--encrypt`. |
@@ -356,7 +380,7 @@ gondwana assets list ./game.assets --password secret
 
 ### `gondwana assets inspect <file>`
 
-Shows the absolute bundle path, total entry count, bundle file size, and the same entry table as `assets list`.
+Shows the absolute bundle path, total entry count, bundle file size, and the same entry table as `assets list`. For a reusable pack it also displays the manifest metadata and the exact versions of its direct dependencies.
 
 | Argument / Option | Short | Description |
 |---|---|---|
@@ -383,6 +407,12 @@ Checks ZIP integrity/decryption, native entry keys, duplicate keys, portable saf
 |---|---|---|
 | `<file>` | | **Required.** Asset bundle to validate. |
 | `--password <value>` | `-p` | Password required for a protected or encrypted bundle. |
+| `--pack` | | Require a pack manifest and check definitions, media, names and declared providers. |
+| `--scope <directory>` | | Provider directory for `--pack`. Defaults to the containing directory. |
+| `--credentials <file>` | | For `--pack`, a JSON map of absolute archive paths to passwords. Overrides `--password` for listed files. |
+| `--json` | | Emit machine-readable results on stdout. |
+
+For packs, read `isValid` before using `loadOrder`. Each item in `diagnostics` includes a code, source, message and warning flag. Errors fail validation. Warnings alone allow the load.
 
 `--type` is not supported because validation always checks the complete bundle. Invalid bundles return exit code `1`.
 

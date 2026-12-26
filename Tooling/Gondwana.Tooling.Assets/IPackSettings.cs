@@ -9,6 +9,9 @@ internal interface IPackSettings
     /// <summary>Gets the destination archive.</summary>
     string Output { get; }
 
+    /// <summary>Gets the optional source of the reserved asset pack manifest.</summary>
+    string? Manifest { get; }
+
     /// <summary>Gets the archive password, or null when none is supplied.</summary>
     string? Password { get; }
 

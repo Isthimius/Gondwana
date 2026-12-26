@@ -38,6 +38,32 @@ public sealed class CommandCatalogTests
         Assert.NotEmpty(document.Commands.Single(c => c.Name == "new winforms").Examples);
     }
 
+    [Fact]
+    public void PackAuthoringOptionsAreScopedToTheIntendedCommands()
+    {
+        var commands = ReadCatalog().Commands;
+
+        foreach (var name in new[] { "assets pack", "pack" })
+        {
+            var command = commands.Single(item => item.Name == name);
+            var manifest = command.Options.Single(option => option.Name == "--manifest");
+            Assert.Equal("file", manifest.Kind);
+            Assert.Contains(".json", manifest.Extensions);
+            Assert.Contains(command.Examples, example => example.Contains("--manifest"));
+            Assert.Equal("mutating", command.Effect);
+        }
+
+        var validate = commands.Single(command => command.Name == "assets validate");
+        Assert.Equal("readOnly", validate.Effect);
+        Assert.Equal("directory", validate.Options.Single(option => option.Name == "--scope").Kind);
+        Assert.True(validate.Options.Single(option => option.Name == "--credentials").Sensitive);
+        Assert.True(validate.Options.Single(option => option.Name == "--password").Sensitive);
+        Assert.False(validate.Options.Single(option => option.Name == "--pack").TakesValue);
+        Assert.False(validate.Options.Single(option => option.Name == "--json").TakesValue);
+        Assert.DoesNotContain(commands.Single(command => command.Name == "assets inspect").Options,
+            option => option.Name == "--pack");
+    }
+
     [Theory]
     [InlineData("all")]
     [InlineData("winforms,blazor")]

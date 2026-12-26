@@ -19,8 +19,12 @@ internal sealed partial class SemanticPackPlan
     private readonly HashSet<Entry> _incoming = [];
     private readonly List<Entry> _external = [];
     private readonly Dictionary<string, Dictionary<AssetsFileEntry, byte[]>> _externalArchives = new(Paths);
+    private AssetPackManifest? _manifest;
     private bool _encrypt;
     private bool _resolveLooseFromInventory = true;
+
+    /// <summary>Gets the report from validating a manifest-backed staged output at its final location.</summary>
+    internal AssetPackReport? PackReport { get; private set; }
 
     private sealed class Entry(
         AssetLocation location,
@@ -85,6 +89,18 @@ internal sealed partial class SemanticPackPlan
 
         cancellation.ThrowIfCancellationRequested();
 
+        string? manifestPath = null;
+
+        if (settings.Manifest is not null)
+        {
+            manifestPath = Path.GetFullPath(settings.Manifest);
+
+            if (Paths.Equals(manifestPath, plan._output))
+                throw new InvalidDataException("Choose a different output path from the manifest source.");
+
+            plan._manifest = AssetPackManifest.Parse(File.ReadAllText(manifestPath, new System.Text.UTF8Encoding(false, true)));
+        }
+
         if (settings.Append && File.Exists(plan._output))
             plan.ReadExisting();
 
@@ -99,13 +115,17 @@ internal sealed partial class SemanticPackPlan
             cancellation.ThrowIfCancellationRequested();
             var fullPath = Path.GetFullPath(path);
 
-            if (Paths.Equals(fullPath, plan._output))
+            if (Paths.Equals(fullPath, plan._output) || Paths.Equals(fullPath, manifestPath))
                 continue;
 
             var name = Path.GetRelativePath(plan._source, fullPath).Replace('\\', '/');
             SafeFilePath.ValidateRelative(name);
             var type = map.Infer(fullPath, fallback);
             var key = new AssetsFileEntry { AssetType = type, AssetName = name };
+
+            if (plan._manifest is not null && type == AssetTypes.Misc &&
+                string.Equals(name, AssetPackManifest.EntryName, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"Conflicting manifests. Choose '{fullPath}' as --manifest or remove it from the source directory.");
 
             if (!names.Add(key))
                 throw new InvalidDataException($"Conflicting destination identity: {type} / {name}.");
@@ -188,7 +208,7 @@ internal sealed partial class SemanticPackPlan
     {
         _cancellation.ThrowIfCancellationRequested();
 
-        if (_incoming.Count == 0)
+        if (_incoming.Count == 0 && _manifest is null)
             return 0;
 
         var directory = Path.GetDirectoryName(_output)!;
@@ -212,13 +232,29 @@ internal sealed partial class SemanticPackPlan
                     archive.Add(pair.Key.AssetType, pair.Key.AssetName, stream);
                 }
 
+                if (_manifest is not null)
+                    AssetPackManifestEditor.Write(archive, _manifest);
+
                 archive.Save();
             }
 
             AssetsFile.Validate(staging, _password);
+
+            if (_manifest is not null)
+            {
+                // Packed paths refer to the final GAF, never to the randomized staging filename.
+                using var stream = File.OpenRead(staging);
+                using var draft = AssetsFile.Load(stream, _password, register: false, sourcePath: _output);
+                PackReport = AssetPackValidator.Validate(draft, credentials: _ => _password, cancellation: _cancellation);
+
+                if (!PackReport.IsValid)
+                    throw new InvalidDataException(string.Join(Environment.NewLine,
+                        PackReport.Diagnostics.Select(issue => $"[{issue.Code}] {issue.Source} - {issue.Message}")));
+            }
+
             _cancellation.ThrowIfCancellationRequested();
             File.Move(staging, _output, overwrite: true);
-            return _incoming.Count;
+            return _incoming.Count + (_manifest is null ? 0 : 1);
         }
         finally
         {
@@ -251,6 +287,11 @@ internal sealed partial class SemanticPackPlan
 
         var candidates = _entries.Values.Where(entry => entry.Location.AssetType == type && Contains(entry, identity, stateMachine))
             .ToArray();
+
+        // A key supplied by another pack has no local file to relocate. Only the staged
+        // validator may resolve it, against the explicitly declared providers.
+        if (candidates.Length == 0 && _manifest is { Dependencies.Count: > 0 })
+            return null;
 
         if (candidates.Length != 1)
             throw new InvalidDataException(
@@ -315,6 +356,16 @@ internal sealed partial class SemanticPackPlan
         {
             if (location.AssetEntryName is not null && Paths.Equals(location.Path, _output))
                 throw new InvalidDataException($"{label}: missing destination entry {location} (member '{identity}').");
+
+            // Rebase external packed references and authoring hints without opening them.
+            // The staged validator checks the actual key against the declared providers.
+            if (_manifest is not null)
+            {
+                if (location.AssetEntryName is not null || identity is not null)
+                    return null;
+
+                throw new InvalidDataException($"{label}: include loose dependency {location} in the pack.");
+            }
 
             if (!File.Exists(location.Path))
                 throw new InvalidDataException($"{label}: missing dependency {location} (member '{identity}').");

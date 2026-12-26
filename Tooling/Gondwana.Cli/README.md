@@ -199,6 +199,51 @@ symbolic links/junctions, ambiguous destination names, and existing files unless
 bundle (the engine writes lowercase names). A failed preflight writes no files;
 an I/O failure during extraction can leave already-extracted files.
 
+### Build and check a reusable asset pack
+
+Give native resources stable keys such as `siege.tower` and place their definitions
+and media in `./Fortifications`. Save this example as `./siege.json`.
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "siege",
+  "version": "1.0.0",
+  "displayName": "Fortifications",
+  "dependencies": []
+}
+```
+
+```bash
+gondwana assets pack ./Fortifications ./Packs/siege.gaf --manifest ./siege.json
+gondwana assets inspect ./Packs/siege.gaf
+gondwana assets validate ./Packs/siege.gaf --pack --scope ./Packs --json
+```
+
+The `pack` alias also accepts `--manifest`. The command writes the selected JSON
+once as `Misc / gondwana.pack.json`, even if the input manifest lives inside the
+source directory. A competing reserved entry in the source fails the build.
+The CLI checks the staged archive using its final path before replacing the
+destination. Build providers first as `<id>.gaf` beside the output. For example,
+declare `{"id":"art","version":"1.0.0"}` in the dependencies array to let a scene
+use `art.tower` from `art.gaf`. The declared providers must supply the exact
+requested versions. Loose media must be included in the pack. The
+`--allow-external` option cannot relax pack checks.
+
+`assets inspect` prints the optional metadata and direct requirements.
+`assets validate --pack` requires a manifest and checks the full dependency
+chain. It defaults to the directory containing the pack. Use `--scope` to choose
+a provider directory and `--credentials` for an absolute-path-to-password JSON
+map. Map entries take precedence over `--password`. Store credentials outside
+the source directory. During creation a single `--password` applies to the
+output and any protected providers.
+
+A successful pack report gives dependency-first load order. JSON includes
+`isValid`, `loadOrder` and `diagnostics` with codes, sources, messages and warning
+flags. Errors return exit code 1. A warning alone leaves the pack valid.
+Without `--pack`, ordinary validation keeps its existing checks and accepts
+`--json` for a machine-readable summary.
+
 ### Project-wide and targeted content diagnostics
 
 ```bash
@@ -1034,6 +1079,7 @@ These options authorize different operations; none is a universal validation byp
 | `--force` | delete | Permit the listed surviving references to become dangling; still requires `--commit` to write |
 | `--overwrite` | unpack/extract | Replace existing loose output files with rollback protection |
 | `--append` | pack | Retain existing entries, replacing entire incoming typed entries after dependency validation |
+| `--manifest <file>` | pack | Build a reusable GAF and check its declared providers before replacing the output |
 | `--allow-external` | pack | Permit validated external dependencies; does not permit missing/ambiguous targets |
 | `--archive` | move, delete | Select a whole GAF/ZIP rather than a typed entry |
 

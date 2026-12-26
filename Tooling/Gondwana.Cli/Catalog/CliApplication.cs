@@ -117,15 +117,18 @@ internal static class CliApplication
                     .WithHint("--type", "choice", choices: Enum.GetNames<AssetTypes>());
 
                 branch.AddCommand<AssetsPackCommand>("pack")
-                    .WithDescription("Pack a directory into a bundle (also available as gondwana pack).")
+                    .WithDescription("Pack a directory into a bundle, optionally using a reusable asset pack manifest.")
+                    .WithExample("assets", "pack", "./Fortifications", "./Packs/siege.gaf", "--manifest", "./siege.json")
                     .WithEffect("mutating", studioAllowed: true)
+                    .WithHint("--manifest", "file", extensions: [".json"])
                     .WithHint("source", "directory")
                     .WithHint("output", "file", extensions: [".gaf", ".zip", ".assets"]);
 
                 branch.AddCommand<AssetsListCommand>("list").WithDescription("List bundle entries and byte sizes.")
                     .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("file", "file", extensions: [".gaf", ".zip", ".assets"]);
-                branch.AddCommand<AssetsInspectCommand>("inspect").WithDescription("Show bundle summary and entries.")
+                branch.AddCommand<AssetsInspectCommand>("inspect").WithDescription("Show bundle entries and any asset pack metadata.")
+                    .WithExample("assets", "inspect", "./Packs/siege.gaf")
                     .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("file", "file", extensions: [".gaf", ".zip", ".assets"]);
 
@@ -142,8 +145,11 @@ internal static class CliApplication
                     .WithAliasOf("assets unpack");
 
                 branch.AddCommand<AssetsValidateCommand>("validate")
-                    .WithDescription("Validate bundle integrity and tilesheet contents.")
+                    .WithDescription("Validate bundle integrity and tilesheets or a pack and its declared dependencies.")
+                    .WithExample("assets", "validate", "./Packs/siege.gaf", "--pack", "--scope", "./Packs", "--json")
                     .WithEffect("readOnly", studioAllowed: true)
+                    .WithHint("--scope", "directory")
+                    .WithHint("--credentials", "file", extensions: [".json"], sensitive: true)
                     .WithHint("file", "file", extensions: [".gaf", ".zip", ".assets"]);
 
                 branch.AddCommand<AssetsGenerateKeysCommand>("generate-keys")
@@ -343,7 +349,9 @@ internal static class CliApplication
         root.AddCommand<AssetsPackCommand>("pack")
             .WithDescription("Pack a directory of files into an asset bundle.")
             .WithExample("pack", "./Assets", "./game.assets")
+            .WithExample("pack", "./Fortifications", "./Packs/siege.gaf", "--manifest", "./siege.json")
             .WithEffect("mutating", studioAllowed: true)
+            .WithHint("--manifest", "file", extensions: [".json"])
             .WithHint("source", "directory")
             .WithHint("output", "file", extensions: [".gaf", ".zip", ".assets"])
             .WithAliasOf("assets pack");

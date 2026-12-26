@@ -10,7 +10,7 @@ internal sealed class AssetsListCommand : Command<AssetsListCommand.Settings>
     /// <summary>
     /// Defines command-line settings for AssetsListCommand.
     /// </summary>
-    public sealed class Settings : CommandSettings
+    public class Settings : CommandSettings
     {
         /// <summary>
         /// Gets or sets the file.
@@ -62,6 +62,9 @@ internal sealed class AssetsListCommand : Command<AssetsListCommand.Settings>
                 AnsiConsole.WriteLine($"Bundle: {Path.GetFullPath(settings.File)}");
                 AnsiConsole.WriteLine($"Entries: {entries.Length}");
                 AnsiConsole.WriteLine($"Bundle size: {new FileInfo(settings.File).Length} bytes");
+
+                if (AssetPackManifest.Read(bundle) is { } manifest)
+                    DisplayPack(manifest);
             }
 
             var table = new Table().AddColumn("Type").AddColumn("Name").AddColumn("Bytes");
@@ -83,5 +86,32 @@ internal sealed class AssetsListCommand : Command<AssetsListCommand.Settings>
         {
             return ProjectCommand.Fail(ex);
         }
+    }
+
+    private static void DisplayPack(AssetPackManifest manifest)
+    {
+        AnsiConsole.WriteLine($"Asset pack: {manifest.Id} {manifest.Version} ({manifest.DisplayName})");
+        AnsiConsole.WriteLine($"Manifest schema: {manifest.SchemaVersion}");
+
+        if (manifest.Author is not null)
+            AnsiConsole.WriteLine($"Author: {manifest.Author}");
+
+        if (manifest.Description is not null)
+            AnsiConsole.WriteLine($"Description: {manifest.Description}");
+
+        if (manifest.License is not null)
+            AnsiConsole.WriteLine($"License: {manifest.License}");
+
+        if (manifest.LicenseEntry is not null)
+            AnsiConsole.WriteLine($"License entry: {manifest.LicenseEntry}");
+
+        if (manifest.ThumbnailEntry is not null)
+            AnsiConsole.WriteLine($"Thumbnail: {manifest.ThumbnailEntry}");
+
+        if (manifest.MinimumEngineVersion is not null)
+            AnsiConsole.WriteLine($"Minimum engine: {manifest.MinimumEngineVersion}");
+
+        foreach (var dependency in manifest.Dependencies)
+            AnsiConsole.WriteLine($"Requires: {dependency.Id} {dependency.Version}");
     }
 }
