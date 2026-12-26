@@ -51,8 +51,9 @@ class ClassificationTests(unittest.TestCase):
 
     def test_pages_matches_both_orders_and_equal_creation_times(self):
         earlier = dict(run(1, 8, branch='gh-pages'), head_sha='a' * 40,
-                       event='dynamic', run_attempt=1)
-        later = dict(earlier, id=2, created_at='2026-12-08T00:00:02Z')
+                       event='dynamic', run_attempt=1, updated_at='2026-12-08T00:01:30Z')
+        later = dict(earlier, id=2, created_at='2026-12-08T00:01:28Z',
+                     updated_at='2026-12-08T00:02:30Z')
         for cancelled, success in ((earlier, later), (later, earlier),
                                    (dict(earlier, id=3), earlier)):
             rows = [dict(cancelled, conclusion='cancelled'), success]
@@ -62,11 +63,12 @@ class ClassificationTests(unittest.TestCase):
 
     def test_pages_requires_a_confirmed_matching_deployment(self):
         success = dict(run(1, 8, branch='gh-pages'), head_sha='a' * 40,
-                       event='dynamic', run_attempt=1)
+                       event='dynamic', run_attempt=1, updated_at='2026-12-08T00:01:30Z')
         cancelled = dict(success, id=2, conclusion='cancelled')
         for change in (
             {'head_sha': 'a' * 39 + 'b'}, {'head_sha': ''}, {'head_sha': 'a' * 12},
-            {'created_at': '2026-12-08T00:00:03Z'}, {'run_attempt': 2},
+            {'created_at': '2026-12-08T00:01:31Z', 'updated_at': '2026-12-08T00:01:58Z'},
+            {'updated_at': None}, {'updated_at': '2026-12-07T23:59:59Z'}, {'run_attempt': 2},
             {'head_branch': 'master'}, {'event': 'push'}, {'status': 'in_progress'},
             {'conclusion': 'failure'}, {'conclusion': 'stale'}, {'conclusion': 'cancelled'},
         ):
@@ -75,6 +77,14 @@ class ClassificationTests(unittest.TestCase):
         self.assertEqual(pages_duplicates([dict(cancelled, run_attempt=2), success]), {})
         self.assertEqual(pages_duplicates([dict(cancelled, conclusion='failure'), success]), {})
         self.assertEqual(pages_duplicates([cancelled]), {})
+
+    def test_pages_preserves_separate_redeployments_even_seconds_apart(self):
+        first = dict(run(1, 8, branch='gh-pages'), head_sha='a' * 40,
+                     event='dynamic', run_attempt=1, updated_at='2026-12-08T00:00:01Z')
+        second = dict(first, id=2, created_at='2026-12-08T00:00:02Z',
+                      updated_at='2026-12-08T00:01:00Z')
+        for cancelled, success in ((first, second), (second, first)):
+            self.assertEqual(pages_duplicates([dict(cancelled, conclusion='cancelled'), success]), {})
 
     def test_overdue_and_incomplete_distinct(self):
         rows = classify_runs([run(1, 6, 'failure')])

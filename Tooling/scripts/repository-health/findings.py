@@ -48,7 +48,7 @@ def update_findings(snapshot, previous, now, *, pages_pairs=None):
                 reference = item.get('run')
                 created = item.get('run_created_at')
             order = compare_runs(run, reference, created)
-            # A cancelled duplicate can be observed while the slightly older
+            # A cancelled duplicate can be observed while the earlier
             # Pages deployment is still running. Only its exact sibling can
             # resolve that warning out of creation order.
             paired_success = (key == 'pages:workflow-warning' and not bad and pages_pairs

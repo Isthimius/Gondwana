@@ -28,8 +28,9 @@ job endpoint is reported as incomplete/unknown, never passing.
 - A cancelled PR run is neutral when a newer run exists for the same known PR
   or head repository/branch. For GitHub-managed Pages deployments, a cancelled
   first attempt is neutral only when another first attempt for the same full
-  commit SHA was created within two seconds and succeeded. Either run can
-  start first. Both count in history, and the successful run supplies jobs
+  commit SHA overlapped it and succeeded. The intervals from creation to
+  final update must intersect. Separate deployments retain their own
+  results. Both runs count in history, and the successful run supplies jobs
   and warning annotations. Other cancellations remain warnings.
 - Intentional mirror branch-deletion skips are excluded; real tag deletion
   runs remain included.

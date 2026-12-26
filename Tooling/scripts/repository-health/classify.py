@@ -44,27 +44,31 @@ def pr_key(run):
 
 def pages_duplicates(runs):
     """Map cancelled Pages runs to successful siblings, in either creation order."""
-    # GitHub can create two deployments for one publication within two seconds.
-    # Reruns retain their original creation time, so exclude later attempts.
-    deployments = {}
+    # Compare the actual run intervals. Queuing delays vary and reruns retain
+    # their original creation time, so only first attempts can establish overlap.
+    successful = {}
+    cancelled = []
     for run in runs:
         sha = run.get('head_sha') or ''
-        if (run.get('event') == 'dynamic' and run.get('head_branch') == 'gh-pages'
-                and run.get('run_attempt') == 1 and run.get('status') == 'completed'
-                and re.fullmatch(r'[0-9a-f]{40}', sha)):
-            deployments.setdefault(sha, []).append(run)
+        if (run.get('event') != 'dynamic' or run.get('head_branch') != 'gh-pages'
+                or run.get('run_attempt') != 1 or run.get('status') != 'completed'
+                or not re.fullmatch(r'[0-9a-f]{40}', sha)):
+            continue
+        start = timestamp(run.get('created_at'))
+        end = timestamp(run.get('updated_at'))
+        if not start or not end or end < start:
+            continue
+        if run.get('conclusion') == 'success':
+            successful.setdefault(sha, []).append((start, end, run['id']))
+        elif run.get('conclusion') == 'cancelled':
+            cancelled.append((sha, start, end, run['id']))
 
     duplicates = {}
-    for group in deployments.values():
-        successful = [run for run in group if run.get('conclusion') == 'success']
-        for run in group:
-            if run.get('conclusion') != 'cancelled':
-                continue
-            created = timestamp(run['created_at'])
-            for sibling in successful:
-                if abs(created - timestamp(sibling['created_at'])) <= timedelta(seconds=2):
-                    duplicates[run['id']] = sibling['id']
-                    break
+    for sha, start, end, run_id in cancelled:
+        for other_start, other_end, other_id in successful.get(sha, ()):
+            if start <= other_end and other_start <= end:
+                duplicates[run_id] = other_id
+                break
     return duplicates
 
 
