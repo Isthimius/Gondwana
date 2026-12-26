@@ -142,6 +142,25 @@ public sealed partial class SemanticAssetPackTests
     }
 
     [Fact]
+    public async Task PackAndAppendAllowExistingKeysAndReportPrefixWarnings()
+    {
+        var manifest = WritePackManifest(Path.Combine(_root, "manifest.json"), "siege");
+        File.WriteAllText(Path.Combine(Source, "tower.gspr"), """{"Key":"tower"}""");
+        var packed = await RunAssetsCli("pack", Source, Output, "--manifest", manifest);
+        Assert.Equal(0, packed.ExitCode);
+        Assert.Contains("Warning [pack.prefix]", packed.Output);
+        Assert.Equal(0, Run("pack", Source, Output, "--manifest", manifest, "--append"));
+
+        var validation = await RunAssetsCli("validate", Output, "--pack", "--json");
+        Assert.Equal(0, validation.ExitCode);
+        using var report = JsonDocument.Parse(validation.Output);
+        Assert.True(report.RootElement.GetProperty("isValid").GetBoolean());
+        var issue = Assert.Single(report.RootElement.GetProperty("diagnostics").EnumerateArray());
+        Assert.Equal("pack.prefix", issue.GetProperty("code").GetString());
+        Assert.True(issue.GetProperty("isWarning").GetBoolean());
+    }
+
+    [Fact]
     public void PackCommandProtectsExistingOutputOnManifestConflictsAndStagedValidationFailures()
     {
         var manifest = WritePackManifest(Path.Combine(_root, "manifest.json"), "siege");
@@ -149,11 +168,11 @@ public sealed partial class SemanticAssetPackTests
         File.WriteAllText(entry, """{"Key":"siege.tower"}""");
         Assert.Equal(0, Run("pack", Source, Output, "--manifest", manifest));
         var saved = File.ReadAllBytes(Output);
-        File.WriteAllText(entry, """{"Key":"tower"}""");
+        WritePackManifest(manifest, "siege", "missing");
         Assert.Equal(1, Run("pack", Source, Output, "--manifest", manifest, "--append"));
         Assert.Equal(saved, File.ReadAllBytes(Output));
 
-        File.WriteAllText(entry, """{"Key":"siege.tower"}""");
+        WritePackManifest(manifest, "siege");
         var other = Path.Combine(Source, AssetPackManifest.EntryName);
         File.Copy(manifest, other);
         Assert.Equal(1, Run("pack", Source, Output, "--manifest", manifest));

@@ -241,6 +241,9 @@ output and any protected providers.
 A successful pack report gives dependency-first load order. JSON includes
 `isValid`, `loadOrder` and `diagnostics` with codes, sources, messages and warning
 flags. Errors return exit code 1. A warning alone leaves the pack valid.
+For example, the key `tower` in the `siege` pack produces a `pack.prefix`
+warning and keeps its name. The CLI still rejects duplicate keys and unresolved
+dependencies.
 Without `--pack`, ordinary validation keeps its existing checks and accepts
 `--json` for a machine-readable summary.
 
