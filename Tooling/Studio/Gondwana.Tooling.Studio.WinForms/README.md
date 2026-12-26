@@ -273,6 +273,12 @@ definition. **Refresh / Rescan** rebuilds
 the reference index after saved files change. Results cover saved definitions in
 the current working directory, not unsaved edits or arbitrary game code;
 incomplete scans report diagnostics rather than implying a resource has no users.
+
+Whole-archive queries also show **Requires** and **Required by** for direct
+manifest declarations. These rows use the same saved snapshot and show the
+expected provider path, requested version and resolution status. Double-click
+to open the provider or the consumer. Member queries and move previews use
+the separate physical reference graph.
 Dependency Explorer and Project Diagnostics always inspect GAF files. During
 automatic discovery, ZIP files are inspected as packages only when their file
 entry names contain a recognized Gondwana asset-type prefix. Ordinary ZIPs are

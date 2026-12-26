@@ -70,7 +70,7 @@ internal sealed class ReferenceInspectionException(ReferenceProblemKind kind, st
 }
 
 /// <summary>Discovers validated physical references in an explicit directory or single archive scope.</summary>
-public sealed class DefinitionReferenceDiscovery
+public sealed partial class DefinitionReferenceDiscovery
 {
     /// <summary>Filesystem path identity for this platform.</summary>
     internal static readonly StringComparer Paths = OperatingSystem.IsWindows()
@@ -198,8 +198,10 @@ public sealed class DefinitionReferenceDiscovery
         Func<string, string?>? credentials,
         CancellationToken cancellation,
         bool diagnostic = false,
-        string? explicitTargetPath = null)
+        string? explicitTargetPath = null,
+        bool inspectPacks = false)
     {
+        _manifests = inspectPacks ? new(Paths) : null;
         Scope = Path.TrimEndingDirectorySeparator(Path.GetFullPath(scope));
         _credentials = credentials ?? (_ => null);
         _cancellation = cancellation;
@@ -296,7 +298,8 @@ public sealed class DefinitionReferenceDiscovery
             credentials,
             cancellation,
             diagnostic: true,
-            explicitTargetPath: explicitArchivePath ?? target?.Path);
+            explicitTargetPath: explicitArchivePath ?? target?.Path,
+            inspectPacks: target is null);
 
         // Explicit queries may target an archive that was not enumerated (for
         // example a new file after a cached scan). Do not widen the scope.
@@ -322,6 +325,7 @@ public sealed class DefinitionReferenceDiscovery
             }
         }
 
+        result.ResolvePackRequirements();
         project?.CaptureInventory(result, result._scopeFiles.Where(path => !result._ordinaryZips.Contains(path)));
 
         var pending = new Queue<Content>();
@@ -622,6 +626,11 @@ public sealed class DefinitionReferenceDiscovery
 
             if (!File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes))
                 throw new IOException($"Archive changed while scanning: {path}.");
+
+            // Capture metadata while the same authenticated, version-checked archive is open.
+            // An invalid manifest must not hide the other definitions in its archive.
+            if (_manifests is not null)
+                InspectManifest(path, archive);
 
             return result;
         }

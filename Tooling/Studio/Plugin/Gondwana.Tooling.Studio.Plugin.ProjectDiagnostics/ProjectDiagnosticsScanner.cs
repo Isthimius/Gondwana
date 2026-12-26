@@ -4,6 +4,7 @@ using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Scenes.GSCN;
+using Gondwana.Tooling.Assets;
 
 namespace Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics;
 
@@ -23,7 +24,7 @@ public sealed class ProjectDiagnosticsScanner
     /// <remarks>
     /// Skips discovered reparse points and bin, obj, .git, .vs, and node_modules directories. Discovery and inspection
     /// failures become problems; root-path normalization errors propagate. URI references are recorded without fetching.
-    /// GAF files receive structure validation; packed references are checked for typed entry existence.
+    /// Checks GAF structure and typed entries, and validates declared packs against their sibling providers.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="projectPath"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="projectPath"/> is empty or invalid.</exception>
@@ -104,9 +105,22 @@ public sealed class ProjectDiagnosticsScanner
             switch (format)
             {
                 case ".gaf":
-                    // Structure/key validation avoids loading every media payload into memory.
+                    // Ordinary archives and packed references need only the shared typed index.
                     AssetsFile.Validate(path, testData: false);
                     loaded = true;
+
+                    if (Entries(path).Contains(new AssetsFileEntry { AssetType = AssetTypes.Misc, AssetName = AssetPackManifest.EntryName }))
+                    {
+                        var report = AssetPackValidator.Validate(path, cancellation: token);
+
+                        foreach (var issue in report.Diagnostics)
+                            problems.Add(new(relative, issue.Code, $"{issue.Source} — {issue.Message}") { IsWarning = issue.IsWarning });
+
+                        foreach (var provider in report.LoadOrder)
+                            if (!StringComparer.OrdinalIgnoreCase.Equals(provider.Path, path))
+                                references.Add(new("Resolved pack", $"{provider.Id} {provider.Version}", provider.Path, null));
+                    }
+
                     break;
 
                 case ".gts":
@@ -328,6 +342,18 @@ public sealed class ProjectDiagnosticsScanner
             loaded,
             references.ToArray());
 
+        IReadOnlySet<AssetsFileEntry> Entries(string filePath)
+        {
+            if (!packages.TryGetValue(filePath, out var package))
+            {
+                using var file = File.OpenRead(filePath);
+                package = AssetsFile.ReadEntryIndex(file, cancellationToken: token);
+                packages.Add(filePath, package);
+            }
+
+            return package;
+        }
+
         void Validate(IReadOnlyList<string> errors)
         {
             foreach (var error in errors)
@@ -398,12 +424,7 @@ public sealed class ProjectDiagnosticsScanner
                     if (string.IsNullOrWhiteSpace(entry))
                         throw new InvalidDataException("Packed reference AssetEntryName is empty.");
 
-                    if (!packages.TryGetValue(resolved, out var package))
-                    {
-                        using var file = File.OpenRead(resolved);
-                        package = AssetsFile.ReadEntryIndex(file, cancellationToken: token);
-                        packages.Add(resolved, package);
-                    }
+                    var package = Entries(resolved);
 
                     // Runtime lookup accepts an exact key or a matching filename stem.
                     var stem = Path.GetFileNameWithoutExtension(entry);

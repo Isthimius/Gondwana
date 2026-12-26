@@ -362,6 +362,18 @@ rebuilds the saved-content snapshot and is independent of this query selector.
 Inspecting results does not change the active editor; double-click a result or
 choose **Open Referenced Definition** to navigate.
 
+Query a **whole archive** to see its declared pack requirements. **Requires**
+lists each direct dependency from `gondwana.pack.json`. **Required by** lists
+the packs that expect this archive at its current path. Each row identifies
+the requested version, the sibling `<pack-id>.gaf` path, and the version found
+or the reason it could not be checked. Double-click a resolved or mismatched
+provider to inspect it, or a **Required by** row to open the consumer. Open
+a locked archive with its password and choose **Refresh / Rescan**. Other
+results stay visible while a provider is missing or locked.
+
+These groups describe declared dependencies. The original groups show the
+references found in the saved definitions, down to individual members.
+
 Dependencies and dependents retain the full physical path, expected asset type,
 exact nested GAF entry name, logical member, and available reference field path.
 Long paths and diagnostic messages wrap to the pane width.
@@ -510,7 +522,10 @@ Studio watches local preview inputs. The Video Editor also accepts an absolute U
 
 The Project Diagnostics plugin performs read-only inspection of the active working directory. It discovers GAF, GTS, GANI, GSND, GSCN, and GSPR files and reports explicit-reference, validation, missing-file, malformed-path, and missing packed-entry problems.
 
-Its role is cross-cutting project inspection rather than content editing.
+For a GAF with a pack manifest, the plugin runs the shared offline validator.
+Expand the archive to see its resolved providers. The problems list includes
+pack validation errors and warnings. Scanning continues when a provider is
+missing or locked. Project Diagnostics never prompts for passwords.
 
 ### External Asset Importer
 

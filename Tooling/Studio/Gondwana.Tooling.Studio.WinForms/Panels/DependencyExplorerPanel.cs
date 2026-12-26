@@ -239,6 +239,8 @@ internal sealed class DependencyExplorerPanel : UserControl
             var query = new DefinitionReferenceQuery(scan);
             Add("Dependencies / Used By This Resource", query.Dependencies(target), outbound: true);
             Add("Referenced By / Dependents", query.Dependents(target), outbound: false);
+            AddRequirements("Requires", query.Requires(target), outbound: true);
+            AddRequirements("Required by", query.RequiredBy(target), outbound: false);
             var unresolvedDependencies = query.UnresolvedDependencies(target);
             var unresolvedDependents = query.UnresolvedDependents(target);
 
@@ -321,6 +323,39 @@ internal sealed class DependencyExplorerPanel : UserControl
         }
 
         _tree.QueueReflow();
+
+        void AddRequirements(string title, IReadOnlyList<AssetPackRequirement> requirements, bool outbound)
+        {
+            if (requirements.Count == 0)
+                return;
+
+            var group = _tree.Nodes.Add($"{title} ({requirements.Count})");
+
+            foreach (var requirement in requirements)
+            {
+                var consumer = requirement.Consumer;
+                var provider = requirement.Requested;
+                var address = new ResourceAddress(new AssetLocation(AssetTypes.Misc, outbound ? provider.Path : consumer.Path));
+                var icon = ResourceIconKey(address.Location);
+                var text = $"{consumer.Id} {consumer.Version} requires {provider.Id} {provider.Version} — " +
+                    $"{requirement.Status} — {provider.Path}" + (outbound ? "" : $" (from {consumer.Path})");
+                var node = group.Nodes.Add(string.Empty, text, icon, icon);
+                node.ToolTipText = text;
+
+                if (!outbound || requirement.Found is not null || requirement.Problem == ReferenceProblemKind.Authentication)
+                {
+                    node.Tag = address;
+
+                    if (address == selected)
+                        _tree.SelectedNode = node;
+                }
+
+                if (requirement.Problem is { } problem)
+                    MessageColors.SetSeverity(node, problem is ReferenceProblemKind.Authentication or ReferenceProblemKind.Inaccessible
+                        ? MessageSeverity.Warning
+                        : MessageSeverity.Error);
+            }
+        }
 
         void Add(
             string title,
