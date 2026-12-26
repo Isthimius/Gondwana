@@ -119,6 +119,83 @@ public sealed class AssetPackValidationTests : IDisposable
         Assert.Equal("pack.uri", Assert.Single(report.Diagnostics).Code);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void IndependentMembersCanMoveFromTheSameMissingOrStaleHint(bool existing)
+    {
+        var provider = Save("art", Pack("art"), "tower.gspr", """{"Key":"art.tower"}""");
+
+        using (var archive = AssetsFile.LoadOrCreate(provider, null, false, register: false))
+        {
+            Add(archive, "wall.gspr", """{"Key":"art.wall"}""");
+
+            if (existing)
+                Add(archive, "old.gspr", """{"Key":"art.unrelated"}""");
+
+            archive.Save();
+        }
+
+        var consumer = Save("maps", Pack("maps", "art"), "main.gscn", """
+            { "ID":"maps.main", "Layers":[{"ID":"actors", "Columns":1, "Rows":1,
+              "Sprites":[{"TemplateKey":"art.tower"},{"TemplateKey":"art.wall"}]}],
+              "SpriteSources":[
+                 {"TemplateKey":"art.tower","Kind":"PackedDefinitionFile","AssetsFilePath":"art.gaf","AssetEntryName":"old.gspr"},
+                 {"TemplateKey":"art.wall","Kind":"PackedDefinitionFile","AssetsFilePath":"art.gaf","AssetEntryName":"old.gspr"}] }
+            """);
+        var report = AssetPackValidator.Validate(consumer);
+        Assert.True(report.IsValid, string.Join(Environment.NewLine, report.Diagnostics));
+        Assert.Equal(2, report.Diagnostics.Count(problem => problem.Code == "pack.hint"));
+    }
+
+    [Theory]
+    [InlineData("gsnd")]
+    [InlineData("gvid")]
+    public void GroupNamesAreUniqueAcrossDocumentsInOneArchive(string extension)
+    {
+        var path = Save("media", Pack("media"), "first." + extension, """{"Key":"group","Resources":[]}""");
+        using var draft = AssetsFile.LoadOrCreate(path, null, false, register: false);
+        Add(draft, "second." + extension, """{"Key":"group","Resources":[]}""");
+        var report = AssetPackValidator.Validate(draft);
+        Assert.Contains(report.Diagnostics, issue => issue.Code == "pack.duplicate" &&
+            issue.Message.Contains("first.") && issue.Source.Contains("second."));
+    }
+
+    [Theory]
+    [InlineData("Repeating", 0.25, false, "Simple")]
+    [InlineData("Repeating", 0.25, true, "Simple")]
+    [InlineData("Simple", 0, false, "duration")]
+    [InlineData("Simple", 0, true, "duration")]
+    public void TransitionsCheckCyclesInAnotherArchive(string type, double throttle, bool onEnd, string expected)
+    {
+        Save("art", Pack("art"), "walk.gani", System.Text.Json.JsonSerializer.Serialize(new
+        {
+            Key = "art.walk", ThrottleTime = throttle, CycleType = type, Frames = new[] { new { Tilesheet = "art.sheet" } }
+        }));
+        var consumer = Save("maps", Pack("maps", "art"), "state.gani", System.Text.Json.JsonSerializer.Serialize(new
+        {
+            Definitions = Array.Empty<object>(),
+            StateMachines = new[]
+            {
+                new
+                {
+                    Key = "maps.state", DefaultState = "Idle",
+                    States = new[] { new { Name = "Idle", AnimationKey = "art.walk" }, new { Name = "Done", AnimationKey = "art.walk" } },
+                    Transitions = new[]
+                    {
+                        new
+                        {
+                            From = "Idle", To = "Done", Timing = onEnd ? "OnCycleEnd" : "Conditional",
+                            AnimationKeys = onEnd ? Array.Empty<string>() : new[] { "art.walk" }
+                        }
+                    }
+                }
+            }
+        }));
+        var report = AssetPackValidator.Validate(consumer);
+        Assert.Contains(report.Diagnostics, issue => issue.Code == "pack.transition" && issue.Message.Contains(expected));
+    }
+
     private static AssetPackManifest Pack(string id, params string[] requires) => new()
     {
         Id = id,

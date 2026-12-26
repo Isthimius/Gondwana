@@ -4,6 +4,7 @@ using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Scenes.GSCN;
+using Gondwana.Tooling.Assets;
 
 namespace Gondwana.Tests.Cli;
 
@@ -20,6 +21,37 @@ public sealed partial class SemanticAssetPackTests
         };
         File.WriteAllText(path, manifest.ToJson());
         return path;
+    }
+
+    [Fact]
+    public void InstallingARenamedDownloadRebasesSelfReferencesAndHashesTheInstalledBytes()
+    {
+        Image("tower.png");
+        var sheets = TilesheetDefinitionSerializer.Instance;
+        sheets.Save(Path.Combine(Source, "stone.gts"), Sheet("siege.stone", "tower.png"));
+        var manifest = WritePackManifest(Path.Combine(_root, "manifest.json"), "siege");
+        var download = Path.Combine(_root, "bundle.gaf");
+        Assert.Equal(0, Run("assets", "pack", Source, download, "--manifest", manifest));
+        var original = File.ReadAllBytes(download);
+        Directory.CreateDirectory(Path.GetDirectoryName(Output)!);
+
+        using (var game = AssetsFile.LoadOrCreate(Output, null, false, register: false))
+            game.Save();
+
+        var plan = new AssetPackProject(Output).Install(download);
+        plan.Commit();
+        var installed = Path.Combine(Path.GetDirectoryName(Output)!, "packs", "siege.gaf");
+        Assert.Equal(original, File.ReadAllBytes(download));
+        Assert.False(File.Exists(Path.Combine(_root, "siege.gaf")));
+        Assert.Equal(0, new AssetPackProject(Output).Install(download).ChangedFiles);
+        File.Delete(download);
+        Directory.Delete(Source, recursive: true);
+        Assert.DoesNotContain("modified", Assert.Single(new AssetPackProject(Output).List()));
+        Assert.True(AssetPackValidator.Validate(installed).IsValid);
+        using var copy = AssetsFile.LoadOrCreate(installed, null, false, register: false);
+        var source = sheets.Load(copy, "stone.gts").Image;
+        Assert.Equal("tower.png", source.AssetEntryName);
+        Assert.Equal("siege.gaf", Path.GetFileName(source.AssetsFilePath));
     }
 
     [Fact]
@@ -93,6 +125,9 @@ public sealed partial class SemanticAssetPackTests
         Assert.Equal(1, Run("assets", "pack", Source, consumer, "--manifest", metadata));
         Assert.False(File.Exists(consumer));
         WritePackManifest(metadata, "maps", "art");
+        var originalProvider = File.ReadAllBytes(provider);
+        Assert.Equal(1, Run("assets", "pack", Source, provider, "--manifest", metadata));
+        Assert.Equal(originalProvider, File.ReadAllBytes(provider));
         Assert.Equal(0, Run("assets", "pack", Source, consumer, "--manifest", metadata));
         var inspect = await RunAssetsCli("inspect", consumer);
         Assert.Contains("Requires: art 1.0.0", inspect.Output);
@@ -113,8 +148,10 @@ public sealed partial class SemanticAssetPackTests
         Assert.Contains("art", failure.RootElement.GetProperty("diagnostics").ToString());
     }
 
-    [Fact]
-    public async Task PackCommandAllowsAStaleHintWhenThePackSuppliesTheTemplate()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PackCommandAllowsAStaleHintWhenThePackSuppliesTheTemplate(bool packed)
     {
         var manifest = WritePackManifest(Path.Combine(_root, "manifest.json"), "siege");
         File.WriteAllText(Path.Combine(Source, "tower.gspr"), """{"Key":"siege.tower"}""");
@@ -122,7 +159,9 @@ public sealed partial class SemanticAssetPackTests
         {
             ID = "siege.main",
             Layers = [new() { ID = "ground", Columns = 1, Rows = 1, Sprites = [new() { TemplateKey = "siege.tower" }] }],
-            SpriteSources = [SceneSpriteSourceDefinition.Loose("siege.tower", "old.gspr")]
+            SpriteSources = [packed
+                ? SceneSpriteSourceDefinition.Packed("siege.tower", Output, "old.gspr")
+                : SceneSpriteSourceDefinition.Loose("siege.tower", "old.gspr")]
         });
 
         Assert.Equal(0, Run("assets", "pack", Source, Output, "--manifest", manifest));

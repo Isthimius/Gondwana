@@ -61,6 +61,18 @@ public sealed class AssetPackInventory
 
         if (!ordered.Select(pack => (pack.Id, pack.Version)).SequenceEqual(Packs.Select(pack => (pack.Id, pack.Version))))
             throw new InvalidDataException("Staged packs differ from the project inventory or its dependency order.");
+
+        // A stale root flag must not turn an unrelated installed file into a removal candidate.
+        var required = Packs.Where(item => item.IsRoot).Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
+
+        foreach (var pack in ordered.Reverse())
+        {
+            if (!required.Contains(pack.Id))
+                throw new InvalidDataException($"Installed pack '{pack.Id}' is unreachable from the selected roots. Review {FileName}.");
+
+            foreach (var dependency in pack.Dependencies)
+                required.Add(dependency.Id);
+        }
     }
 }
 

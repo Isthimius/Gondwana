@@ -1,6 +1,7 @@
 using Gondwana.Assets;
 using Gondwana.Audio.GSND;
 using Gondwana.Drawing.Animation;
+using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Video.GVID;
 
 namespace Gondwana.Tooling.Assets;
@@ -194,6 +195,7 @@ public static class AssetPackValidator
     {
         var scan = new DefinitionReferenceDiscovery(pack.Path, allowed, cancellation);
         var diagnostics = new ProjectContentDiagnostics();
+        var collections = new Dictionary<(string Kind, string Key), string>();
 
         foreach (var entry in pack.Entries)
         {
@@ -217,15 +219,18 @@ public static class AssetPackValidator
                     switch (member)
                     {
                         case AudioDefinition group:
+                            RegisterCollection("audio group", identity);
+
                             foreach (var resource in group.Resources)
                                 Register("audio resource", resource.Key);
 
                             break;
                         case VideoDefinition:
-                            // Video metadata is returned to the caller without global registration.
+                            RegisterCollection("video collection", identity);
                             break;
-                        case AnimationStateMachineDefinition:
+                        case AnimationStateMachineDefinition machine:
                             Register("state machine", identity, ignoreCase: true);
+                            CheckTransitions(machine, scan, source, problems);
                             break;
                         default:
                             var type = entry.Location.AssetType;
@@ -245,16 +250,21 @@ public static class AssetPackValidator
             {
                 // Native paths guide the editor. Runtime lookup uses the logical key. A stale
                 // hint is recoverable only if the declared closure itself supplies the key.
-                if (location is not null && selector is not null && PackDefinitionDocument.IsNative(type) &&
-                    !scan.Includes(location))
-                {
-                    var fallback = scan.Resolve(null, type, selector, machine);
-                    problems.Add(new("pack.hint", source, $"Stale source {location} for '{selector}'. Found {fallback.Location}.", true));
-                    return (fallback.Location, fallback.Bytes);
-                }
+                var logical = selector is not null && PackDefinitionDocument.IsNative(type);
+                var dependency = scan.Resolve(logical ? null : location, type, selector, machine);
 
-                var dependency = scan.Resolve(location, type, selector, machine);
+                if (logical && location is not null && !DefinitionReferenceDiscovery.Same(location, dependency.Location))
+                    problems.Add(new("pack.hint", source,
+                        $"Stale source {location} for '{selector}'. Found {dependency.Location}.", true));
+
                 return (dependency.Location, dependency.Bytes);
+            }
+
+            void RegisterCollection(string kind, string key)
+            {
+                // LoadAll combines GSND and GVID documents within this archive only.
+                if (!collections.TryAdd((kind, key), source))
+                    problems.Add(new("pack.duplicate", source, $"{kind} '{key}' also supplied by {collections[(kind, key)]}."));
             }
 
             void Register(string kind, string key, bool ignoreCase = false)
@@ -271,5 +281,47 @@ public static class AssetPackValidator
 
         foreach (var issue in diagnostics.Problems)
             problems.Add(new("pack.media", issue.Source, issue.Message));
+    }
+
+    private static void CheckTransitions(
+        AnimationStateMachineDefinition machine,
+        DefinitionReferenceDiscovery scan,
+        string source,
+        List<AssetPackDiagnostic> problems)
+    {
+        var checkedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var edge in machine.Transitions)
+        {
+            foreach (var key in edge.AnimationKeys)
+                CheckClip(key);
+
+            if (edge.Timing == AnimationTransitionTiming.OnCycleEnd)
+            {
+                var state = machine.States.Single(state => string.Equals(state.Name, edge.From, StringComparison.OrdinalIgnoreCase));
+
+                if (state.AnimationKey is { } key)
+                    CheckClip(key);
+            }
+        }
+
+        void CheckClip(string key)
+        {
+            if (!checkedKeys.Add(key))
+                return;
+
+            var entry = scan.Resolve(null, AssetTypes.AnimationDefinition, key);
+            var document = entry.Document ?? PackDefinitionDocument.Read(
+                AssetTypes.AnimationDefinition, entry.Bytes, entry.Location.AssetEntryName!);
+            var cycle = document!.Members().Select(item => item.Member).OfType<AnimationDefinition>()
+                .Single(item => string.Equals(item.Key, key, StringComparison.OrdinalIgnoreCase));
+            var context = $"Machine '{machine.Key}', transition cycle '{key}' from {entry.Location}";
+
+            if (cycle.CycleType != CycleType.Simple)
+                problems.Add(new("pack.transition", source, $"{context} must be Simple."));
+
+            if (cycle.Frames.Any(frame => !AnimationTransitionDefinition.IsPlayableDuration(frame.DurationSeconds ?? cycle.ThrottleTime)))
+                problems.Add(new("pack.transition", source, $"{context} requires a positive playable duration for every frame."));
+        }
     }
 }

@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Gondwana.Assets;
+using ICSharpCode.SharpZipLib.Zip;
 
 namespace Gondwana.Tooling.Assets;
 
@@ -144,7 +145,36 @@ public sealed class AssetPackProject
         using var archive = AssetsFile.Load(stream, password: null, register: false, sourcePath: path);
         var manifest = AssetPackManifest.Read(archive) ??
             throw new InvalidDataException($"No asset pack manifest in {path}.");
+        var name = manifest.Id + ".gaf";
+
+        if (!StringComparer.Ordinal.Equals(Path.GetFileName(path), name))
+            bytes = RenameDownload(archive, path, name);
+
         return new(manifest, bytes);
+    }
+
+    private static byte[] RenameDownload(AssetsFile archive, string path, string name)
+    {
+        // First rebase self-references as a sibling rename. Moving the resulting set
+        // together preserves relative paths to the other declared providers.
+        var entries = AssetArchiveCopy.RelocateEntries(path, AssetImportPlan.Snapshot(archive),
+            Path.Combine(Path.GetDirectoryName(path)!, name));
+        using var bytes = new MemoryStream();
+
+        using (var zip = new ZipOutputStream(bytes) { IsStreamOwner = false })
+        {
+            foreach (var (key, data) in entries.OrderBy(entry => entry.Key.ToString(), StringComparer.Ordinal))
+            {
+                // Fixed entry times make repeated previews and installs byte-identical.
+                zip.PutNextEntry(new ZipEntry(key.ToString()) { DateTime = new DateTime(2000, 1, 1) });
+                zip.Write(data, 0, data.Length);
+                zip.CloseEntry();
+            }
+
+            zip.Finish();
+        }
+
+        return bytes.ToArray();
     }
 
     private bool Edited(string id) => !_installed[id].Hash.Equals(_records[id].Sha256, StringComparison.OrdinalIgnoreCase);

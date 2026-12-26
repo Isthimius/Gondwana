@@ -118,6 +118,22 @@ public sealed class AssetPackProjectTests : IDisposable
     }
 
     [Fact]
+    public void StaleInventoryCannotRetireAnUnrelatedPack()
+    {
+        Open().Install(Save("art")).Commit();
+        Open().Install(Save("maps")).Commit();
+        AssetPackInventory inventory;
+
+        using (var stream = File.OpenRead(Inventory))
+            inventory = AssetPackInventory.Read(stream);
+
+        inventory.Packs[0] = inventory.Packs[0] with { IsRoot = false };
+        File.WriteAllBytes(Inventory, inventory.ToBytes());
+        Assert.Contains("unreachable", Assert.Throws<InvalidDataException>(() => Open()).Message);
+        Assert.True(File.Exists(Destination("art")));
+    }
+
+    [Fact]
     public void ChangesSincePreviewCancelTheCommit()
     {
         var file = Save("art");

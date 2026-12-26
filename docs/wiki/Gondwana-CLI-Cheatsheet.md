@@ -281,7 +281,7 @@ gondwana packs update ../New/siege.fortifications.gaf
 gondwana packs remove siege.fortifications
 ```
 
-Review the proposed copies, replacements and removals. Add `--commit` to apply an install, update or removal. Place exact dependencies beside the downloaded GAF as `<id>.gaf`. The installer uses local, unencrypted archives. It validates the proposed set against the game's own GAF and refuses an incompatible version or missing key.
+Review the proposed copies, replacements and removals. Add `--commit` to apply an install, update or removal. Place exact dependencies beside the downloaded GAF as `<id>.gaf`. If the selected download has a different filename, the installer rewrites its internal references in the installed copy under the canonical name. The installer uses local, unencrypted archives. It validates the proposed set against the game's own GAF and refuses an incompatible version or missing key.
 
 Commit `Shared/assets/packs.json` and `Shared/assets/packs/*.gaf` to source control together. Each installed GAF is an editable copy. The inventory records original hashes so updates and removals stop if they would discard local edits. Back up any edited copy and reconcile your changes before replacing it. Removing a root also removes dependencies used only by that root. The downloaded files and the game's GAF stay untouched.
 

@@ -5,6 +5,7 @@ namespace Gondwana.Tooling.Assets;
 internal sealed partial class SemanticPackPlan
 {
     private Func<AssetLocation?, AssetTypes, string?, string, bool, Entry?>? _referenceResolver;
+    private bool _discovering;
     private string _referenceMember = "";
     private Action<Exception>? _discoveryProblem;
     private Action<string, string, string>? _externalReference;
@@ -95,6 +96,7 @@ internal sealed partial class SemanticPackPlan
             }
         };
 
+        plan._discovering = true;
         plan.Analyze(entry);
         return entry.Document;
     }
