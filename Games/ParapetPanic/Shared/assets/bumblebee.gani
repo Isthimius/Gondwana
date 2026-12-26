@@ -8,8 +8,9 @@
       "TilesheetSources": [
         {
           "Tilesheet": "bumblebee",
-          "Kind": "LooseDefinitionFile",
-          "GtsPath": "bumblebee.gts"
+          "Kind": "PackedDefinitionFile",
+          "AssetsFilePath": "ParapetPanic.gaf",
+          "AssetEntryName": "bumblebee.gts"
         }
       ],
       "Frames": [
@@ -20,10 +21,7 @@
           "XTile": 0,
           "YTile": 0
         }
-      ],
-      "Source": {
-        "Kind": 3
-      }
+      ]
     },
     {
       "Key": "bumblebee.idle",
@@ -33,8 +31,9 @@
       "TilesheetSources": [
         {
           "Tilesheet": "bumblebee",
-          "Kind": "LooseDefinitionFile",
-          "GtsPath": "bumblebee.gts"
+          "Kind": "PackedDefinitionFile",
+          "AssetsFilePath": "ParapetPanic.gaf",
+          "AssetEntryName": "bumblebee.gts"
         }
       ],
       "Frames": [
@@ -94,10 +93,7 @@
           "XTile": 8,
           "YTile": 0
         }
-      ],
-      "Source": {
-        "Kind": 3
-      }
+      ]
     },
     {
       "Key": "bumblebee.move",
@@ -107,8 +103,9 @@
       "TilesheetSources": [
         {
           "Tilesheet": "bumblebee",
-          "Kind": "LooseDefinitionFile",
-          "GtsPath": "bumblebee.gts"
+          "Kind": "PackedDefinitionFile",
+          "AssetsFilePath": "ParapetPanic.gaf",
+          "AssetEntryName": "bumblebee.gts"
         }
       ],
       "Frames": [
@@ -140,10 +137,7 @@
           "XTile": 12,
           "YTile": 0
         }
-      ],
-      "Source": {
-        "Kind": 3
-      }
+      ]
     },
     {
       "Key": "bumblebee.attack",
@@ -153,8 +147,9 @@
       "TilesheetSources": [
         {
           "Tilesheet": "bumblebee",
-          "Kind": "LooseDefinitionFile",
-          "GtsPath": "bumblebee.gts"
+          "Kind": "PackedDefinitionFile",
+          "AssetsFilePath": "ParapetPanic.gaf",
+          "AssetEntryName": "bumblebee.gts"
         }
       ],
       "Frames": [
@@ -235,10 +230,7 @@
           "XTile": 2,
           "YTile": 0
         }
-      ],
-      "Source": {
-        "Kind": 3
-      }
+      ]
     }
   ]
 }

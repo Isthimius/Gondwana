@@ -3,7 +3,8 @@
     {
       "Name": "turtle-guard",
       "Image": {
-        "FilePath": "turtle-guard.atlas.png"
+        "AssetsFilePath": "ParapetPanic.gaf",
+        "AssetEntryName": "turtle-guard.atlas.png"
       },
       "Regions": [
         {
@@ -38,10 +39,7 @@
           "Frames": []
         }
       ],
-      "PremultiplyAlpha": false,
-      "Source": {
-        "Kind": 3
-      }
+      "PremultiplyAlpha": false
     }
   ]
 }
