@@ -1,0 +1,19 @@
+{
+  "Definitions": [
+    {
+      "Key": "siege.fortifications.tower",
+      "Frame": { "Tilesheet": "siege.fortifications.stone", "RegionName": "tower" },
+      "AnimationKey": "siege.fortifications.damage",
+      "StartAnimation": true,
+      "Visible": true,
+      "CollisionTypeByFrame": true,
+      "AdjustCollisionAreaByFrame": true,
+      "CollisionsEnabled": true
+    },
+    {
+      "Key": "siege.fortifications.flag",
+      "Frame": { "Tilesheet": "siege.fortifications.stone", "RegionName": "flag" },
+      "Visible": true
+    }
+  ]
+}

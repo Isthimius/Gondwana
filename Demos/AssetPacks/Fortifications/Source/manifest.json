@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "siege.fortifications",
+  "version": "1.0.0",
+  "displayName": "Harbor Watch",
+  "author": "Gondwana contributors",
+  "description": "A stone watchtower with three damage frames and a spare signal flag.",
+  "license": "MIT",
+  "licenseEntry": "LICENSE.txt",
+  "thumbnailEntry": "harbor.png",
+  "dependencies": []
+}
