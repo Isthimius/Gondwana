@@ -29,6 +29,8 @@ copies and the Blazor development copy byte for byte. Debug runs without an
 inventory. The CLI then builds and installs a small sprite pack for Release.
 All three publishers must include only that pack and ignore another GAF in
 the same folder. Chromium checks the exact requests for both configurations.
+Run the development checks before publishing, since the SDK can replace the
+Release build's native runtime while preparing the separate publish output.
 The source game and installed pack must survive a clean. An isolated
 NuGet cache and package source mapping prevent published Gondwana packages from
 satisfying the restore. Third-party dependencies come from NuGet.org.
