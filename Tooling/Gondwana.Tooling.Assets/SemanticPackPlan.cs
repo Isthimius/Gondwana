@@ -247,6 +247,10 @@ internal sealed partial class SemanticPackPlan
                 using var draft = AssetsFile.Load(stream, _password, register: false, sourcePath: _output);
                 PackReport = AssetPackValidator.Validate(draft, credentials: _ => _password, cancellation: _cancellation);
 
+                if (PackReport.LoadOrder.Any(provider =>
+                        provider.Id != _manifest.Id && Paths.Equals(provider.Path, _output)))
+                    throw new InvalidDataException($"Cannot replace a declared dependency of '{_manifest.Id}' at {_output}.");
+
                 if (!PackReport.IsValid)
                     throw new InvalidDataException(string.Join(Environment.NewLine,
                         PackReport.Diagnostics.Select(issue => $"[{issue.Code}] {issue.Source} - {issue.Message}")));
@@ -332,6 +336,12 @@ internal sealed partial class SemanticPackPlan
         if (_validateReusedTargets && found is not null && _incoming.Contains(found) &&
             (!_replacementTargets.Contains(found) || !Same(found.Destination, location)))
             found = null;
+
+        // A native authoring hint may name a missing entry or a document that no longer owns
+        // this key. Only the staged manifest closure can establish whether it is recoverable.
+        if (_manifest is not null && identity is not null && PackDefinitionDocument.IsNative(location.AssetType) &&
+            location.AssetEntryName is not null && (found is null || !Contains(found, identity, stateMachine)))
+            return null;
 
         if (found is null && _entries.Values.Any(entry => Paths.Equals(entry.Location.Path, location.Path) &&
                                                           StringComparer.OrdinalIgnoreCase.Equals(
@@ -421,7 +431,12 @@ internal sealed partial class SemanticPackPlan
         }
 
         if (identity is not null && !Contains(found, identity, stateMachine))
+        {
+            if (_manifest is not null && PackDefinitionDocument.IsNative(location.AssetType))
+                return null;
+
             throw new InvalidDataException($"{label}: {location} does not contain logical member '{identity}'.");
+        }
 
         if (_importDependencies && _external.Contains(found))
             found = ImportDependency(found);
@@ -430,9 +445,11 @@ internal sealed partial class SemanticPackPlan
         return found;
     }
 
-    private static void Map(Entry owner, AssetLocation source, AssetLocation destination)
+    private void Map(Entry owner, AssetLocation source, AssetLocation destination)
     {
-        if (Same(source, destination))
+        // Discovery reports each resolved member independently. Only a physical move needs
+        // one destination for the entire source document.
+        if (_discovering || Same(source, destination))
             return;
 
         var previous = owner.Mappings.FirstOrDefault(mapping => Same(mapping.Source, source));

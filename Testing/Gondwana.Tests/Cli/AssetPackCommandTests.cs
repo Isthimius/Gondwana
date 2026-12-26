@@ -93,6 +93,9 @@ public sealed partial class SemanticAssetPackTests
         Assert.Equal(1, Run("assets", "pack", Source, consumer, "--manifest", metadata));
         Assert.False(File.Exists(consumer));
         WritePackManifest(metadata, "maps", "art");
+        var originalProvider = File.ReadAllBytes(provider);
+        Assert.Equal(1, Run("assets", "pack", Source, provider, "--manifest", metadata));
+        Assert.Equal(originalProvider, File.ReadAllBytes(provider));
         Assert.Equal(0, Run("assets", "pack", Source, consumer, "--manifest", metadata));
         var inspect = await RunAssetsCli("inspect", consumer);
         Assert.Contains("Requires: art 1.0.0", inspect.Output);
@@ -113,8 +116,10 @@ public sealed partial class SemanticAssetPackTests
         Assert.Contains("art", failure.RootElement.GetProperty("diagnostics").ToString());
     }
 
-    [Fact]
-    public async Task PackCommandAllowsAStaleHintWhenThePackSuppliesTheTemplate()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PackCommandAllowsAStaleHintWhenThePackSuppliesTheTemplate(bool packed)
     {
         var manifest = WritePackManifest(Path.Combine(_root, "manifest.json"), "siege");
         File.WriteAllText(Path.Combine(Source, "tower.gspr"), """{"Key":"siege.tower"}""");
@@ -122,7 +127,9 @@ public sealed partial class SemanticAssetPackTests
         {
             ID = "siege.main",
             Layers = [new() { ID = "ground", Columns = 1, Rows = 1, Sprites = [new() { TemplateKey = "siege.tower" }] }],
-            SpriteSources = [SceneSpriteSourceDefinition.Loose("siege.tower", "old.gspr")]
+            SpriteSources = [packed
+                ? SceneSpriteSourceDefinition.Packed("siege.tower", Output, "old.gspr")
+                : SceneSpriteSourceDefinition.Loose("siege.tower", "old.gspr")]
         });
 
         Assert.Equal(0, Run("assets", "pack", Source, Output, "--manifest", manifest));
