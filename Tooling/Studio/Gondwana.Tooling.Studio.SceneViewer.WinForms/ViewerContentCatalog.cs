@@ -32,7 +32,7 @@ internal sealed class ViewerContentCatalog
 
     internal ViewerContentCatalog(string directory, Func<string, AssetsFile> archive)
     {
-        foreach (var path in Directory.EnumerateFiles(directory).OrderBy(path => path, StringComparer.Ordinal))
+        foreach (var path in Directory.EnumerateFiles(Path.GetFullPath(directory)).OrderBy(path => path, StringComparer.Ordinal))
         {
             var extension = System.IO.Path.GetExtension(path).ToLowerInvariant();
 
@@ -127,11 +127,11 @@ internal sealed class ViewerContentCatalog
         candidates.Add(source);
     }
 
-    internal Source? Tilesheet(string name) => Select(_sheets, name, "GTS");
+    internal Source? Tilesheet(string name, Source? authored = null) => Select(_sheets, name, "GTS", authored);
     internal Source? Machine(string key) => Select(_machines, key, "GANI state machine");
     internal Source? Animation(string key) => Select(_animations, key, "GANI");
 
-    private static Source? Select(Dictionary<string, List<Source>> index, string key, string format)
+    private static Source? Select(Dictionary<string, List<Source>> index, string key, string format, Source? authored = null)
     {
         if (!index.TryGetValue(key, out var candidates))
             return null;
@@ -139,12 +139,22 @@ internal sealed class ViewerContentCatalog
         var loose = candidates.Where(source => !source.Packed).ToList();
         var selected = loose.Count > 0 ? loose : candidates;
 
-        if (selected.Count != 1)
-            throw new InvalidDataException(
-                $"Multiple {(loose.Count > 0 ? "loose" : "packed")} {format} definitions claim '{key}':\n" +
-                string.Join("\n", selected));
+        if (selected.Count == 1)
+            return selected[0];
 
-        return selected[0];
+        // A snapshot can name the exact packed member even when several nearby archives
+        // supply the same logical key. Keep loose overrides and all unresolved diagnostics.
+        if (loose.Count == 0 && authored is { Packed: true })
+        {
+            var matches = candidates.Where(candidate => candidate == authored).ToArray();
+
+            if (matches.Length == 1)
+                return matches[0];
+        }
+
+        throw new InvalidDataException(
+            $"Multiple {(loose.Count > 0 ? "loose" : "packed")} {format} definitions claim '{key}':\n" +
+            string.Join("\n", selected));
     }
 
     internal Source? Template(string key) => Select(_sprites, key, "GSPR");

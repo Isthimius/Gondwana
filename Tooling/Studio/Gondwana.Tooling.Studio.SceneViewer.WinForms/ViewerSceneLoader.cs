@@ -354,7 +354,10 @@ internal sealed class ViewerSceneLoader
 
         try
         {
-            var selected = _catalog.Tilesheet(name);
+            var authored = packed && !string.IsNullOrWhiteSpace(archivePath) && !string.IsNullOrWhiteSpace(entry)
+                ? new ViewerContentCatalog.Source(Resolve(archivePath, directory), entry)
+                : null;
+            var selected = _catalog.Tilesheet(name, authored);
 
             if (selected is not null)
             {
