@@ -16,6 +16,9 @@ public sealed partial class MainForm
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Func<Form, DialogResult> ReviewPackAll { get; set; }
 
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal Func<string, Exception, bool> ConfirmPackAllRecovery { get; set; }
+
     private string? ChoosePackAllDestination(string directory)
     {
         using var dialog = new SaveFileDialog
@@ -109,8 +112,7 @@ public sealed partial class MainForm
             _output.Log("Warning: " + message);
             _statusBar.Report(message, MessageSeverity.Warning);
 
-            if (ThemedMessageBox.Show(this, message + "\n\nReopen the saved GAF now?", "Pack All",
-                    MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+            if (ConfirmPackAllRecovery(message, ex))
             {
                 try
                 {

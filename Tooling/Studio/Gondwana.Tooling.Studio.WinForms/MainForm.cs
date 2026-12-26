@@ -231,6 +231,9 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         NewArchivePath = ChooseNewArchivePath;
         PackAllDestination = ChoosePackAllDestination;
         ReviewPackAll = dialog => dialog.ShowDialog(_packAllProgress);
+        ConfirmPackAllRecovery = (message, _) => ThemedMessageBox.Show(
+            this, message + "\n\nReopen the saved GAF now?", "Pack All",
+            MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes;
         NewArchiveProtection = ChooseNewArchiveProtection;
 
         AllowInvalidSave = _ => ThemedMessageBox.Show(
