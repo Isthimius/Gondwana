@@ -32,7 +32,7 @@ function Test-StagedArchive([string] $Path) {
 }
 function Test-StagedPack([string] $Assets) {
     $files = @(Get-ChildItem -LiteralPath "$Assets/packs" -Filter '*.gaf')
-    if ($files.Count -ne 1 -or $files[0].Name -cne 'consumer.towers.gaf' -or
+    if ($files.Count -ne 1 -or $files[0].Name -cne 'Keep2.gaf' -or
         (Get-FileHash -LiteralPath $files[0].FullName).Hash -ne $packHash) {
         throw "Expected only the installed tower pack in $Assets/packs."
     }
@@ -188,12 +188,11 @@ try {
 
         # Install through the packaged CLI. Leave another GAF beside it to catch accidental wildcard staging.
         New-Item -ItemType Directory 'pack-source' | Out-Null
-        '{"Key":"consumer.towers.tower"}' | Set-Content pack-source/tower.gspr
-        '{"schemaVersion":1,"id":"consumer.towers","version":"1.0.0","displayName":"Towers"}' | Set-Content towers.json
-        Run $cli @('assets', 'pack', 'pack-source', 'consumer.towers.gaf', '--manifest', 'towers.json')
-        Run $cli @('packs', 'install', 'consumer.towers.gaf', '--project', 'app', '--commit')
-        $packHash = (Get-FileHash consumer.towers.gaf).Hash
-        Copy-Item consumer.towers.gaf app/Shared/assets/packs/unlisted.gaf
+        '{"Key":"tower"}' | Set-Content pack-source/tower.gspr
+        Run $cli @('assets', 'pack', 'pack-source', 'Keep2.gaf')
+        Run $cli @('packs', 'install', 'Keep2.gaf', '--project', 'app', '--commit')
+        $packHash = (Get-FileHash Keep2.gaf).Hash
+        Copy-Item Keep2.gaf app/Shared/assets/packs/unlisted.gaf
 
         foreach ($platform in 'Avalonia', 'WinForms') {
             Run dotnet @('publish', "app/$platform/Consumer.$platform.csproj", '-c', 'Release', '--no-restore',
@@ -233,7 +232,7 @@ try {
         Run node @('browser.mjs', $WorkRoot, $version, 'published')
         Run dotnet @('clean', 'app/Consumer.sln', '-c', 'Release', '-p:EnableWindowsTargeting=true')
         Test-StagedArchive 'app/Shared/assets/Consumer.gaf'
-        if ((Get-FileHash app/Shared/assets/packs/consumer.towers.gaf).Hash -ne $packHash) {
+        if ((Get-FileHash app/Shared/assets/packs/Keep2.gaf).Hash -ne $packHash) {
             throw 'Build, publish or clean changed the installed pack.'
         }
     } finally { Pop-Location }

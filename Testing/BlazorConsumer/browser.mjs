@@ -90,7 +90,7 @@ async function verify(url, label, hasPack) {
         // Program awaits the JSHost audio import before rendering App. Also verify the asset URL itself.
         const archiveUrl = new URL('assets/Consumer.gaf', url).href;
         const expectedArchives = [archiveUrl];
-        if (hasPack) expectedArchives.push(new URL('assets/packs/consumer.towers.gaf', url).href);
+        if (hasPack) expectedArchives.push(new URL('assets/packs/Keep2.gaf', url).href);
         const archiveRequests = responses.filter(r => /\.gaf$|\/packs\.json$/.test(new URL(r.url).pathname));
         assert.deepEqual(archiveRequests, expectedArchives.map(url => ({ url, status: 200 })),
             'Fetch just the game and installed GAFs once each, in order');

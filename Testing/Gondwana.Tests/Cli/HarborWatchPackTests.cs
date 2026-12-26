@@ -28,7 +28,7 @@ public sealed partial class SemanticAssetPackTests
         var pixels = Convert.FromBase64String(image.Attribute("href")!.Value.Split(',')[1]);
         File.WriteAllBytes(Path.Combine(Source, "harbor.png"), pixels);
         var sourcePack = Path.Combine(_root, "published", fileName);
-        Command("assets", "pack", Source, sourcePack, "--manifest", Path.Combine(Source, "manifest.json"));
+        Command("assets", "pack", Source, sourcePack);
         Directory.Delete(Source, recursive: true);
         Command("assets", "validate", sourcePack, "--pack");
         var published = File.ReadAllBytes(sourcePack);

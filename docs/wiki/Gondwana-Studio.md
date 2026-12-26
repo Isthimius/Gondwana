@@ -362,18 +362,6 @@ rebuilds the saved-content snapshot and is independent of this query selector.
 Inspecting results does not change the active editor; double-click a result or
 choose **Open Referenced Definition** to navigate.
 
-Query a **whole archive** to see its declared pack requirements. **Requires**
-lists each direct dependency from `gondwana.pack.json`. **Required by** lists
-the packs that expect this archive at its current path. Each row identifies
-the requested version, the sibling `<pack-id>.gaf` path, and the version found
-or the reason it could not be checked. Double-click a resolved or mismatched
-provider to inspect it, or a **Required by** row to open the consumer. Open
-a locked archive with its password and choose **Refresh / Rescan**. Other
-results stay visible while a provider is missing or locked.
-
-These groups describe declared dependencies. The original groups show the
-references found in the saved definitions, down to individual members.
-
 Dependencies and dependents retain the full physical path, expected asset type,
 exact nested GAF entry name, logical member, and available reference field path.
 Long paths and diagnostic messages wrap to the pane width.
@@ -465,7 +453,7 @@ The outer shell owns global tools and documents. Each editor owns its own panes.
 
 For example, the Scene editor owns panes such as Scene structure, Scene preview, source browsers, Properties, Tile properties, and Validation. Those panes stay inside the Scene document instead of becoming global Studio windows.
 
-Each GAF document owns **Assets**, **Preview** and **Asset Pack**. Select the archive tab and choose **View → Asset Pack**. By default it shares a tab group with **Preview**. Drag the tab to dock it elsewhere inside that GAF document. Use it to inspect the archive, edit its [optional manifest](Assets-Files#optional-asset-pack-manifest) or validate the draft and the saved file.
+Each GAF document owns **Assets**, **Preview** and **Asset Pack**. Select the archive tab and choose **View → Asset Pack**. By default it shares a tab group with **Preview**. Drag the tab to dock it elsewhere inside that GAF document. **Validate draft** checks the current contents, including unsaved edits. **Validate saved** checks the file on disk. Both checks leave the archive unchanged.
 
 The **View** menu can restore global tools and hidden panes belonging to the active editor.
 
@@ -525,10 +513,7 @@ Studio watches local preview inputs. The Video Editor also accepts an absolute U
 
 The Project Diagnostics plugin performs read-only inspection of the active working directory. It discovers GAF, GTS, GANI, GSND, GSCN, and GSPR files and reports explicit-reference, validation, missing-file, malformed-path, and missing packed-entry problems.
 
-For a GAF with a pack manifest, the plugin runs the shared offline validator.
-Expand the archive to see its resolved providers. The problems list includes
-pack validation errors and warnings. Scanning continues when a provider is
-missing or locked. Project Diagnostics never prompts for passwords.
+Its role is cross-cutting project inspection rather than content editing.
 
 ### External Asset Importer
 
@@ -613,7 +598,7 @@ The shared `Gondwana.Tooling.Assets` library prepares the additions and replacem
 
 ## Pack All
 
-Use **File → Pack All** to move the saved content in the current **Working Directory** into one new or existing `.gaf`. You can start with no open documents. You do not need a scene, an asset pack manifest or a special naming convention.
+Use **File → Pack All** to move the saved content in the current **Working Directory** into one new or existing `.gaf`. You can start with no open documents. Pack All works with or without a scene and preserves your existing asset keys.
 
 1. Save and close your authoring documents. The destination GAF can stay open if it is saved and current. Close affected files in other applications too.
 2. Choose **File → Pack All** and select the destination. Choosing an existing file preserves unrelated entries. Studio can ask for a password when opening a protected archive or creating a new one.

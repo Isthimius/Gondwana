@@ -8,7 +8,8 @@ internal sealed class ProjectDiagnosticsPanel : UserControl
 {
     private sealed record ProblemRow(ProjectProblem Problem)
     {
-        internal MessageSeverity Severity => Problem.Property == "Discovery" || Problem.IsWarning
+        // Discovery failures limit scan coverage. The remaining problems describe invalid content.
+        internal MessageSeverity Severity => Problem.Property == "Discovery"
             ? MessageSeverity.Warning
             : MessageSeverity.Error;
 
@@ -71,12 +72,12 @@ internal sealed class ProjectDiagnosticsPanel : UserControl
         var rows = result.Problems.Select(problem => new ProblemRow(problem)).ToArray();
         var errors = rows.Where(row => row.Severity == MessageSeverity.Error)
             .Select(row => row.Problem.SourcePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        bool incomplete = rows.Any(row => row.Problem.Property == "Discovery");
+        bool incomplete = rows.Any(row => row.Severity == MessageSeverity.Warning);
         var status = $"{result.Definitions.Count} definitions; {failures} load failures; {rows.Length} problems.";
         Clear(
             incomplete ? $"{status} Incomplete scan." : status,
             failures > 0 || errors.Count > 0 ? MessageSeverity.Error :
-            rows.Length > 0 ? MessageSeverity.Warning : MessageSeverity.Success);
+            incomplete ? MessageSeverity.Warning : MessageSeverity.Success);
 
         _definitions.BeginUpdate();
         _problems.BeginUpdate();

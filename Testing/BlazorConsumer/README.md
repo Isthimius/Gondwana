@@ -26,7 +26,7 @@ including exact solution membership, the shared starter GAF and GPU selection fo
 It publishes each desktop host and builds a separate GPU solution for each desktop
 template using `dotnet new`. The shared starter GAF must match all three published
 copies and the Blazor development copy byte for byte. Debug runs without an
-inventory. The CLI then builds and installs a small sprite pack for Release.
+inventory. The CLI then packs a sprite into an ordinary `Keep2.gaf` and installs it for Release.
 All three publishers must include only that pack and ignore another GAF in
 the same folder. Chromium checks the exact requests for both configurations.
 Run the development checks before publishing, since the SDK can replace the

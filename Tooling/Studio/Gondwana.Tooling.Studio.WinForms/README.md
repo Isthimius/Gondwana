@@ -211,8 +211,8 @@ working directory and choose **Add New …**. **File > Open…** opens an existi
 file directly. Each document has its own editor panes; use **View** to reveal
 hidden panes.
 
-With a GAF document active, choose **View → Asset Pack** to inspect its contents,
-edit its optional manifest or validate the draft and saved archive. The pane
+With a GAF document active, choose **View → Asset Pack** to inspect its contents
+and validate either the draft or the saved archive. The read-only pane
 starts as a tab beside **Preview**. Drag it to dock it within the GAF document
 alongside **Assets** or **Preview**.
 
@@ -288,12 +288,6 @@ definition. **Refresh / Rescan** rebuilds
 the reference index after saved files change. Results cover saved definitions in
 the current working directory, not unsaved edits or arbitrary game code;
 incomplete scans report diagnostics rather than implying a resource has no users.
-
-Whole-archive queries also show **Requires** and **Required by** for direct
-manifest declarations. These rows use the same saved snapshot and show the
-expected provider path, requested version and resolution status. Double-click
-to open the provider or the consumer. Member queries and move previews use
-the separate physical reference graph.
 Dependency Explorer and Project Diagnostics always inspect GAF files. During
 automatic discovery, ZIP files are inspected as packages only when their file
 entry names contain a recognized Gondwana asset-type prefix. Ordinary ZIPs are

@@ -119,7 +119,7 @@ The current `AssetTypes` categories are:
 | `Audio` | Audio resources |
 | `Video` | Native desktop playback through optional `Gondwana.Video` |
 | `Font` | Font resources |
-| `Misc` | General data, including the [optional asset pack manifest](#optional-asset-pack-manifest) |
+| `Misc` | General data such as README.txt or a license |
 | `Svg` | Scalable vector graphics |
 | `TilesheetDefinition` | Gondwana `.gts` tilesheet definitions |
 | `SceneDefinition` | Gondwana `.gscn` scene definitions |
@@ -500,53 +500,11 @@ can load typed definition entries; they do not package generated content automat
 GTS runtime saving can export source-less bitmaps, and GSND runtime saving exports audio
 from anonymous archives into loose media beside the definition.
 
-## Optional asset pack manifest
+## Reusing a GAF as an asset pack
 
-A reusable pack is an ordinary GAF with a UTF-8 JSON document in the root `Misc` entry named `gondwana.pack.json`. A pack can supply tilesheets, animations, sprite templates and sounds without including a scene. Keep your own game scenes in the game archive.
+An asset pack is an ordinary GAF. For example, put a bear’s image, tilesheet, animations and sprite template together in `bear.gaf`. Different games can use the same bear without sharing a scene. You can include a README or license as a `Misc` entry. The engine leaves those files alone.
 
-Read the metadata of an open `AssetsFile` without loading any game objects.
-
-```csharp
-using Gondwana.Assets;
-
-var pack = AssetPackManifest.Read(archive);
-if (pack is not null)
-    Console.WriteLine($"{pack.DisplayName} ({pack.Id} {pack.Version})");
-```
-
-`Read` returns `null` for an ordinary archive. A file named `notes/gondwana.pack.json`, an `Image` with the same name, or a file with a different extension has no effect. Matching uses the archive's case-insensitive typed names and the complete path. Duplicate root manifests cause the archive to fail to open.
-
-### Schema 1
-
-```json
-{
-  "schemaVersion": 1,
-  "id": "siege.fortifications",
-  "version": "1.0.0",
-  "displayName": "Siege Fortifications",
-  "author": "Example Studio",
-  "description": "Towers, walls and damage animations",
-  "license": "See LICENSE.txt",
-  "licenseEntry": "LICENSE.txt",
-  "thumbnailEntry": "art/preview.png",
-  "minimumEngineVersion": "2.7.1",
-  "dependencies": [
-    { "id": "siege.stone", "version": "1.2.0" }
-  ]
-}
-```
-
-- Supply `schemaVersion`, `id`, `version` and `displayName`. The remaining fields are optional. Omit `dependencies` or use `[]` for a self-contained pack.
-- Use lowercase ASCII letters and digits with single dots or hyphens between groups. The ID must fit a portable `<id>.gaf` filename (up to 251 ID characters, excluding Windows device names). Keep the ID stable across releases.
-- Prefixing shared keys with the pack ID helps prevent collisions. For example, a pack with ID `siege.fortifications` can use `siege.fortifications.tower`. A key such as `tower` keeps its name and triggers a warning. Actual key collisions and unresolved dependencies still fail validation.
-- Pack and dependency versions use three numeric components such as `1.0.0`, optionally followed by a prerelease or build label. Pin each direct dependency once, by ID and exact version. A pack cannot depend on itself. The optional minimum engine version uses three numeric components.
-- `licenseEntry` selects a `Misc` entry and `thumbnailEntry` selects an `Image` entry in this archive. Use full relative entry names with forward slashes. Include both files before writing the example above.
-
-`AssetPackManifest.Parse(json)` and `manifest.ToJson()` check the metadata alone. `Read(archive)` also checks that the referenced entries exist. Invalid fields, duplicate JSON properties, unknown properties and unsupported schemas raise `InvalidDataException`.
-
-Shared authoring tools can call `Gondwana.Tooling.Assets.AssetPackManifestEditor.Write(archive, manifest)` or `AssetPackManifestEditor.Remove(archive)`. Both operations check the existing manifest before editing it and leave other entries intact. The caller decides when to save. Use these methods to avoid replacing malformed metadata or dropping fields from a newer schema.
-
-Metadata inspection leaves dependency resolution, engine compatibility checks and startup to the caller. Keep provider archives open and [load their content](Native-Content-Serialization#load-a-complete-archive) before calling `Engine.Instance.Serializers.LoadAll` for the consuming game. Shared keys stay exactly as authored.
+Keep the asset keys you authored. Keys in the same runtime registry must be unique across the archives you load together. Keep the archives open and [call LoadAll](Native-Content-Serialization#load-a-complete-archive) on each one when you need it. Load the bear before a scene that uses its template.
 
 ## Multiple asset files
 

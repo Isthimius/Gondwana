@@ -21,14 +21,14 @@ from the preview, and the game's separate `ports.gscn`. Run these commands
 there.
 
 ```sh
-gondwana assets pack Source siege.fortifications.gaf --manifest Source/manifest.json
+gondwana assets pack Source siege.fortifications.gaf
 gondwana assets inspect siege.fortifications.gaf
 gondwana assets validate siege.fortifications.gaf --pack
 ```
 
 The archive contains the image, two tilesheet regions, a damage animation,
-two sprite templates, the license, and the pack manifest. You can open a copy
-in the GAF editor to inspect the entries.
+two sprite templates, the license, and a short README. Both text files are
+ordinary Misc entries. You can open a copy in the GAF editor to inspect them.
 
 ## Try it in a disposable game
 

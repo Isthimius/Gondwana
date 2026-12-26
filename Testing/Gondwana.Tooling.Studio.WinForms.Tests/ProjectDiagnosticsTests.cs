@@ -7,7 +7,6 @@ using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Logging;
 using Gondwana.Scenes.GSCN;
-using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Microsoft.Extensions.Logging;
@@ -276,56 +275,6 @@ public sealed class ProjectDiagnosticsTests : IDisposable
         Assert.Contains(
             result.Problems,
             p => p.Property.EndsWith(" :: TilesheetSources[2].AssetsFilePath", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void OrdinaryEncryptedArchiveIsProbedByMetadataButReferencesRequireAuthentication()
-    {
-        using (var archive = AssetsFile.LoadOrCreate(FilePath("art.gaf"), "pw", true, register: false))
-        {
-            archive.Add(AssetTypes.TilesheetDefinition, "tiles.gts", () => new MemoryStream("{}"u8.ToArray()));
-            archive.Save();
-        }
-
-        var scanner = new ProjectDiagnosticsScanner();
-        var plain = scanner.Scan(_root);
-        Assert.True(Assert.Single(plain.Definitions).Loaded);
-        Assert.Empty(plain.Problems);
-        AnimationDefinitionSerializer.Instance.Save(FilePath("walk.gani"), new AnimationDefinition
-        {
-            Key = "walk",
-            TilesheetSources = [AnimationTilesheetSourceDefinition.Packed("tiles", "art.gaf", "tiles.gts")],
-            Frames = [new() { Tilesheet = "tiles" }],
-            ThrottleTime = 0.1
-        });
-
-        var referenced = scanner.Scan(_root);
-        Assert.Contains(referenced.Problems, issue => issue.SourcePath == "walk.gani" &&
-            issue.Property.EndsWith("TilesheetSources[0].AssetsFilePath", StringComparison.Ordinal));
-        Assert.DoesNotContain(referenced.Problems, issue => issue.SourcePath == "art.gaf");
-    }
-
-    [Fact]
-    public void SharedProvidersAreLoadedOncePerScan()
-    {
-        foreach (var id in new[] { "maps", "ships", "art" })
-        {
-            using var archive = AssetsFile.LoadOrCreate(FilePath(id + ".gaf"), null, false, register: false);
-            AssetPackManifestEditor.Write(archive, new AssetPackManifest
-            {
-                Id = id,
-                Version = "1.0.0",
-                DisplayName = id,
-                Dependencies = id == "art" ? [] : [new() { Id = "art", Version = "1.0.0" }]
-            });
-            archive.Save();
-        }
-
-        using var logging = new EngineLoggerCaptureScope();
-        var result = new ProjectDiagnosticsScanner().Scan(_root);
-        Assert.Empty(result.Problems);
-        Assert.Equal(3, logging.Messages.Count(message => message == "Loading assets file."));
-        Assert.Equal(2, result.Definitions.Sum(definition => definition.References.Count));
     }
 
     /// <summary>
