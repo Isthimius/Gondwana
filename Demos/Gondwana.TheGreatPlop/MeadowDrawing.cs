@@ -23,8 +23,12 @@ internal sealed class MeadowDrawing : DirectDrawingBase
     private readonly PlopState _game;
     private readonly SKPaint _paint = new() { IsAntialias = true };
 
-    private readonly SKPaint _text = new()
-    { IsAntialias = true, Typeface = SKTypeface.FromFamilyName("Arial", SKFontStyle.Bold) };
+    private readonly SKPaint _text = new() { IsAntialias = true };
+    private readonly SKFont _font = new(SKTypeface.FromFamilyName("Arial", SKFontStyle.Bold))
+    {
+        LinearMetrics = true,
+        Edging = SKFontEdging.Antialias
+    };
 
     internal MeadowDrawing(
         RenderSurfaceHostBase host,
@@ -854,14 +858,15 @@ internal sealed class MeadowDrawing : DirectDrawingBase
         SKColor color,
         SKTextAlign align)
     {
-        _text.TextSize = size;
+        _font.Size = size;
         _text.Color = color;
-        _text.TextAlign = align;
 
         c.DrawText(
             text,
             x,
             y,
+            align,
+            _font,
             _text);
     }
 
@@ -893,6 +898,7 @@ internal sealed class MeadowDrawing : DirectDrawingBase
         {
             _paint.Dispose();
             _text.Dispose();
+            _font.Dispose();
         }
 
         base.Dispose(disposing);

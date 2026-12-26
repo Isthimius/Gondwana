@@ -249,13 +249,16 @@ internal sealed class PuzzleRenderer : IDisposable
     {
         float fontSize = Math.Clamp(Math.Min(cellWidth, cellHeight) * 0.26f, 9f, 25f);
 
+        using var font = new SKFont(SKTypeface.Default, fontSize)
+        {
+            LinearMetrics = true,
+            Edging = SKFontEdging.Antialias
+        };
+
         using var textPaint = new SKPaint
         {
             IsAntialias = true,
-            Color = SKColors.White,
-            TextSize = fontSize,
-            TextAlign = SKTextAlign.Center,
-            Typeface = SKTypeface.Default
+            Color = SKColors.White
         };
 
         using var backgroundPaint = new SKPaint
@@ -291,6 +294,8 @@ internal sealed class PuzzleRenderer : IDisposable
                 label,
                 x,
                 y + fontSize * 0.36f,
+                SKTextAlign.Center,
+                font,
                 textPaint);
         }
     }

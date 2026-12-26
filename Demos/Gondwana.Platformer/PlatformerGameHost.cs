@@ -5,7 +5,6 @@ using Gondwana.Drawing.Sprites;
 using Gondwana.Drawing.Tilesheets;
 using Gondwana.Input.Keyboard;
 using Gondwana.Physics.Collisions;
-using Gondwana.Rendering.Backbuffers;
 using Gondwana.Scenes;
 using Gondwana.Timers;
 using Gondwana.WinForms.Hosting;
@@ -56,7 +55,6 @@ internal sealed class PlatformerGameHost : WinFormsGameHost
     internal PlatformerGameHost(WinFormBitmapRenderSurfaceControl renderSurface)
         : base(renderSurface)
     {
-        ((BitmapBackbuffer)renderSurface.Host.Backbuffer).FilterQuality = SKFilterQuality.None;
     }
 
     /// <inheritdoc/>
