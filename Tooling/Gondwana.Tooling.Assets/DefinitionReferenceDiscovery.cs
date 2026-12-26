@@ -169,8 +169,7 @@ public sealed class DefinitionReferenceDiscovery
         _ => ReferenceProblemKind.Invalid
     };
 
-    // Detached inspection for pack drafts. Restrict physical reads as well as logical lookup
-    // so neither a loose file nor a neighboring pack can mask an undeclared dependency.
+    // Restrict physical reads and logical lookups to the archives supplied for validation.
     private readonly bool _snapshotOnly;
 
     internal DefinitionReferenceDiscovery(
@@ -671,7 +670,7 @@ public sealed class DefinitionReferenceDiscovery
         if (_snapshotOnly)
             throw new ReferenceInspectionException(
                 ReferenceProblemKind.Missing,
-                $"Missing packed resource {location} in the pack or its declared dependencies.");
+                $"Missing packed resource {location} in the archives being validated.");
 
         if (location.AssetEntryName is not null)
         {

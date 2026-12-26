@@ -87,8 +87,8 @@ public sealed class AssetsFile : IDisposable
                     cancellationToken.ThrowIfCancellationRequested();
             }
 
-            if (AssetsFileEntry.FromString(entry.Name) is { } key && !entries.Add(key) && AssetPackManifest.IsManifest(key))
-                throw new InvalidDataException($"Duplicate asset pack manifest '{AssetPackManifest.EntryName}'.");
+            if (AssetsFileEntry.FromString(entry.Name) is { } key)
+                entries.Add(key);
         }
 
         // Check local headers as well as the central directory, without inflating media.
@@ -344,10 +344,6 @@ public sealed class AssetsFile : IDisposable
                     Engine.Logger.LogWarning("Invalid entry in assets file: {EntryName}", entry.Name);
                     continue;
                 }
-
-                // Never lose an earlier manifest to the normal last-entry-wins behavior.
-                if (AssetPackManifest.IsManifest(key) && _zipEntries.ContainsKey(key))
-                    throw new InvalidDataException($"Duplicate asset pack manifest '{AssetPackManifest.EntryName}'.");
 
                 using var entryStream = _zipFile.GetInputStream(entry);
                 using var ms = new MemoryStream();

@@ -46,16 +46,14 @@ public sealed class CommandCatalogTests
         foreach (var name in new[] { "assets pack", "pack" })
         {
             var command = commands.Single(item => item.Name == name);
-            var manifest = command.Options.Single(option => option.Name == "--manifest");
-            Assert.Equal("file", manifest.Kind);
-            Assert.Contains(".json", manifest.Extensions);
-            Assert.Contains(command.Examples, example => example.Contains("--manifest"));
+            Assert.Contains(command.Examples, example => example.Last().EndsWith(".gaf", StringComparison.Ordinal));
+            Assert.DoesNotContain(command.Options, option => option.Name == "--manifest");
             Assert.Equal("mutating", command.Effect);
         }
 
         var validate = commands.Single(command => command.Name == "assets validate");
         Assert.Equal("readOnly", validate.Effect);
-        Assert.Equal("directory", validate.Options.Single(option => option.Name == "--scope").Kind);
+        Assert.DoesNotContain(validate.Options, option => option.Name == "--scope");
         Assert.True(validate.Options.Single(option => option.Name == "--credentials").Sensitive);
         Assert.True(validate.Options.Single(option => option.Name == "--password").Sensitive);
         Assert.False(validate.Options.Single(option => option.Name == "--pack").TakesValue);
