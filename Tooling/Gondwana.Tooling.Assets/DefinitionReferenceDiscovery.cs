@@ -234,21 +234,9 @@ public sealed class DefinitionReferenceDiscovery
     public static DefinitionReferenceDiscovery Scan(
         string scope,
         Func<string, string?>? credentials = null,
-        CancellationToken cancellation = default) =>
-        Scan(scope, credentials, additionalArchive: null, cancellation);
-
-    /// <summary>Includes a selected archive in the strict inventory before resolving logical references.</summary>
-    internal static DefinitionReferenceDiscovery Scan(
-        string scope,
-        Func<string, string?>? credentials,
-        string? additionalArchive,
-        CancellationToken cancellation)
+        CancellationToken cancellation = default)
     {
         var result = new DefinitionReferenceDiscovery(scope, credentials, cancellation);
-
-        if (additionalArchive is not null)
-            result.Include(additionalArchive, archive: true);
-
         result.Analyze();
         return result;
     }
@@ -676,6 +664,16 @@ public sealed class DefinitionReferenceDiscovery
             throw new InvalidDataException($"Incompatible dependency type: {location}.");
 
         return new(location, Read(location.Path));
+    }
+
+    /// <summary>Resolve explicit destination selectors against incoming members, retaining loose origins for analysis.</summary>
+    internal void OverlayIncoming(AssetLocation destination, Content incoming)
+    {
+        // Logical lookup must see only the loose copy, even when an old entry has the same member.
+        // Files and Archives keep their original bytes for replacement review and transaction checks.
+        var key = Key(destination);
+        Included.Remove(key);
+        Contents[key] = new(destination, incoming.Bytes);
     }
 
     /// <summary>Validates and enumerates all included documents using existing format handlers.</summary>
