@@ -59,6 +59,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
     public bool IsDirty => History.IsDirty;
 
     private readonly AssetEditSession _edits;
+    internal AssetPackPane? PackPane { get; }
 
     /// <summary>Document-local entry history.</summary>
     public EditHistory History => _edits.History;
@@ -138,6 +139,9 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
 
     /// <summary>Creates an editor with a version verified around the host's opening read.</summary>
     public AssetEditorControl(AssetsFile assetsFile, DocumentSourceVersion? acceptedSource)
+        : this(assetsFile, acceptedSource, standalone: false) { }
+
+    internal AssetEditorControl(AssetsFile assetsFile, DocumentSourceVersion? acceptedSource, bool standalone)
     {
         _assetsFile = assetsFile ?? throw new ArgumentNullException(nameof(assetsFile));
         SourceVersion = acceptedSource ?? DocumentSourceVersion.Read(new(AssetTypes.Misc, FilePath));
@@ -272,6 +276,23 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         var preview = _workspace.AddPane("preview", "Preview", _assetPreview);
         _workspace.Place(entries, () => entries.Show(dock, DockState.Document));
         _workspace.Place(preview, () => preview.Show(entries.Pane, DockAlignment.Right, .30));
+
+        if (standalone)
+        {
+            PackPane = new AssetPackPane(_edits);
+            var pack = _workspace.AddPane("pack", AssetPackPane.Title, PackPane);
+            _workspace.Place(pack, () =>
+            {
+                // A saved two-pane layout may have hidden Preview or grouped it with Assets.
+                // Add only the missing tab. Do not show hidden siblings or change the selected tab.
+                var active = preview.Pane.ActiveContent;
+                pack.Show(preview.Pane, null);
+
+                if (active is not null && !active.DockHandler.IsHidden)
+                    active.DockHandler.Activate();
+            });
+        }
+
         _workspace.InitializeLayout();
 
         ToolingAppearance.Apply(this);
@@ -292,6 +313,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
 
     private void HistoryChanged(object? sender, EventArgs e)
     {
+        PackPane?.RefreshArchive();
         RefreshEntries();
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -641,6 +663,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
             _assetIcons.Clear();
             SaveRequested = null;
             History.Changed -= HistoryChanged;
+            PackPane?.Detach();
             _edits.Dispose();
             _ownedSavedCopy?.Dispose();
             _ownedSavedCopy = null;

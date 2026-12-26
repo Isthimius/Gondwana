@@ -146,7 +146,7 @@ public sealed partial class MainForm : Form
         var paneItems = new Dictionary<string, ToolStripMenuItem>(
             StringComparer.OrdinalIgnoreCase);
 
-        foreach (var paneName in AssetEditorControl.PaneNames)
+        foreach (var paneName in AssetEditorDocument.PaneNames)
         {
             string capturedName = paneName;
 

@@ -35,6 +35,54 @@ public sealed class AssetPackManifestTests : IDisposable
     }
 
     [Fact]
+    public void PackHistoryTracksOnlyExplicitChangesAndSurvivesAdoption()
+    {
+        using var archive = Open();
+        using var edits = new AssetEditSession(archive, initiallySaved: true);
+        Assert.False(edits.SetPackManifest(null));
+        Assert.False(edits.History.IsDirty);
+        var original = Tower();
+        Assert.True(edits.SetPackManifest(original));
+        Assert.False(edits.SetPackManifest(original));
+        original.Id = "edited";
+        Assert.True(edits.History.IsDirty);
+        edits.History.Undo();
+        Assert.Null(AssetPackManifest.Read(archive));
+        Assert.False(edits.History.IsDirty);
+        edits.History.Redo();
+        Assert.Equal(Tower().Id, AssetPackManifest.Read(archive)!.Id);
+        archive.Save();
+        using var saved = Open();
+        edits.AcceptSavedArchive(saved);
+        Assert.True(edits.SetPackManifest(original));
+        Assert.True(edits.SetPackManifest(null));
+        Assert.Null(AssetPackManifest.Read(saved));
+        edits.History.Undo();
+        Assert.Equal("edited", AssetPackManifest.Read(saved)!.Id);
+        edits.History.Undo();
+        Assert.Equal(Tower().Id, AssetPackManifest.Read(saved)!.Id);
+        Assert.False(edits.History.IsDirty);
+    }
+
+    [Fact]
+    public void EquivalentMetadataPreservesOriginalBytesAndAnOversizedChangeIsRefused()
+    {
+        using var archive = Open();
+        string data = "  " + Tower().ToJson() + "\r\n";
+        Put(archive, Entry, data);
+        using var edits = new AssetEditSession(archive, initiallySaved: true);
+        Assert.False(edits.SetPackManifest(Tower()));
+        Assert.False(edits.History.CanUndo);
+        Assert.True(edits.SetPackManifest(null));
+        edits.History.Undo();
+        Assert.Equal(data, Get(archive, Entry));
+        edits.History.ByteLimit = 1;
+        Assert.Throws<InvalidOperationException>(() => edits.SetPackManifest(null));
+        Assert.False(edits.History.IsDirty);
+        Assert.Equal(data, Get(archive, Entry));
+    }
+
+    [Fact]
     public void OrdinaryArchiveIgnoresSimilarNamesAndOtherTypes()
     {
         using var archive = Open();
