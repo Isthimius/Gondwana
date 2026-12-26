@@ -159,6 +159,11 @@ public sealed class DefinitionReferenceDiscovery
                                                                  ? StringComparison.OrdinalIgnoreCase
                                                                  : StringComparison.Ordinal);
 
+    /// <summary>Checks explicitly referenced loose media against the same exclusions used during enumeration.</summary>
+    internal bool IsDiscoverable(AssetLocation location) =>
+        IsWithinScope(location) && !Path.GetRelativePath(Scope, location.Path)
+            .Split(Path.DirectorySeparatorChar).Any(Excluded.Contains);
+
     internal static ReferenceProblemKind Classify(Exception error) => error switch
     {
         ReferenceInspectionException inspection => inspection.Kind,
@@ -229,9 +234,21 @@ public sealed class DefinitionReferenceDiscovery
     public static DefinitionReferenceDiscovery Scan(
         string scope,
         Func<string, string?>? credentials = null,
-        CancellationToken cancellation = default)
+        CancellationToken cancellation = default) =>
+        Scan(scope, credentials, additionalArchive: null, cancellation);
+
+    /// <summary>Includes a selected archive in the strict inventory before resolving logical references.</summary>
+    internal static DefinitionReferenceDiscovery Scan(
+        string scope,
+        Func<string, string?>? credentials,
+        string? additionalArchive,
+        CancellationToken cancellation)
     {
         var result = new DefinitionReferenceDiscovery(scope, credentials, cancellation);
+
+        if (additionalArchive is not null)
+            result.Include(additionalArchive, archive: true);
+
         result.Analyze();
         return result;
     }
@@ -665,6 +682,7 @@ public sealed class DefinitionReferenceDiscovery
     internal void Analyze()
     {
         Found.Clear();
+        _externalReferences.Clear();
 
         foreach (var content in Included.Select(key => Contents[key]).ToArray())
             content.Document = SemanticPackPlan.Discover(
@@ -676,7 +694,8 @@ public sealed class DefinitionReferenceDiscovery
                     return (target.Location, target.Bytes);
                 },
                 Found.Add,
-                _cancellation);
+                _cancellation,
+                external: (member, uri, field) => _externalReferences.Add((new(content.Location, member, field), uri)));
     }
 
     /// <summary>Rejects changed scope inventory, changed bytes, or newly occupied destinations.</summary>
