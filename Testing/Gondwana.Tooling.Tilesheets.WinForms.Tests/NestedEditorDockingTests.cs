@@ -46,7 +46,7 @@ public sealed class NestedEditorDockingTests
             string[] expected = kind switch
             {
                 "GTS" => ["Image", "Preview", "Definition", "Region", "Frame", "Validation"],
-                "GAF" => ["Assets", "Preview"],
+                "GAF" => ["Assets", "Preview", "Asset Pack"],
                 _ => ["Tilesheets", "Animations", "State machines", "Preview", "Animation frames", "Animation", "Frame", "Validation"]
             };
 
@@ -118,6 +118,13 @@ public sealed class NestedEditorDockingTests
                     Assert.Same(animations.Pane, machines.Pane);
                     machines.Show(tilesheets.Pane, DockAlignment.Right, .4);
                     animations.Show(tilesheets.Pane, DockAlignment.Bottom, .4);
+                }
+                else if (kind == "GAF")
+                {
+                    var preview = panes.Single(pane => pane.Text == "Preview");
+                    var pack = panes.Single(pane => pane.Text == "Asset Pack");
+                    Assert.Same(preview.Pane, pack.Pane);
+                    pack.Show(preview.Pane, DockAlignment.Bottom, .4);
                 }
 
                 var children = panes.SelectMany(pane => Descendants(pane)).ToArray();
@@ -277,7 +284,7 @@ public sealed class NestedEditorDockingTests
                 var search = Assert.Single(items.OfType<ToolStripTextBox>());
                 Assert.Equal(2, grid.Rows.Count);
                 var dock = InnerDock(editor);
-                Assert.Equal(new[] { "Assets", "Preview" }, dock.Contents.Cast<DockContent>().Select(pane => pane.Text).Order().ToArray());
+                Assert.Equal(new[] { "Asset Pack", "Assets", "Preview" }, dock.Contents.Cast<DockContent>().Select(pane => pane.Text).Order(StringComparer.Ordinal).ToArray());
                 Assert.Empty(editor.Controls.OfType<StatusStrip>());
                 Assert.Equal(DockStyle.Bottom, status.Dock);
                 Assert.False(status.SizingGrip);

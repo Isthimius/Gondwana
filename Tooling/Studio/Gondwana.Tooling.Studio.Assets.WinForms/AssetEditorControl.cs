@@ -26,7 +26,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
 
     /// <summary>Gets the pane titles accepted by the pane visibility methods.</summary>
     public static IReadOnlyList<string> PaneNames { get; } =
-        Array.AsReadOnly(["Assets", "Preview"]);
+        Array.AsReadOnly(["Assets", "Preview", AssetPackPane.Title]);
 
     private const string AssetFileFilter = "Asset Files (*.gaf;*.zip)|*.gaf;*.zip|All Files (*.*)|*.*";
 
@@ -56,10 +56,10 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
     internal event Action? SourceSaved;
 
     /// <summary>Dirty state for edits made through this editor.</summary>
-    public bool IsDirty => History.IsDirty || PackPane?.Editing == true;
+    public bool IsDirty => History.IsDirty || PackPane.Editing;
 
     private readonly AssetEditSession _edits;
-    internal AssetPackPane? PackPane { get; }
+    internal AssetPackPane PackPane { get; }
 
     /// <summary>Document-local entry history.</summary>
     public EditHistory History => _edits.History;
@@ -70,7 +70,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
     /// <summary>Commits pending editor fields. A failed refresh still permits discard, close, and reload.</summary>
     public bool CommitEdits()
     {
-        if (PackPane?.Editing != true)
+        if (!PackPane.Editing)
             return true;
 
         ShowPane(AssetPackPane.Title);
@@ -147,9 +147,6 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
 
     /// <summary>Creates an editor with a version verified around the host's opening read.</summary>
     public AssetEditorControl(AssetsFile assetsFile, DocumentSourceVersion? acceptedSource)
-        : this(assetsFile, acceptedSource, standalone: false) { }
-
-    internal AssetEditorControl(AssetsFile assetsFile, DocumentSourceVersion? acceptedSource, bool standalone)
     {
         _assetsFile = assetsFile ?? throw new ArgumentNullException(nameof(assetsFile));
         SourceVersion = acceptedSource ?? DocumentSourceVersion.Read(new(AssetTypes.Misc, FilePath));
@@ -285,22 +282,19 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         _workspace.Place(entries, () => entries.Show(dock, DockState.Document));
         _workspace.Place(preview, () => preview.Show(entries.Pane, DockAlignment.Right, .30));
 
-        if (standalone)
+        PackPane = new AssetPackPane(_edits);
+        PackPane.EditingChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
+        var pack = _workspace.AddPane("pack", AssetPackPane.Title, PackPane);
+        _workspace.Place(pack, () =>
         {
-            PackPane = new AssetPackPane(_edits);
-            PackPane.EditingChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
-            var pack = _workspace.AddPane("pack", AssetPackPane.Title, PackPane);
-            _workspace.Place(pack, () =>
-            {
-                // A saved two-pane layout may have hidden Preview or grouped it with Assets.
-                // Add only the missing tab. Do not show hidden siblings or change the selected tab.
-                var active = preview.Pane.ActiveContent;
-                pack.Show(preview.Pane, null);
+            // A saved two-pane layout may have hidden Preview or grouped it with Assets.
+            // Add only the missing tab. Do not show hidden siblings or change the selected tab.
+            var active = preview.Pane.ActiveContent;
+            pack.Show(preview.Pane, null);
 
-                if (active is not null && !active.DockHandler.IsHidden)
-                    active.DockHandler.Activate();
-            });
-        }
+            if (active is not null && !active.DockHandler.IsHidden)
+                active.DockHandler.Activate();
+        });
 
         _workspace.InitializeLayout();
 
@@ -322,7 +316,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
 
     private void HistoryChanged(object? sender, EventArgs e)
     {
-        PackPane?.RefreshArchive();
+        PackPane.RefreshArchive();
         RefreshEntries();
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -684,7 +678,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
             _assetIcons.Clear();
             SaveRequested = null;
             History.Changed -= HistoryChanged;
-            PackPane?.Detach();
+            PackPane.Detach();
             _edits.Dispose();
             _ownedSavedCopy?.Dispose();
             _ownedSavedCopy = null;

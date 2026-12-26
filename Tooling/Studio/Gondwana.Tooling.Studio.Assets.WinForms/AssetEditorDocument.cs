@@ -11,9 +11,6 @@ namespace Gondwana.Tooling.Studio.Assets.WinForms;
 /// </summary>
 internal sealed class AssetEditorDocument : DockContent, IStandaloneDocument
 {
-    internal static IReadOnlyList<string> PaneNames { get; } =
-        [.. AssetEditorControl.PaneNames, AssetPackPane.Title];
-
     string? IStandaloneDocument.SessionPath => FilePath;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -48,7 +45,7 @@ internal sealed class AssetEditorDocument : DockContent, IStandaloneDocument
         _assetsFile = assetsFile ??
                       throw new ArgumentNullException(nameof(assetsFile));
 
-        Editor = new AssetEditorControl(assetsFile, acceptedSource, standalone: true)
+        Editor = new AssetEditorControl(assetsFile, acceptedSource)
         {
             WorkspaceChanged = workspaceChanged ??
                                throw new ArgumentNullException(nameof(workspaceChanged)),

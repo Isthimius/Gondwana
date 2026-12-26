@@ -9,7 +9,7 @@ using Gondwana.Tooling.Tilesheets.Sources;
 
 namespace Gondwana.Tooling.Studio.Assets.WinForms;
 
-/// <summary>Per-document asset pack inspection and authoring in the standalone archive editor.</summary>
+/// <summary>Per-document asset pack inspection and authoring in the shared GAF editor.</summary>
 internal sealed class AssetPackPane : UserControl
 {
     internal const string Title = "Asset Pack";

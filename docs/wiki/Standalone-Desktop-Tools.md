@@ -98,7 +98,7 @@ and is disabled when no valid paint source is selected.
 
 ## Asset packs in the standalone GAF editor
 
-Open an archive and choose **View → Asset Pack**. The pane starts as a tab next to **Preview**. Drag the tab to dock it elsewhere. **Show all asset panes** and **Reset active editor layout** work on the active archive. Older layouts keep their existing pane positions. Studio’s embedded archive editor keeps **Assets** and **Preview**.
+Open an archive and choose **View → Asset Pack**. The pane starts as a tab next to **Preview**. Drag the tab to dock it elsewhere within the active GAF document. **Show all asset panes** and **Reset active editor layout** work on the active archive. Older layouts keep their existing pane positions. Studio offers the same three panes when a GAF document is active.
 
 1. Review the contents. The pane reads the archive's entries and the members inside definition documents. Opening a regular archive leaves it unchanged.
 2. Choose **Create** or **Properties**. Edit directly in the pane. Apply or cancel before saving or leaving the document. Enter a stable ID, an exact version and a display name. Choose an existing `Image` entry for the thumbnail and a `Misc` entry for the license if applicable. Add one row per direct dependency with its pack ID and exact version. Select a row and press Delete to remove it.
