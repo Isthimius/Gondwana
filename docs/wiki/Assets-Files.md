@@ -537,7 +537,8 @@ if (pack is not null)
 ```
 
 - Supply `schemaVersion`, `id`, `version` and `displayName`. The remaining fields are optional. Omit `dependencies` or use `[]` for a self-contained pack.
-- Use lowercase ASCII letters and digits with single dots or hyphens between groups. The ID must fit a portable `<id>.gaf` filename (up to 251 ID characters, excluding Windows device names). Keep the ID stable across releases. Prefix shared keys with the ID, for example `siege.fortifications.tower`.
+- Use lowercase ASCII letters and digits with single dots or hyphens between groups. The ID must fit a portable `<id>.gaf` filename (up to 251 ID characters, excluding Windows device names). Keep the ID stable across releases.
+- Prefixing shared keys with the pack ID helps prevent collisions. For example, a pack with ID `siege.fortifications` can use `siege.fortifications.tower`. A key such as `tower` keeps its name and triggers a warning. Actual key collisions and unresolved dependencies still fail validation.
 - Pack and dependency versions use three numeric components such as `1.0.0`, optionally followed by a prerelease or build label. Pin each direct dependency once, by ID and exact version. A pack cannot depend on itself. The optional minimum engine version uses three numeric components.
 - `licenseEntry` selects a `Misc` entry and `thumbnailEntry` selects an `Image` entry in this archive. Use full relative entry names with forward slashes. Include both files before writing the example above.
 

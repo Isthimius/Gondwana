@@ -102,8 +102,8 @@ Open an archive and choose **View → Asset Pack**. The pane starts as a tab nex
 
 1. Review the contents. The pane reads the archive's entries and the members inside definition documents. Opening a regular archive leaves it unchanged.
 2. Choose **Create** or **Properties**. Edit directly in the pane. Apply or cancel before saving or leaving the document. Enter a stable ID, an exact version and a display name. Choose an existing `Image` entry for the thumbnail and a `Misc` entry for the license if applicable. Add one row per direct dependency with its pack ID and exact version. Select a row and press Delete to remove it.
-3. Choose **Apply**. The change stays in memory until **Save**. **Validate draft** checks this copy against its declared dependencies in the archive directory. Keep each provider beside the consumer as `<id>.gaf`. Fix missing entries, incorrect versions or unprefixed shared keys before distribution.
-4. Choose **Save**, then **Validate saved** to verify the actual archive on disk. **Save As** creates a separate copy. Reopen that copy to validate it.
+3. Choose **Apply**. The change stays in memory until **Save**. **Validate draft** checks this copy against its declared dependencies in the archive directory. Keep each provider beside the consumer as `<id>.gaf`. A key without the pack ID prefix produces a warning. Duplicate keys, missing entries and unresolved dependencies still fail validation.
+4. Choose **Save**, then **Validate saved** to verify the actual archive on disk. If the manifest exists only in the draft, **Validate saved** reminds you to save first. **Save As** creates a separate copy. Reopen that copy to validate it.
 
 Creating, editing or removing the [manifest](Assets-Files#optional-asset-pack-manifest) is one undoable edit per action. **Remove manifest** leaves every other entry in place. Metadata that the editor cannot read remains protected. A manifest edit larger than the undo budget is refused.
 

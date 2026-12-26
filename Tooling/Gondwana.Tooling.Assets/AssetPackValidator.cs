@@ -73,6 +73,10 @@ public static class AssetPackValidator
         {
             var root = draft is null ? Read(source) : Capture(source, draft);
 
+            // A game can be an ordinary GAF. A missing provider manifest is still a dependency error.
+            if (gameProviders is null && root.Manifest is null)
+                return new(order, [new("pack.manifest.missing", root.Path, $"This archive has no {AssetPackManifest.EntryName} manifest.")]);
+
             if (gameProviders is null)
             {
                 var directory = Path.GetFullPath(scope ?? Path.GetDirectoryName(source)!);
@@ -255,7 +259,8 @@ public static class AssetPackValidator
             void Register(string kind, string key, bool ignoreCase = false)
             {
                 if (pack.Manifest is { } manifest && !key.StartsWith(manifest.Id + ".", StringComparison.Ordinal))
-                    problems.Add(new("pack.prefix", source, $"{kind} '{key}' must start with '{manifest.Id}.' for distribution."));
+                    problems.Add(new("pack.prefix", source,
+                        $"{kind} '{key}' lacks the recommended '{manifest.Id}.' prefix.", IsWarning: true));
 
                 var identity = (kind, ignoreCase ? key.ToUpperInvariant() : key);
 

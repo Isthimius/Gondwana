@@ -279,10 +279,13 @@ The validator never walks an unrelated working directory to fill in missing keys
 
 `ValidateGame(gamePath, packPaths)` checks the final composition. Each pack sees
 only itself and its declared dependencies. The game sees the selected packs.
-A successful report lists providers in load order. Diagnostics distinguish
-namespace and registration conflicts, missing resources, bad frames and warnings
-about remote media or stale authoring hints. No URI is fetched. An authoring hint
-can be stale if the required logical key is still available from the right provider.
+A successful report lists providers in load order. A missing pack ID prefix
+produces a `pack.prefix` warning and leaves the key unchanged. Duplicate runtime
+keys, unresolved dependencies, missing resources and invalid frames still fail
+validation. A missing manifest in the selected GAF reports `pack.manifest.missing`.
+A missing provider manifest reports `pack.dependency`. Remote media and stale
+authoring hints can produce warnings. No URI is fetched. An authoring hint can
+be stale if the required logical key is still available from the right provider.
 
 Game code with its own archive sources can pass the selected manifests to
 `AssetPackLoadOrder.Resolve` before the first `LoadAll`. This checks dependency

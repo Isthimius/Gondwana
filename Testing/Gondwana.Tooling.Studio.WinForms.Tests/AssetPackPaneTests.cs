@@ -2,6 +2,7 @@ using System.Reflection;
 using Gondwana.Assets;
 using Gondwana.Tooling.Studio.Assets.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms;
+using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using WeifenLuo.WinFormsUI.Docking;
 
 namespace Gondwana.Tooling.Studio.WinForms.Tests;
@@ -123,7 +124,10 @@ public sealed partial class CompositionTests
             .Single(button => button.Text == "Validate saved");
         Assert.True(validateSaved.Enabled);
         validateSaved.PerformClick();
-        Assert.Contains("Saved archive on disk · Validation failed", pane.Validation);
+        Assert.Contains("Saved archive on disk · No manifest", pane.Validation);
+        Assert.Contains("Validate draft", pane.Validation);
+        Assert.Contains("Save, then Validate saved", pane.Validation);
+        Assert.DoesNotContain("Validation failed", pane.Validation);
         editor.History.Undo();
         Assert.False(tab.Document.Dirty());
         Assert.Null(AssetPackManifest.Read(editor.AssetsFile));
@@ -134,6 +138,47 @@ public sealed partial class CompositionTests
         Assert.Contains("Saved archive on disk · Valid", pane.Validation);
         using var saved = AssetsFile.LoadOrCreate(path, null, false, register: false);
         Assert.Equal(manifest.Id, AssetPackManifest.Read(saved)!.Id);
+    });
+
+    [Fact]
+    public void PackPaneShowsCollisionsBeforePrefixWarningsAndPreservesSavedDependencyErrors() => RunSta(root =>
+    {
+        var path = CreatePackArchive(root);
+        CreatePackArchive(root, "art");
+        using var archive = AssetsFile.LoadOrCreate(path, null, false, register: false);
+        archive.Add(AssetTypes.SpriteDefinition, "tower.gspr", () => new MemoryStream("""{"Key":"tower"}"""u8.ToArray()));
+        using var editor = new AssetEditorControl(archive);
+        var pane = editor.PackPane;
+        var result = pane.Controls.OfType<ValidationTextBox>().Single(box => box.AccessibleName == "Pack validation");
+        var manifest = new AssetPackManifest
+        {
+            Id = "siege.fortifications",
+            Version = "1.0.0",
+            DisplayName = "Fortifications",
+            Dependencies = [new() { Id = "art", Version = "1.0.0" }]
+        };
+        Assert.True(pane.Apply(manifest));
+        editor.SaveTo(path);
+        manifest.Dependencies.Clear();
+        Assert.True(pane.Apply(manifest));
+        pane.ValidatePack(saved: true);
+        Assert.Contains("Saved archive on disk · Validation failed", pane.Validation);
+        Assert.Contains("art.gaf", pane.Validation);
+        Assert.DoesNotContain("only in your draft", pane.Validation);
+
+        pane.ValidatePack(saved: false);
+        Assert.Contains("Draft in memory · Valid with warnings", pane.Validation);
+        AssertAssetColor(result, "pack.prefix", MessageSeverity.Warning);
+        Assert.Contains("Load order", pane.Validation);
+
+        editor.AssetsFile.Add(AssetTypes.SpriteDefinition, "other.gspr", () => new MemoryStream("""{"Key":"TOWER"}"""u8.ToArray()));
+        editor.MarkChanged();
+        pane.ValidatePack(saved: false);
+        Assert.Contains("Draft in memory · Validation failed", pane.Validation);
+        AssertAssetColor(result, "pack.duplicate", MessageSeverity.Error);
+        AssertAssetColor(result, "pack.prefix", MessageSeverity.Warning);
+        Assert.True(pane.Validation.IndexOf("pack.duplicate", StringComparison.Ordinal) <
+                    pane.Validation.IndexOf("pack.prefix", StringComparison.Ordinal));
     });
 
     [Fact]
@@ -224,7 +269,8 @@ public sealed partial class CompositionTests
         pane.ValidatePack(saved: false);
         Assert.Contains("Draft in memory · Valid", pane.Validation);
         pane.ValidatePack(saved: true);
-        Assert.Contains("Saved archive on disk · Validation failed", pane.Validation);
+        Assert.Contains("manifest is only in your draft", pane.Validation);
+        Assert.DoesNotContain("pack.manifest.missing", pane.Validation);
         string copy = Path.Combine(root, "copy.gaf");
         editor.SaveCopyTo(copy, null, encrypt: false);
         Assert.Equal(path, editor.FilePath);
