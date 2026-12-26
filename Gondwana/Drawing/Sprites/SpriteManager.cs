@@ -608,6 +608,46 @@ public sealed class SpriteManager : IDisposable
 
     #region internal methods
 
+    // Engine thread only. Check the whole batch before removing any member, with no callbacks in between.
+    internal bool TryRemoveUnusedTemplates(HashSet<SpriteTemplate> templates, out string? reason)
+    {
+        lock (_templateLock)
+        {
+            foreach (var template in templates)
+            {
+                if (!ContainsTemplate(template))
+                {
+                    reason = $"Template '{template.Key}' is missing or has been replaced.";
+                    return false;
+                }
+            }
+
+            lock (_spriteListLock)
+            {
+                if (_movingSprites)
+                {
+                    reason = "Wait for sprite movement and deferred disposal to finish.";
+                    return false;
+                }
+
+                foreach (var sprite in _spriteList)
+                {
+                    if (sprite.Template is { } origin && templates.Contains(origin))
+                    {
+                        reason = $"Sprite '{sprite.Id}' still uses template '{origin.Key}'.";
+                        return false;
+                    }
+                }
+
+                foreach (var template in templates)
+                    _templates.Remove(template.Key);
+            }
+        }
+
+        reason = null;
+        return true;
+    }
+
     internal void AddSprite(Sprite sprite)
     {
         ArgumentNullException.ThrowIfNull(sprite);

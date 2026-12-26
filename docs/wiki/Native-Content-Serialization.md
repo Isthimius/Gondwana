@@ -134,6 +134,34 @@ materialization resolves canonical cycles internally, while game-facing
 materialization restores the prior canonical object references and case-insensitive keys.
 GSPR registers templates with per-member provenance. Failed registration removes the exact templates added by the operation. GSCN materialization creates ordinary sprites on their enclosing layers. If a placement fails, the serializer removes already-created placements, their colliders and animation memberships, and the scenes it created.
 
+### Releasing unused sprite templates
+
+A game that needs to release and reload a [pack](Assets-Files#optional-asset-pack-manifest) of sprite templates can opt into a single session before its first archive load. Run these operations on the engine thread. Before startup, use the thread that created the session. Keep each caller-owned GAF open while its assets are in use.
+
+```csharp
+var session = Engine.Instance.Serializers.CreatePackSession();
+session.LoadPack(artwork);
+session.LoadPack(actors);
+
+// After all actors and their pending disposals have left SpriteManager
+if (session.TryUnloadTemplates("castle.actors", out var reason))
+{
+    var reloaded = session.LoadPack(actors);
+}
+else
+{
+    Console.WriteLine(reason);
+}
+```
+
+Load prerequisites first. Each call checks the new pack's manifest against the versions already in the session, then uses the existing archive loader. Release dependents first. Only a pack of GSPR templates, its manifest and any declared thumbnail or license qualifies. Other packs stay loaded through teardown. Templates may use artwork and animations supplied by those packs.
+
+The session records the exact templates it loaded. It rejects a missing or replaced registration and checks every live sprite, including clones and sprites awaiting disposal, before removing any template in the pack. Removal unregisters the templates only. It leaves archives, media and other managers alone. An old template reference cannot create new sprites. Look up the new instance after reloading.
+
+The engine counts archive load attempts before game callbacks can run. A direct `LoadAll` call, even for an unregistered GAF with no runtime objects, prevents any further pack operations in the session. The same applies after a failed `LoadAll`. A new session cannot adopt earlier registrations. For a game that loads its own GAF directly, complete any template changes before loading that game and keep the remaining packs through normal engine teardown.
+
+The engine cannot inspect game code, cached template references, queued work or future key lookups. Keep the pack loaded if any of these might still need it. Individual definition serializers and code-built content do not declare pack dependencies. Use the session for every dependent pack and validate the combined game before running it.
+
 ## Runtime-generated content
 
 Ordinary C# runtime objects can be exported without an editor. For existing runtime

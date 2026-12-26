@@ -12,7 +12,15 @@ namespace Gondwana;
 /// <summary>Provides access to stateless native content serializers. Managers retain runtime resource ownership.</summary>
 public sealed class EngineSerializers
 {
+    private long _loadAttempts;
+
     internal EngineSerializers() { }
+
+    internal long LoadAttempts => Interlocked.Read(ref _loadAttempts);
+
+    /// <summary>Creates an opt-in pack session before the first archive load.</summary>
+    /// <remarks>Keep a single session. A direct <see cref="LoadAll"/> call disables guarded removal.</remarks>
+    public AssetPackSession CreatePackSession() => new(this);
 
     /// <summary>Loads every packed native definition in dependency order on the engine thread.</summary>
     /// <param name="archive">The caller-owned archive. Keep it open while its assets are in use.</param>
@@ -28,6 +36,8 @@ public sealed class EngineSerializers
     public LoadedContent LoadAll(AssetsFile archive, bool trackProvenance = true)
     {
         ArgumentNullException.ThrowIfNull(archive);
+        // Count attempts before materialization. Even an in-progress load can invoke game callbacks.
+        Interlocked.Increment(ref _loadAttempts);
         return new ArchiveContentLoader(this, archive, trackProvenance).Load();
     }
 
