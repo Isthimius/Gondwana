@@ -64,7 +64,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Spot.Shared", "Games\Spot\S
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Spot.Tests", "Games\Spot\Tests\Spot.Tests.csproj", "{8E1B6E74-D26A-48BF-8E37-AE8254BBCEBB}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ParapetPanic", "ParapetPanic", "{87D8C180-BECB-468E-9087-A6E6CE960DA0}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Keepocaplypse", "Keepocaplypse", "{87D8C180-BECB-468E-9087-A6E6CE960DA0}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "WinForms", "WinForms", "{CE5E4663-14FB-44BB-8618-E8163B0D5285}"
 EndProject
@@ -74,13 +74,13 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Shared", "Shared", "{8F8DE4
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Blazor", "Blazor", "{B24A33FC-58A4-4804-BC20-BEFD96BE306E}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ParapetPanic.Shared", "Games\ParapetPanic\Shared\ParapetPanic.Shared.csproj", "{599A977C-4827-DDC9-C683-A4ADEF1B7AD4}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keepocaplypse.Shared", "Games\Keepocaplypse\Shared\Keepocaplypse.Shared.csproj", "{599A977C-4827-DDC9-C683-A4ADEF1B7AD4}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ParapetPanic.Blazor", "Games\ParapetPanic\Blazor\ParapetPanic.Blazor.csproj", "{E17C7751-6A59-E25F-2B91-1209FEAA8A00}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keepocaplypse.Blazor", "Games\Keepocaplypse\Blazor\Keepocaplypse.Blazor.csproj", "{E17C7751-6A59-E25F-2B91-1209FEAA8A00}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ParapetPanic.Avalonia", "Games\ParapetPanic\Avalonia\ParapetPanic.Avalonia.csproj", "{845DC3EE-2DC2-5EFD-0C4B-255D364A734F}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keepocaplypse.Avalonia", "Games\Keepocaplypse\Avalonia\Keepocaplypse.Avalonia.csproj", "{845DC3EE-2DC2-5EFD-0C4B-255D364A734F}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ParapetPanic.WinForms", "Games\ParapetPanic\WinForms\ParapetPanic.WinForms.csproj", "{C42816F2-145F-AA53-9C3B-3E1BC306A310}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keepocaplypse.WinForms", "Games\Keepocaplypse\WinForms\Keepocaplypse.WinForms.csproj", "{C42816F2-145F-AA53-9C3B-3E1BC306A310}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
