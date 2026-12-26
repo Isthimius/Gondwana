@@ -67,7 +67,7 @@ internal sealed class AssetPackPropertiesEditor : UserControl
             }
         }
 
-        var filename = Path.GetFileNameWithoutExtension(archive.FilePath);
+        var filename = Path.GetFileNameWithoutExtension(archive.SourcePath!);
         _id.Text = manifest?.Id ?? (AssetPackManifest.IsValidId(filename) ? filename : "");
         _version.Text = manifest?.Version ?? "1.0.0";
         _displayName.Text = manifest?.DisplayName ?? filename;

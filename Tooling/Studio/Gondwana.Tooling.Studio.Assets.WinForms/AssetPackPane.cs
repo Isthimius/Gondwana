@@ -103,7 +103,7 @@ internal sealed class AssetPackPane : UserControl
 
         ClearThumbnail();
         var archive = _edits.Archive;
-        _saved.Enabled = File.Exists(archive.FilePath);
+        _saved.Enabled = File.Exists(archive.SourcePath);
         _edit.Available = _remove.Available = _create.Available = _draft.Enabled = false;
         var lines = new List<(string, MessageSeverity)>();
 
@@ -277,11 +277,13 @@ internal sealed class AssetPackPane : UserControl
 
         try
         {
-            var prompt = AssetOperationDialog.Credentials(this, new Dictionary<string, string?> { [archive.FilePath] = archive.Password });
+            // Studio opens a buffered snapshot. SourcePath identifies the file for both hosts.
+            var sourcePath = Path.GetFullPath(archive.SourcePath!);
+            var prompt = AssetOperationDialog.Credentials(this, new Dictionary<string, string?> { [sourcePath] = archive.Password });
 
             string? Password(string path)
             {
-                if (string.Equals(Path.GetFullPath(archive.FilePath), path, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(sourcePath, path, StringComparison.OrdinalIgnoreCase))
                     return archive.Password;
 
                 if (!File.Exists(path))
@@ -292,7 +294,7 @@ internal sealed class AssetPackPane : UserControl
             }
 
             var report = saved
-                ? AssetPackValidator.Validate(archive.FilePath, credentials: Password)
+                ? AssetPackValidator.Validate(sourcePath, credentials: Password)
                 : AssetPackValidator.Validate(archive, credentials: Password);
 
             lines.Add(report.IsValid

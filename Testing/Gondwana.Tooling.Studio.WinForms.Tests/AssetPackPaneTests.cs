@@ -105,6 +105,8 @@ public sealed partial class CompositionTests
             .Single(button => button.Text == "Create").PerformClick();
         var fields = Assert.Single(Descendants(pane).OfType<AssetPackPropertiesEditor>());
         var manifest = fields.ReadFields();
+        Assert.Equal("siege.fortifications", manifest.Id);
+        Assert.Equal("siege.fortifications", manifest.DisplayName);
         Assert.True(tab.Document.Dirty());
         var inner = Assert.Single(Descendants(editor).OfType<EditorDockWorkspace>());
         inner.DockPanel.Contents.OfType<DockContent>().Single(content => content.Text == "Asset Pack").Hide();
@@ -115,12 +117,21 @@ public sealed partial class CompositionTests
         Descendants(fields).OfType<Button>().Single(button => button.Text == "Apply").PerformClick();
         Assert.False(pane.Editing);
         Assert.True(tab.Document.Dirty());
+        pane.ValidatePack(saved: false);
+        Assert.Contains("Draft in memory · Valid", pane.Validation);
+        var validateSaved = Descendants(pane).OfType<ToolStrip>().SelectMany(bar => bar.Items.OfType<ToolStripButton>())
+            .Single(button => button.Text == "Validate saved");
+        Assert.True(validateSaved.Enabled);
+        validateSaved.PerformClick();
+        Assert.Contains("Saved archive on disk · Validation failed", pane.Validation);
         editor.History.Undo();
         Assert.False(tab.Document.Dirty());
         Assert.Null(AssetPackManifest.Read(editor.AssetsFile));
         editor.History.Redo();
         Assert.True(AwaitUi(studio.SaveDocument(tab)));
         Assert.False(tab.Document.Dirty());
+        validateSaved.PerformClick();
+        Assert.Contains("Saved archive on disk · Valid", pane.Validation);
         using var saved = AssetsFile.LoadOrCreate(path, null, false, register: false);
         Assert.Equal(manifest.Id, AssetPackManifest.Read(saved)!.Id);
     });
