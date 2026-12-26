@@ -11,7 +11,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, quote
 from urllib.request import Request, urlopen
 
-from classify import classify_runs, history, status, summarize, timestamp
+from classify import classify_runs, history, pages_duplicates, status, summarize, timestamp
 from diagnostics import enrich
 from findings import update_findings
 
@@ -244,10 +244,15 @@ def collect(api, now, previous=None):
     since = first_day.isoformat() + 'T00:00:00Z'
     run_cache, jobs_cache = {}, {}
     streams = []
+    pages_pairs = {}
     for stream in registered_streams(Path(__file__).resolve().parents[3]):
         print(f'Collecting {stream.key}', flush=True)
         runs, complete, oldest = fetch_stream(api, stream, since, run_cache)
-        classified = classify_runs(runs, stream.is_pr)
+        if stream.key == 'pages':
+            pages_pairs = pages_duplicates(runs)
+            classified = classify_runs(runs, superseded=pages_pairs)
+        else:
+            classified = classify_runs(runs, stream.is_pr)
         latest, success, active, overdue, value = summarize(
             classified, now, stream.max_age_hours, complete)
         item = {
@@ -274,7 +279,7 @@ def collect(api, now, previous=None):
     snapshot = {'schema': 1, 'collected_at': now.isoformat(timespec='seconds'),
                 'history_days': 30, 'streams': streams}
     enrich(api, snapshot, previous)
-    snapshot['findings'] = update_findings(snapshot, previous, now)
+    snapshot['findings'] = update_findings(snapshot, previous, now, pages_pairs=pages_pairs)
     return snapshot
 
 

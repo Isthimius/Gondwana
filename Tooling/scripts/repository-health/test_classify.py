@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 import unittest
 
-from classify import classify_runs, history, status, summarize
+from classify import classify_runs, history, pages_duplicates, status, summarize
 
 
 NOW = datetime(2026, 12, 8, 12, tzinfo=timezone.utc)
@@ -48,6 +48,33 @@ class ClassificationTests(unittest.TestCase):
         self.assertEqual([(r['id'], value) for r, value in rows],
                          [(3, 'passed'), (2, 'warning'), (1, 'skipped')])
         self.assertEqual(classify_runs([run(1, 5, 'cancelled')])[0][1], 'warning')
+
+    def test_pages_matches_both_orders_and_equal_creation_times(self):
+        earlier = dict(run(1, 8, branch='gh-pages'), head_sha='a' * 40,
+                       event='dynamic', run_attempt=1)
+        later = dict(earlier, id=2, created_at='2026-12-08T00:00:02Z')
+        for cancelled, success in ((earlier, later), (later, earlier),
+                                   (dict(earlier, id=3), earlier)):
+            rows = [dict(cancelled, conclusion='cancelled'), success]
+            self.assertEqual(pages_duplicates(rows), {cancelled['id']: success['id']})
+            self.assertEqual(pages_duplicates(reversed(rows)), pages_duplicates(rows))
+            self.assertIn('warning', [value for _, value in classify_runs(rows)])
+
+    def test_pages_requires_a_confirmed_matching_deployment(self):
+        success = dict(run(1, 8, branch='gh-pages'), head_sha='a' * 40,
+                       event='dynamic', run_attempt=1)
+        cancelled = dict(success, id=2, conclusion='cancelled')
+        for change in (
+            {'head_sha': 'a' * 39 + 'b'}, {'head_sha': ''}, {'head_sha': 'a' * 12},
+            {'created_at': '2026-12-08T00:00:03Z'}, {'run_attempt': 2},
+            {'head_branch': 'master'}, {'event': 'push'}, {'status': 'in_progress'},
+            {'conclusion': 'failure'}, {'conclusion': 'stale'}, {'conclusion': 'cancelled'},
+        ):
+            with self.subTest(change=change):
+                self.assertEqual(pages_duplicates([cancelled, dict(success, **change)]), {})
+        self.assertEqual(pages_duplicates([dict(cancelled, run_attempt=2), success]), {})
+        self.assertEqual(pages_duplicates([dict(cancelled, conclusion='failure'), success]), {})
+        self.assertEqual(pages_duplicates([cancelled]), {})
 
     def test_overdue_and_incomplete_distinct(self):
         rows = classify_runs([run(1, 6, 'failure')])

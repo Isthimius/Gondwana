@@ -29,7 +29,7 @@ def compare_runs(candidate, reference, reference_created_at):
     return (left > right) - (left < right)
 
 
-def update_findings(snapshot, previous, now):
+def update_findings(snapshot, previous, now, *, pages_pairs=None):
     records = {item['key']: dict(item) for item in (previous or {}).get('findings', [])
                if isinstance(item, dict) and KEY.fullmatch(str(item.get('key', '')))}
     seen_at = now.isoformat(timespec='seconds')
@@ -48,7 +48,13 @@ def update_findings(snapshot, previous, now):
                 reference = item.get('run')
                 created = item.get('run_created_at')
             order = compare_runs(run, reference, created)
-            if order is None or order < 0:
+            # A cancelled duplicate can be observed while the slightly older
+            # Pages deployment is still running. Only its exact sibling can
+            # resolve that warning out of creation order.
+            paired_success = (key == 'pages:workflow-warning' and not bad and pages_pairs
+                              and reference and reference['attempt'] == 1
+                              and pages_pairs.get(reference['id']) == run['id'])
+            if order is None or (order < 0 and not paired_success):
                 return
             if order == 0 and (not bad or item.get('state') == 'resolved'):
                 return
