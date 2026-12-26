@@ -44,20 +44,11 @@ public static class AssetArchiveCopy
         if (File.Exists(destination) || Directory.Exists(destination))
             throw new IOException($"Copy destination exists: {destination}.");
 
-        var transformed = RelocateEntries(sourcePath, contents, destination);
-        return AssetArchivePersistence.Commit(transformed, destination, null, password, encrypt, beforeInstall);
-    }
-
-    internal static Dictionary<AssetsFileEntry, byte[]> RelocateEntries(
-        string sourcePath,
-        IReadOnlyDictionary<AssetsFileEntry, byte[]> contents,
-        string destination)
-    {
         var mappings = contents.Keys.Select(key => new ReferenceRelocation(
             new(key.AssetType, sourcePath, key.AssetName),
             new(key.AssetType, destination, key.AssetName))).ToArray();
 
-        return contents.ToDictionary(
+        var transformed = contents.ToDictionary(
             pair => pair.Key,
             pair =>
                 PackDefinitionDocument.Read(pair.Key.AssetType, pair.Value, pair.Key.AssetName)?.Relocate(
@@ -65,5 +56,7 @@ public static class AssetArchiveCopy
                     new(pair.Key.AssetType, destination, pair.Key.AssetName),
                     mappings,
                     false) ?? pair.Value);
+
+        return AssetArchivePersistence.Commit(transformed, destination, null, password, encrypt, beforeInstall);
     }
 }

@@ -76,20 +76,30 @@ schema versions.
 
 ### Project asset packs
 
-Run these commands from a generated game solution or select its directory, solution file or project with `--project`. The `find` command searches the specified local directory.
+Use `gondwana pack` to create a GAF. Use `gondwana packs` to manage copies
+in a game. Run the commands from a generated game solution or select its
+directory, solution file or project with `--project`. The `find` command
+searches the supplied local directory.
 
 ```shell
 gondwana packs find ../Packs
-gondwana packs install ../Packs/siege.fortifications.gaf
-gondwana packs install ../Packs/siege.fortifications.gaf --commit
+gondwana packs install ../Packs/siege.gaf
+gondwana packs install ../Packs/siege.gaf --commit
 gondwana packs list
-gondwana packs update ../New/siege.fortifications.gaf
-gondwana packs remove siege.fortifications
+gondwana packs update ../New/siege.gaf
+gondwana packs remove siege.gaf
 ```
 
-Review the proposed copies, replacements and removals. Add `--commit` to apply an install, update or removal. Place exact dependencies beside the downloaded GAF as `<id>.gaf`. If the selected download has a different filename, the installer rewrites its internal references in the installed copy under the canonical name. The installer uses local, unencrypted archives. It validates the proposed set against the game's own GAF and refuses an incompatible version or missing key.
+Install, update and remove preview the changes first. Add `--commit` to
+apply them. The installer copies a local, unencrypted GAF unchanged into
+`Shared/assets/packs`. Use the same filename when updating it. The CLI checks
+the resulting set of packs against the game for key collisions and missing
+references. The original download and the game's own GAF stay untouched.
 
-Commit `Shared/assets/packs.json` and `Shared/assets/packs/*.gaf` to source control together. Each installed GAF is an editable copy. The inventory records original hashes so updates and removals stop if they would discard local edits. Back up any edited copy and reconcile your changes before replacing it. Removing a root also removes dependencies used only by that root. The downloaded files and the game's GAF stay untouched.
+Commit `Shared/assets/packs.json` and `Shared/assets/packs/*.gaf` together.
+The project records filenames in installation order and a hash of each
+original copy. If you edit an installed copy, `packs list` flags it and the CLI
+blocks updates and removals that would discard those edits.
 
 ### Project health and package management
 
@@ -218,51 +228,29 @@ an I/O failure during extraction can leave already-extracted files.
 
 ### Build and check a reusable asset pack
 
-Give native resources stable keys such as `siege.tower` and place their definitions
-and media in `./Fortifications`. Save this example as `./siege.json`.
+An asset pack is an ordinary GAF. Put the definitions and their media in a
+directory. Include a `README.txt` there if you want to ship usage notes.
+The default type map stores it as a regular `Misc` entry.
 
-```json
-{
-  "schemaVersion": 1,
-  "id": "siege",
-  "version": "1.0.0",
-  "displayName": "Fortifications",
-  "dependencies": []
-}
-```
-
-```bash
-gondwana assets pack ./Fortifications ./Packs/siege.gaf --manifest ./siege.json
+```sh
+gondwana assets pack ./Fortifications ./Packs/siege.gaf
 gondwana assets inspect ./Packs/siege.gaf
-gondwana assets validate ./Packs/siege.gaf --pack --scope ./Packs --json
+gondwana assets validate ./Packs/siege.gaf --pack --json
 ```
 
-The `pack` alias also accepts `--manifest`. The command writes the selected JSON
-once as `Misc / gondwana.pack.json`, even if the input manifest lives inside the
-source directory. A competing reserved entry in the source fails the build.
-The CLI checks the staged archive using its final path before replacing the
-destination. Build providers first as `<id>.gaf` beside the output. For example,
-declare `{"id":"art","version":"1.0.0"}` in the dependencies array to let a scene
-use `art.tower` from `art.gaf`. The declared providers must supply the exact
-requested versions. Loose media must be included in the pack. The
-`--allow-external` option cannot relax pack checks.
+`--pack` checks whether the archive can stand on its own. For example, a
+sprite named `tower` can use the tilesheet `stone` if the GAF supplies that
+tilesheet and its image. Missing dependencies and duplicate resource keys
+fail validation. Keys stay unchanged and require no prefix.
 
-`assets inspect` prints the optional metadata and direct requirements.
-`assets validate --pack` requires a manifest and checks the full dependency
-chain. It defaults to the directory containing the pack. Use `--scope` to choose
-a provider directory and `--credentials` for an absolute-path-to-password JSON
-map. Map entries take precedence over `--password`. Store credentials outside
-the source directory. During creation a single `--password` applies to the
-output and any protected providers.
+Use `--password` for a protected GAF or supply `--credentials` with a JSON
+map from absolute archive paths to passwords. A matching entry overrides
+`--password`. Store the credential file outside the source directory.
 
-A successful pack report gives dependency-first load order. JSON includes
-`isValid`, `loadOrder` and `diagnostics` with codes, sources, messages and warning
-flags. Errors return exit code 1. A warning alone leaves the pack valid.
-For example, the key `tower` in the `siege` pack produces a `pack.prefix`
-warning and keeps its name. The CLI still rejects duplicate keys and unresolved
-dependencies.
-Without `--pack`, ordinary validation keeps its existing checks and accepts
-`--json` for a machine-readable summary.
+`--json` works for both regular and pack validation. A pack report includes
+`isValid`, `loadOrder` (file paths), and `diagnostics` with codes, sources,
+messages and warning flags. Errors return exit code 1. Warnings alone leave
+the pack valid.
 
 ### Project-wide and targeted content diagnostics
 
@@ -1099,7 +1087,6 @@ These options authorize different operations; none is a universal validation byp
 | `--force` | delete | Permit the listed surviving references to become dangling; still requires `--commit` to write |
 | `--overwrite` | unpack/extract | Replace existing loose output files with rollback protection |
 | `--append` | pack | Retain existing entries, replacing entire incoming typed entries after dependency validation |
-| `--manifest <file>` | pack | Build a reusable GAF and check its declared providers before replacing the output |
 | `--allow-external` | pack | Permit validated external dependencies; does not permit missing/ambiguous targets |
 | `--archive` | move, delete | Select a whole GAF/ZIP rather than a typed entry |
 

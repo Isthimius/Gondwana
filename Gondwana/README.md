@@ -19,7 +19,6 @@ into .NET applications.
 -   SkiaSharp-based rendering
 -   SVG asset support (`SvgResource` + `DirectSvg`) for scalable UI/icon rendering
 -   Retained geometric drawings (`DirectRectangle`, `DirectLine`, `DirectPolyline`, `DirectPolygon`, `DirectEllipse`, `DirectPath`)
--   [Optional asset pack metadata](https://github.com/Isthimius/Gondwana/wiki/Assets-Files#optional-asset-pack-manifest) in ordinary GAF archives, available through `AssetPackManifest.Read(archive)`
 -   Backend-neutral audio resource and playback contracts
 -   Cross-platform architecture
 

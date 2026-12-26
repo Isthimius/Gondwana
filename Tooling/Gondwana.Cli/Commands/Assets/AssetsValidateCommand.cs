@@ -14,12 +14,8 @@ internal sealed class AssetsValidateCommand : Command<AssetsValidateCommand.Sett
     public sealed class Settings : AssetsListCommand.Settings
     {
         [CommandOption("--pack")]
-        [Description("Require a pack manifest and validate all content against its declared dependencies.")]
+        [Description("Check that the bundle contains all required assets and has unique resource keys.")]
         public bool Pack { get; init; }
-
-        [CommandOption("--scope")]
-        [Description("Directory containing declared <id>.gaf providers. Defaults to the pack's directory.")]
-        public string? Scope { get; init; }
 
         [CommandOption("--credentials")]
         [Description("JSON map of absolute archive paths to passwords for pack validation.")]
@@ -45,8 +41,8 @@ internal sealed class AssetsValidateCommand : Command<AssetsValidateCommand.Sett
             if (settings.Pack)
                 return ValidatePack(settings, cancellationToken);
 
-            if (settings.Scope is not null || settings.Credentials is not null)
-                throw new ArgumentException("--scope and --credentials require --pack.");
+            if (settings.Credentials is not null)
+                throw new ArgumentException("--credentials requires --pack.");
 
             var errors = BundleHelper.ValidateContents(settings.File, settings.Password);
 
@@ -76,15 +72,11 @@ internal sealed class AssetsValidateCommand : Command<AssetsValidateCommand.Sett
 
     private static int ValidatePack(Settings settings, CancellationToken cancellation)
     {
-        if (settings.Scope is not null && !Directory.Exists(settings.Scope))
-            throw new DirectoryNotFoundException($"Choose an existing pack directory for --scope: {settings.Scope}");
-
         var credentials = AssetCommandCredentials.Load(settings.Credentials);
         var report = AssetPackValidator.Validate(
             settings.File,
-            settings.Scope,
-            path => credentials.TryGetValue(path, out var password) ? password : settings.Password,
-            cancellation);
+            credentials: path => credentials.TryGetValue(path, out var password) ? password : settings.Password,
+            cancellation: cancellation);
 
         if (settings.Json)
             Console.WriteLine(JsonSerializer.Serialize(report, JsonOptions));
@@ -94,18 +86,13 @@ internal sealed class AssetsValidateCommand : Command<AssetsValidateCommand.Sett
         return report.IsValid ? 0 : 1;
     }
 
-    internal static void PrintPackReport(AssetPackReport report)
+    private static void PrintPackReport(AssetPackReport report)
     {
         foreach (var issue in report.Diagnostics)
             AnsiConsole.WriteLine($"{(issue.IsWarning ? "Warning" : "Error")} [{issue.Code}] {issue.Source} - {issue.Message}");
 
-        if (!report.IsValid)
-            return;
-
-        AnsiConsole.WriteLine("OK: Asset pack validated. Load order:");
-
-        foreach (var pack in report.LoadOrder)
-            AnsiConsole.WriteLine($"  {pack.Id} {pack.Version} ({pack.Path})");
+        if (report.IsValid)
+            AnsiConsole.WriteLine("OK: Asset pack validated.");
     }
 }
 
