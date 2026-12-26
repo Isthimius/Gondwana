@@ -101,7 +101,7 @@ and is disabled when no valid paint source is selected.
 Open an archive and choose **View → Asset Pack**. The pane starts as a tab next to **Preview**. Drag the tab to dock it elsewhere. **Show all asset panes** and **Reset active editor layout** work on the active archive. Older layouts keep their existing pane positions. Studio’s embedded archive editor keeps **Assets** and **Preview**.
 
 1. Review the contents. The pane reads the archive's entries and the members inside definition documents. Opening a regular archive leaves it unchanged.
-2. Choose **Create…** or **Properties…**. Enter a stable ID, an exact version and a display name. Choose an existing `Image` entry for the thumbnail and a `Misc` entry for the license if applicable. Add one row per direct dependency with its pack ID and exact version. Select a row and press Delete to remove it.
+2. Choose **Create** or **Properties**. Edit directly in the pane. Apply or cancel before saving or leaving the document. Enter a stable ID, an exact version and a display name. Choose an existing `Image` entry for the thumbnail and a `Misc` entry for the license if applicable. Add one row per direct dependency with its pack ID and exact version. Select a row and press Delete to remove it.
 3. Choose **Apply**. The change stays in memory until **Save**. **Validate draft** checks this copy against its declared dependencies in the archive directory. Keep each provider beside the consumer as `<id>.gaf`. Fix missing entries, incorrect versions or unprefixed shared keys before distribution.
 4. Choose **Save**, then **Validate saved** to verify the actual archive on disk. **Save As** creates a separate copy. Reopen that copy to validate it.
 

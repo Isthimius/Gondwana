@@ -14,6 +14,9 @@ internal sealed class AssetPackPane : UserControl
 {
     internal const string Title = "Asset Pack";
     private readonly AssetEditSession _edits;
+    private AssetPackPropertiesEditor? _properties;
+    internal bool Editing => _properties is not null;
+    internal event EventHandler? EditingChanged;
     private readonly ToolStripButton _create;
     private readonly ToolStripButton _edit;
     private readonly ToolStripButton _remove;
@@ -40,8 +43,8 @@ internal sealed class AssetPackPane : UserControl
         Dock = DockStyle.Fill;
         _edits = edits;
         var commands = new PaneToolStrip("GafPackToolbar") { ShowItemToolTips = true };
-        _create = commands.AddCommand("Create…", ToolbarGlyphs.EditingCommand.Add, Edit, showText: true);
-        _edit = commands.AddCommand("Properties…", ToolbarGlyphs.EditingCommand.Properties, Edit, showText: true);
+        _create = commands.AddCommand("Create", ToolbarGlyphs.EditingCommand.Add, Edit, showText: true);
+        _edit = commands.AddCommand("Properties", ToolbarGlyphs.EditingCommand.Properties, Edit, showText: true);
         _remove = commands.AddCommand("Remove manifest", ToolbarGlyphs.EditingCommand.Remove, Remove);
         var checks = new PaneToolStrip("GafPackChecks") { ShowItemToolTips = true };
 
@@ -90,6 +93,9 @@ internal sealed class AssetPackPane : UserControl
 
     private void Populate()
     {
+        if (Editing)
+            return;
+
         ClearThumbnail();
         var archive = _edits.Archive;
         _saved.Enabled = File.Exists(archive.FilePath);
@@ -194,21 +200,45 @@ internal sealed class AssetPackPane : UserControl
         {
             var archive = _edits.Archive;
             var original = AssetPackManifest.Read(archive);
-            using var dialog = new AssetPackPropertiesDialog(archive, original, DeviceDpi);
 
-            if (dialog.ShowDialog(this) != DialogResult.OK)
+            if (_properties is not null)
                 return;
 
-            if (!ReferenceEquals(archive, _edits.Archive) || original?.ToJson() != AssetPackManifest.Read(archive)?.ToJson())
-                throw new InvalidOperationException("Pack metadata changed while editing. Reopen Properties to review it.");
+            _properties = new AssetPackPropertiesEditor(archive, original, DeviceDpi, updated =>
+            {
+                if (!ReferenceEquals(archive, _edits.Archive) || original?.ToJson() != AssetPackManifest.Read(archive)?.ToJson())
+                    throw new InvalidOperationException("Pack metadata changed while editing. Cancel and reopen Properties to review it.");
 
-            Apply(dialog.Manifest);
+                Apply(updated);
+            }, EndEdit);
+
+            Controls.Add(_properties);
+            _properties.BringToFront();
+
+            foreach (var toolbar in Controls.OfType<ToolStrip>())
+                toolbar.Visible = false;
+
+            _thumbnail.Visible = _summary.Visible = _result.Visible = false;
+            EditingChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception ex)
         {
             _result.SetDiagnostics([(ex.Message, MessageSeverity.Error)]);
             _result.Visible = true;
         }
+    }
+
+    private void EndEdit()
+    {
+        _properties?.Dispose();
+        _properties = null;
+
+        foreach (var toolbar in Controls.OfType<ToolStrip>())
+            toolbar.Visible = true;
+
+        _summary.Visible = true;
+        RefreshArchive();
+        EditingChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void Remove(object? sender, EventArgs args)

@@ -6,7 +6,7 @@ using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 namespace Gondwana.Tooling.Studio.Assets.WinForms;
 
 /// <summary>Edits a private copy. Only a successful Apply creates a document history entry.</summary>
-internal sealed class AssetPackPropertiesDialog : Form
+internal sealed class AssetPackPropertiesEditor : UserControl
 {
     private readonly TextBox _id = new();
     private readonly TextBox _version = new();
@@ -27,29 +27,22 @@ internal sealed class AssetPackPropertiesDialog : Form
         MultiSelect = false
     };
 
-    internal AssetPackManifest Manifest { get; private set; } = null!;
-
-    internal AssetPackPropertiesDialog(AssetsFile archive, AssetPackManifest? manifest, int dpi)
+    internal AssetPackPropertiesEditor(
+        AssetsFile archive, AssetPackManifest? manifest, int dpi, Action<AssetPackManifest> applyChanges, Action close)
     {
         int Px(int size) => ToolbarSizing.Pixels(size, dpi);
 
-        Text = manifest is null ? "Create asset pack" : "Asset pack properties";
-        Icon = ToolingBranding.CreateIcon();
-        StartPosition = FormStartPosition.CenterParent;
+        AccessibleName = "Pack metadata";
+        Dock = DockStyle.Fill;
         AutoScaleMode = AutoScaleMode.None;
-        MinimizeBox = false;
-        ShowInTaskbar = false;
-        MinimumSize = new(Px(420), Px(325));
-        ClientSize = new(Px(580), Px(605));
         var layout = new TableLayoutPanel
         {
             AutoScroll = true,
             Dock = DockStyle.Fill,
-            ColumnCount = 2,
+            ColumnCount = 1,
             RowCount = 0,
             Padding = new Padding(Px(12))
         };
-        layout.ColumnStyles.Add(new(SizeType.AutoSize));
         layout.ColumnStyles.Add(new(SizeType.Percent, 100));
 
         void Field(string name, Control value)
@@ -57,10 +50,8 @@ internal sealed class AssetPackPropertiesDialog : Form
             var label = new Label { Text = name, Anchor = AnchorStyles.Left, AutoSize = true };
             value.AccessibleName = name;
             value.Dock = DockStyle.Fill;
-            var row = layout.RowCount++;
-            layout.RowStyles.Add(new(SizeType.AutoSize));
-            layout.Controls.Add(label, 0, row);
-            layout.Controls.Add(value, 1, row);
+            FullWidth(label);
+            FullWidth(value);
         }
 
         void FullWidth(Control control)
@@ -68,7 +59,13 @@ internal sealed class AssetPackPropertiesDialog : Form
             var row = layout.RowCount++;
             layout.RowStyles.Add(new(SizeType.AutoSize));
             layout.Controls.Add(control, 0, row);
-            layout.SetColumnSpan(control, 2);
+            if (control is Label label)
+            {
+                void Wrap() => label.MaximumSize = new Size(Math.Max(Px(100), layout.ClientSize.Width - Px(45)), 0);
+
+                layout.SizeChanged += (_, _) => Wrap();
+                Wrap();
+            }
         }
 
         var filename = Path.GetFileNameWithoutExtension(archive.FilePath);
@@ -134,16 +131,15 @@ internal sealed class AssetPackPropertiesDialog : Form
             AutoSize = true,
             Padding = new Padding(Px(8))
         };
-        var cancel = new Button { Text = "Cancel", AutoSize = true, DialogResult = DialogResult.Cancel };
+        var cancel = new Button { Text = "Cancel", AutoSize = true };
         var apply = new Button { Text = "Apply", AutoSize = true };
         ToolbarGlyphs.SetEditingGlyph(cancel, ToolbarGlyphs.EditingCommand.Cancel);
         ToolbarGlyphs.SetEditingGlyph(apply, ToolbarGlyphs.EditingCommand.Apply);
         bottom.Controls.AddRange([cancel, apply]);
-        CancelButton = cancel;
-        AcceptButton = apply;
+        cancel.Click += (_, _) => close();
         _error.Dock = DockStyle.Bottom;
         _error.Padding = new Padding(Px(8), 0, Px(8), 0);
-        _error.MaximumSize = new Size(Px(550), 0);
+        SizeChanged += (_, _) => _error.MaximumSize = new Size(Math.Max(Px(120), Width), 0);
         Controls.AddRange([layout, _error, bottom]);
         ToolingAppearance.Apply(this);
         MessageColors.SetSeverity(_error, MessageSeverity.Error);
@@ -151,11 +147,12 @@ internal sealed class AssetPackPropertiesDialog : Form
         {
             try
             {
-                Manifest = ReadFields();
-                Manifest.ValidateEntries(archive);
-                DialogResult = DialogResult.OK;
+                var updated = ReadFields();
+                updated.ValidateEntries(archive);
+                applyChanges(updated);
+                close();
             }
-            catch (InvalidDataException ex)
+            catch (Exception ex)
             {
                 _error.Text = ex.Message;
             }

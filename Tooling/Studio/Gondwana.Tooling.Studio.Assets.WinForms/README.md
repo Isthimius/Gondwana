@@ -40,8 +40,8 @@ The editor follows the same WinForms workspace model as the Gondwana Tilesheets 
 ## Asset packs
 
 Choose **View → Asset Pack** in the standalone editor. The pane lists native members
-and media in the active archive. **Create…** adds an optional manifest after you
-apply the properties. Use **Properties…** to change its ID, version, display name,
+and media in the active archive. **Create** adds an optional manifest after you
+apply the properties in the pane. Use **Properties** to change its ID, version, display name,
 credits, exact dependency versions, license and thumbnail. Existing logical keys
 remain unchanged.
 

@@ -94,16 +94,30 @@ public sealed partial class CompositionTests
         var pane = Assert.IsType<AssetPackPane>(editor.PackPane);
         Assert.Contains("Ordinary archive", pane.Summary);
         Assert.False(editor.IsDirty);
-        using var dialog = new AssetPackPropertiesDialog(editor.AssetsFile, null, 96);
-        var controls = Descendants(dialog).ToArray();
+        var create = Descendants(pane).OfType<ToolStrip>().SelectMany(bar => bar.Items.OfType<ToolStripButton>())
+            .Single(button => button.Text == "Create");
+        create.PerformClick();
+        var fields = Assert.Single(Descendants(pane).OfType<AssetPackPropertiesEditor>());
+        Assert.True(editor.IsDirty);
+        Assert.False(editor.CommitEdits());
+        Assert.Throws<InvalidOperationException>(() => editor.SaveTo(path));
+        Descendants(fields).OfType<Button>().Single(button => button.Text == "Cancel").PerformClick();
+        Assert.False(editor.IsDirty);
+        Assert.Null(AssetPackManifest.Read(editor.AssetsFile));
+
+        create.PerformClick();
+        fields = Assert.Single(Descendants(pane).OfType<AssetPackPropertiesEditor>());
+        var controls = Descendants(fields).ToArray();
         var rows = controls.OfType<DataGridView>().Single();
         rows.Rows.Add("siege.stone", "1.*");
-        Assert.Throws<InvalidDataException>(() => dialog.ReadFields());
+        Assert.Throws<InvalidDataException>(() => fields.ReadFields());
         rows.Rows[0].Cells[1].Value = "1.0.0";
         controls.OfType<ComboBox>().Single(combo => combo.AccessibleName == "Thumbnail").SelectedIndex = 1;
         controls.OfType<ComboBox>().Single(combo => combo.AccessibleName == "License entry").SelectedIndex = 1;
-        var manifest = dialog.ReadFields();
-        Assert.True(pane.Apply(manifest));
+        var manifest = fields.ReadFields();
+        controls.OfType<Button>().Single(button => button.Text == "Apply").PerformClick();
+        Assert.False(pane.Editing);
+        Assert.True(editor.CommitEdits());
         Assert.True(editor.IsDirty);
         Assert.Contains("siege.stone", pane.Summary);
         Assert.NotNull(Descendants(pane).OfType<PictureBox>().Single().Image);
