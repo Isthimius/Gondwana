@@ -1,6 +1,7 @@
 using System.Text;
 using Gondwana.Assets;
 using Gondwana.Cli.Catalog;
+using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Tooling.Assets;
 using Spectre.Console.Cli;
 
@@ -12,7 +13,7 @@ public sealed class AssetPackProjectTests : IDisposable
     private string Assets => Path.Combine(_root, "Shared", "assets");
     private string Game => Path.Combine(Assets, "Game.gaf");
     private string Inventory => Path.Combine(Assets, AssetPackInventory.FileName);
-    private string Destination(string id) => Path.Combine(Assets, "packs", id + ".gaf");
+    private string Destination(string stem) => Path.Combine(Assets, "packs", stem + ".gaf");
     private AssetPackProject Open() => new(Game);
 
     public AssetPackProjectTests()
@@ -25,51 +26,73 @@ public sealed class AssetPackProjectTests : IDisposable
     }
 
     [Fact]
-    public void PreviewIsReadOnlyAndSharedDependenciesSurviveUntilTheLastRootIsRemoved()
+    public void InstallsOnlyExplicitFilesInOrderWithoutRewritingThem()
     {
         var original = File.ReadAllBytes(Game);
-        var source = Save("art");
+        var source = Save("Keep2");
         var bytes = File.ReadAllBytes(source);
-        var first = Save("maps", "art");
-        var second = Save("actors", "art");
-        var plan = Open().Install(first);
-        Assert.Equal(3, plan.ChangedFiles);
+        var second = Save("art");
+        var plan = Open().Install(source);
+        Assert.Equal(2, plan.ChangedFiles);
         Assert.False(File.Exists(Inventory));
-        Assert.False(Directory.Exists(Path.GetDirectoryName(Destination("maps"))));
+        Assert.False(Directory.Exists(Path.GetDirectoryName(Destination("Keep2"))));
         plan.Commit();
-        Assert.Equal(bytes, File.ReadAllBytes(Destination("art")));
-        Assert.Equal(0, Open().Install(first).ChangedFiles);
+        Assert.Equal(bytes, File.ReadAllBytes(Destination("Keep2")));
+        Assert.False(File.Exists(Destination("art")));
+        Assert.Equal(0, Open().Install(source).ChangedFiles);
         Open().Install(second).Commit();
 
         using (var stream = File.OpenRead(Inventory))
         {
             var inventory = AssetPackInventory.Read(stream);
-            Assert.Equal(["art", "actors", "maps"], inventory.Packs.Select(p => p.Id));
-            Assert.False(inventory.Packs[0].IsRoot);
+            Assert.Equal(["Keep2.gaf", "art.gaf"], inventory.Packs.Select(p => p.FileName));
         }
 
-        Assert.Throws<InvalidOperationException>(() => Open().Remove("art"));
-        Open().Remove("maps").Commit();
+        Add(source, "tower.gspr", """{"Key":"tower"}""");
+        Open().Install(source, update: true).Commit();
+        Assert.Equal(["packs/Keep2.gaf", "packs/art.gaf"], Open().List());
+        Assert.Equal(File.ReadAllBytes(source), File.ReadAllBytes(Destination("Keep2")));
+        Open().Remove("keep2.gaf").Commit();
         Assert.True(File.Exists(Destination("art")));
-        Open().Remove("actors").Commit();
-        Assert.False(File.Exists(Destination("art")));
+        Open().Remove("art").Commit();
         Assert.False(File.Exists(Inventory));
-        Assert.Equal(bytes, File.ReadAllBytes(source));
+        Assert.True(File.Exists(source));
         Assert.Equal(original, File.ReadAllBytes(Game));
     }
 
     [Fact]
-    public void UpdatingAnIndirectPackDoesNotPromoteItButAnExplicitInstallDoes()
+    public void AcceptsPlainKeysAndRejectsConflictsBeforeWriting()
     {
         var art = Save("art");
-        Open().Install(Save("maps", "art")).Commit();
-        Assert.Equal(0, Open().Install(art, update: true).ChangedFiles);
+        Add(art, "tower.gspr", """{"Key":"tower"}""");
+        var plan = Open().Install(art);
+        Assert.DoesNotContain(plan.Preview, line => line.StartsWith("Warning:", StringComparison.Ordinal));
+        plan.Commit();
+        Assert.True(File.Exists(Destination("art")));
+
+        var other = Save("other");
+        Add(other, "castle.gspr", """{"Key":"TOWER"}""");
+        var error = Assert.Throws<InvalidDataException>(() => Open().Install(other));
+        Assert.Contains("TOWER", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.False(File.Exists(Destination("other")));
+    }
+
+    [Fact]
+    public void InstallAndRemoveCheckTheSelectedArchivesInOrder()
+    {
+        var art = Save("art");
+        Add(art, "tower.gspr", """{"Key":"tower"}""");
+        var map = Save("map");
+        Add(map, "level.gscn", """
+            {"ID":"Level","Layers":[{"ID":"actors","Columns":1,"Rows":1,"Sprites":[{"TemplateKey":"tower"}]}]}
+            """);
+        Assert.Contains("tower", Assert.Throws<InvalidDataException>(() => Open().Install(map)).Message);
+        Assert.False(File.Exists(Inventory));
         Open().Install(art).Commit();
-        Assert.Throws<InvalidOperationException>(() => Open().Remove("art"));
-        Open().Remove("maps").Commit();
+        Open().Install(map).Commit();
+        Assert.Contains("tower", Assert.Throws<InvalidDataException>(() => Open().Remove("art")).Message);
+        Open().Remove("map").Commit();
         Assert.Single(Open().List());
-        Open().Remove("art").Commit();
-        Assert.Empty(Open().List());
     }
 
     [Fact]
@@ -79,7 +102,9 @@ public sealed class AssetPackProjectTests : IDisposable
         Open().Install(art).Commit();
         Add(Destination("art"), "custom.gspr", """{"Key":"art.custom"}""");
         var edited = File.ReadAllBytes(Destination("art"));
-        Assert.Contains("locally modified", Assert.Single(Open().List()));
+        Assert.Equal(0, Open().Install(Destination("art"), update: true).ChangedFiles);
+        Open().Install(Save("other")).Commit();
+        Assert.Contains("locally modified", Open().List().First());
         Assert.Throws<InvalidOperationException>(() => Open().Install(art, update: true));
         Assert.Throws<InvalidOperationException>(() => Open().Remove("art"));
         Assert.Equal(edited, File.ReadAllBytes(Destination("art")));
@@ -95,21 +120,21 @@ public sealed class AssetPackProjectTests : IDisposable
             {"ID":"Main","Layers":[{"ID":"actors","Columns":1,"Rows":1,"Sprites":[{"TemplateKey":"art.tower"}]}]}
             """);
         File.Delete(art);
-        Save("art", version: "2.0.0");
+        Save("art");
         Assert.Throws<InvalidOperationException>(() => Open().Install(art));
         Assert.Contains("art.tower", Assert.Throws<InvalidDataException>(() => Open().Install(art, update: true)).Message);
         Assert.Throws<InvalidDataException>(() => Open().Remove("art"));
-        Assert.Contains("1.0.0", Assert.Single(Open().List()));
+        Assert.True(File.Exists(Destination("art")));
         Add(art, "tower.gspr", """{"Key":"art.tower"}""");
+        Add(art, "wall.gspr", """{"Key":"wall"}""");
         Open().Install(art, update: true).Commit();
-        Assert.Contains("2.0.0", Assert.Single(Open().List()));
+        Assert.Equal(File.ReadAllBytes(art), File.ReadAllBytes(Destination("art")));
     }
 
     [Fact]
-    public void RefusesUnmanagedTargetsAndWrongDependencyVersions()
+    public void RefusesUnmanagedTargetsAndUpdatesOfUninstalledFiles()
     {
-        Save("art", version: "2.0.0");
-        Assert.Throws<InvalidDataException>(() => Open().Install(Save("maps", "art")));
+        Assert.Throws<InvalidOperationException>(() => Open().Install(Save("art"), update: true));
         Directory.CreateDirectory(Path.GetDirectoryName(Destination("maps"))!);
         File.WriteAllText(Destination("maps"), "unmanaged");
         Assert.Throws<IOException>(() => Open().Install(Save("maps")));
@@ -118,19 +143,18 @@ public sealed class AssetPackProjectTests : IDisposable
     }
 
     [Fact]
-    public void StaleInventoryCannotRetireAnUnrelatedPack()
+    public void RejectsCaseOnlyDuplicatesEvenOnCaseSensitiveSystems()
     {
-        Open().Install(Save("art")).Commit();
-        Open().Install(Save("maps")).Commit();
-        AssetPackInventory inventory;
-
-        using (var stream = File.OpenRead(Inventory))
-            inventory = AssetPackInventory.Read(stream);
-
-        inventory.Packs[0] = inventory.Packs[0] with { IsRoot = false };
-        File.WriteAllBytes(Inventory, inventory.ToBytes());
-        Assert.Contains("unreachable", Assert.Throws<InvalidDataException>(() => Open()).Message);
-        Assert.True(File.Exists(Destination("art")));
+        var source = Save("Keep2");
+        Open().Install(source).Commit();
+        var renamed = Path.Combine(Directory.CreateDirectory(Path.Combine(_root, "other")).FullName, "keep2.gaf");
+        File.Copy(source, renamed);
+        Assert.Throws<InvalidOperationException>(() => Open().Install(renamed));
+        Assert.Throws<InvalidOperationException>(() => Open().Install(renamed, update: true));
+        var hash = new string('0', 64);
+        var inventory = new AssetPackInventory { Packs = [new("Keep2.gaf", hash), new("keep2.gaf", hash)] };
+        Assert.Throws<InvalidDataException>(() => inventory.ToBytes());
+        Assert.Equal("packs/Keep2.gaf", Assert.Single(Open().List()));
     }
 
     [Fact]
@@ -165,12 +189,18 @@ public sealed class AssetPackProjectTests : IDisposable
     }
 
     [Theory]
-    [InlineData("../outside")]
-    [InlineData("con")]
-    [InlineData("/root")]
-    public void InventoryCannotRedirectPackPaths(string id)
+    [InlineData("../outside.gaf")]
+    [InlineData(@"..\outside.gaf")]
+    [InlineData("con.gaf")]
+    [InlineData("Lpt1.extra.gaf")]
+    [InlineData("/root.gaf")]
+    [InlineData("C:other.gaf")]
+    [InlineData("foo;bar.gaf")]
+    [InlineData("*.gaf")]
+    [InlineData("not-a-gaf.zip")]
+    public void InventoryCannotRedirectPackPaths(string fileName)
     {
-        var inventory = new AssetPackInventory { Packs = [new(id, "1.0.0", new string('0', 64), true)] };
+        var inventory = new AssetPackInventory { Packs = [new(fileName, new string('0', 64))] };
         Assert.Throws<InvalidDataException>(() => inventory.ToBytes());
     }
 
@@ -195,17 +225,10 @@ public sealed class AssetPackProjectTests : IDisposable
         return app.Run(args);
     }
 
-    private string Save(string id, string? dependency = null, string version = "1.0.0")
+    private string Save(string stem)
     {
-        var path = Path.Combine(_root, id + ".gaf");
+        var path = Path.Combine(_root, stem + ".gaf");
         using var archive = AssetsFile.LoadOrCreate(path, null, false, register: false);
-        AssetPackManifestEditor.Write(archive, new()
-        {
-            Id = id,
-            DisplayName = id,
-            Version = version,
-            Dependencies = dependency is null ? [] : [new() { Id = dependency, Version = "1.0.0" }]
-        });
         archive.Save();
         return path;
     }
@@ -219,4 +242,36 @@ public sealed class AssetPackProjectTests : IDisposable
     }
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
+}
+
+public sealed partial class SemanticAssetPackTests
+{
+    [Fact]
+    public void AssetPackProjectPreservesTheFileNameAndPackedImageReference()
+    {
+        Image("tower.png");
+        var sheets = TilesheetDefinitionSerializer.Instance;
+        sheets.Save(Path.Combine(Source, "stone.gts"), Sheet("stone", "tower.png"));
+        var download = Path.Combine(_root, "Keep2.gaf");
+        Assert.Equal(0, Run("assets", "pack", Source, download));
+        var original = File.ReadAllBytes(download);
+        Directory.CreateDirectory(Path.GetDirectoryName(Output)!);
+
+        using (var game = AssetsFile.LoadOrCreate(Output, null, false, register: false))
+            game.Save();
+
+        new AssetPackProject(Output).Install(download).Commit();
+        var installed = Path.Combine(Path.GetDirectoryName(Output)!, "packs", "Keep2.gaf");
+        Assert.Equal(original, File.ReadAllBytes(installed));
+        Assert.Equal(original, File.ReadAllBytes(download));
+        File.Delete(download);
+        Directory.Delete(Source, recursive: true);
+
+        Assert.Equal("packs/Keep2.gaf", Assert.Single(new AssetPackProject(Output).List()));
+        Assert.True(AssetPackValidator.Validate(installed).IsValid);
+        using var copy = AssetsFile.LoadOrCreate(installed, null, false, register: false);
+        var image = sheets.Load(copy, "stone.gts").Image;
+        Assert.Equal("tower.png", image.AssetEntryName);
+        Assert.Equal("Keep2.gaf", Path.GetFileName(image.AssetsFilePath));
+    }
 }

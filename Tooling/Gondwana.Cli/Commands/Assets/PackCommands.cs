@@ -21,17 +21,17 @@ internal sealed class FindPacksCommand : Command<FindPacksCommand.Settings>
         {
             int errors = 0;
 
-            foreach (var path in Directory.EnumerateFiles(Path.GetFullPath(settings.DirectoryPath), "*.gaf").Order(StringComparer.Ordinal))
+            foreach (var path in Directory.EnumerateFiles(Path.GetFullPath(settings.DirectoryPath))
+                         .Where(path => path.EndsWith(".gaf", StringComparison.OrdinalIgnoreCase))
+                         .Order(StringComparer.Ordinal))
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
                 try
                 {
                     DefinitionReferenceDiscovery.CheckPath(path);
-                    using var archive = AssetsFile.LoadOrCreate(path, null, false, register: false);
-
-                    if (AssetPackManifest.Read(archive) is { } pack)
-                        AnsiConsole.WriteLine($"{pack.Id} {pack.Version} — {pack.DisplayName} ({path})");
+                    AssetsFile.Validate(path);
+                    AnsiConsole.WriteLine(path);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
@@ -92,7 +92,7 @@ internal sealed class ChangePacksCommand : Command<ChangePacksCommand.Settings>
     public sealed class Settings : ProjectSettings
     {
         [CommandArgument(0, "<pack>")]
-        [Description("Source GAF for install/update, or the installed ID for remove.")]
+        [Description("Source GAF for install/update, or the installed filename or stem for remove.")]
         public string Pack { get; init; } = "";
 
         [CommandOption("--commit")]

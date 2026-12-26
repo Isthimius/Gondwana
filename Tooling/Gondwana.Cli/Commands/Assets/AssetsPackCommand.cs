@@ -52,11 +52,6 @@ internal sealed class AssetsPackCommand : Command<AssetsPackCommand.Settings>
         [DefaultValue(false)]
         public bool Append { get; init; } = false;
 
-        /// <summary>Gets the optional JSON manifest, independent of the directory's type map.</summary>
-        [CommandOption("--manifest")]
-        [Description("Create a reusable asset pack from this JSON manifest and validate it before installing the output.")]
-        public string? Manifest { get; init; }
-
         /// <summary>Gets whether verified dependencies outside the final package are allowed.</summary>
         [CommandOption("--allow-external")]
         [Description(
@@ -132,10 +127,6 @@ internal sealed class AssetsPackCommand : Command<AssetsPackCommand.Settings>
                 cancellationToken);
 
             int packed = plan.Commit();
-
-            if (plan.PackReport is { } report)
-                AssetsValidateCommand.PrintPackReport(report);
-
             AnsiConsole.MarkupLine($"[green]Packed {packed} asset(s) into {Markup.Escape(output)}.[/]");
             return 0;
         }
