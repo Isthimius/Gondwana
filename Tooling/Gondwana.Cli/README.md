@@ -74,6 +74,23 @@ catalog-aware registration in `Catalog/CliApplication.cs`, without a separate
 inventory. Consumers should tolerate additional fields and reject unsupported
 schema versions.
 
+### Project asset packs
+
+Run these commands from a generated game solution or select its directory, solution file or project with `--project`. The `find` command searches the specified local directory.
+
+```shell
+gondwana packs find ../Packs
+gondwana packs install ../Packs/siege.fortifications.gaf
+gondwana packs install ../Packs/siege.fortifications.gaf --commit
+gondwana packs list
+gondwana packs update ../New/siege.fortifications.gaf
+gondwana packs remove siege.fortifications
+```
+
+Review the proposed copies, replacements and removals. Add `--commit` to apply an install, update or removal. Place exact dependencies beside the downloaded GAF as `<id>.gaf`. The installer uses local, unencrypted archives. It validates the proposed set against the game's own GAF and refuses an incompatible version or missing key.
+
+Commit `Shared/assets/packs.json` and `Shared/assets/packs/*.gaf` to source control together. Each installed GAF is an editable copy. The inventory records original hashes so updates and removals stop if they would discard local edits. Back up any edited copy and reconcile your changes before replacing it. Removing a root also removes dependencies used only by that root. The downloaded files and the game's GAF stay untouched.
+
 ### Project health and package management
 
 `doctor` checks the machine and toolchain. From a generated solution root, `check` and `upgrade` cover Shared and the hosts. Use `--project` to limit the operation to a specific project.

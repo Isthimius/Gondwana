@@ -64,6 +64,32 @@ internal static class CliApplication
             .WithHint("--root", "directory");
 
         root.AddBranch(
+            "packs",
+            branch =>
+            {
+                branch.SetDescription("Discover and manage project-local asset packs.");
+                branch.AddCommand<FindPacksCommand>("find")
+                    .WithDescription("List asset packs in a local directory.")
+                    .WithEffect("readOnly", studioAllowed: true)
+                    .WithHint("directory", "directory");
+                branch.AddCommand<ListPacksCommand>("list")
+                    .WithDescription("Show installed versions and locally modified packs.")
+                    .WithEffect("readOnly", studioAllowed: true)
+                    .WithHint("--project", "file-or-directory", extensions: [".csproj", ".sln"]);
+
+                foreach (var verb in new[] { "install", "update", "remove" })
+                {
+                    var registration = branch.AddCommand<ChangePacksCommand>(verb)
+                        .WithDescription($"Preview a pack {verb} operation. Use --commit to apply it.")
+                        .WithEffect("conditional", studioAllowed: false, "--commit", true)
+                        .WithHint("--project", "file-or-directory", extensions: [".csproj", ".sln"]);
+
+                    if (verb != "remove")
+                        registration.WithHint("pack", "file", extensions: [".gaf"]);
+                }
+            });
+
+        root.AddBranch(
             "assets",
             branch =>
             {

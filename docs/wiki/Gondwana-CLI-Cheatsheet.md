@@ -66,6 +66,7 @@ Commands that accept `-p` or `--project` also accept a specific project file or 
 | [`gondwana check`](#-gondwana-check) | Validate a Gondwana project's packages, resources, and configuration. |
 | [`gondwana upgrade`](#-gondwana-upgrade) | Upgrade the Gondwana package family referenced by a project. |
 | [`gondwana add <platform or feature>`](#-gondwana-add) | Add a host to a generated solution or a feature package to a project. |
+| [`gondwana packs <subcommand>`](#-gondwana-packs) | Find, list, install, update and remove project-local asset packs. |
 | [`gondwana info`](#-gondwana-info) | Show information about the Gondwana project in the current directory. |
 | [`gondwana assets <subcommand>`](#-gondwana-assets) | Pack, inspect, edit, validate and unpack bundles. Check references and generate keys. |
 | [`gondwana import <subcommand>`](#-gondwana-import) | Analyze and convert external assets using shared import providers. |
@@ -266,6 +267,23 @@ gondwana add gamepad --project ./WinForms/MyGame.WinForms.csproj
 ```
 
 ---
+
+## 📜 `gondwana packs`
+
+Run these commands from a generated game solution or select its directory, solution file or project with `--project`. The `find` command searches the specified local directory.
+
+```shell
+gondwana packs find ../Packs
+gondwana packs install ../Packs/siege.fortifications.gaf
+gondwana packs install ../Packs/siege.fortifications.gaf --commit
+gondwana packs list
+gondwana packs update ../New/siege.fortifications.gaf
+gondwana packs remove siege.fortifications
+```
+
+Review the proposed copies, replacements and removals. Add `--commit` to apply an install, update or removal. Place exact dependencies beside the downloaded GAF as `<id>.gaf`. The installer uses local, unencrypted archives. It validates the proposed set against the game's own GAF and refuses an incompatible version or missing key.
+
+Commit `Shared/assets/packs.json` and `Shared/assets/packs/*.gaf` to source control together. Each installed GAF is an editable copy. The inventory records original hashes so updates and removals stop if they would discard local edits. Back up any edited copy and reconcile your changes before replacing it. Removing a root also removes dependencies used only by that root. The downloaded files and the game's GAF stay untouched.
 
 ## 📜 `gondwana info`
 
