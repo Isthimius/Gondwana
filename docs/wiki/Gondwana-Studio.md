@@ -595,7 +595,7 @@ The shared `Gondwana.Tooling.Assets` library prepares the additions and replacem
 
 ## Pack All
 
-Use **File → Pack All** to move the saved content in the current **Working Directory** into one new or existing `.gaf`. You can start with no open documents. You do not need a scene, an asset pack manifest or a special naming convention.
+Use **File → Pack All** to move the saved content in the current **Working Directory** into one new or existing `.gaf`. You can start with no open documents. Pack All works with or without a scene and preserves your existing asset keys.
 
 1. Save and close your authoring documents. The destination GAF can stay open if it is saved and current. Close affected files in other applications too.
 2. Choose **File → Pack All** and select the destination. Choosing an existing file preserves unrelated entries. Studio can ask for a password when opening a protected archive or creating a new one.

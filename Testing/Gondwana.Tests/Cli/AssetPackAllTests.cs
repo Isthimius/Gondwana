@@ -77,7 +77,7 @@ public sealed partial class SemanticAssetPackTests
         Assert.True(DefinitionReferenceDiscovery.Scan(Output).IsComplete);
         using var archive = AssetsFile.LoadOrCreate(Output, null, false, register: false);
         Assert.Single(archive.GetAllEntries(), entry => entry.AssetType == AssetTypes.Image);
-        Assert.DoesNotContain(archive.GetAllEntries(), entry => entry.AssetName == "gondwana.pack.json");
+        Assert.DoesNotContain(archive.GetAllEntries(), entry => entry.AssetType == AssetTypes.Misc);
         var loaded = Engine.Instance.Serializers.LoadAll(archive);
         Assert.Equal(2, loaded.Scenes.Count);
         Assert.Equal(2, loaded.Tilesheets.Count);
