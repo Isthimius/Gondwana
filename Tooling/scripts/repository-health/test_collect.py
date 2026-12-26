@@ -48,6 +48,45 @@ class Fixture:
 
 
 class CollectTests(unittest.TestCase):
+    def test_pages_duplicates_keep_success_history_and_annotations(self):
+        class Pages(Fixture):
+            def pages(self, path, field, **params):
+                if '/224725843/' in path:
+                    return self.deployments, True
+                if field == 'jobs' and path == '/actions/runs/1/attempts/1/jobs':
+                    return [{'id': 31, 'name': 'build', 'status': 'completed',
+                             'conclusion': 'success',
+                             'check_run_url': 'https://api.github.com/repos/owner/repo/check-runs/31'}], True
+                return [], True
+
+            def annotations(self, check_id):
+                return [{'annotation_level': 'warning', 'message': 'Node.js warning'}], True
+
+        api = Pages()
+        success = dict(run(1, 'dynamic', branch='gh-pages'),
+                       head_repository={'full_name': 'Isthimius/Gondwana'})
+        cancelled = dict(success, id=2, conclusion='cancelled', created_at='2026-12-08T06:00:02Z')
+        api.deployments = [cancelled, dict(success, status='in_progress', conclusion=None)]
+        pending = collect(api, NOW)
+        warning = next(f for f in pending['findings'] if f['key'] == 'pages:workflow-warning')
+        self.assertEqual(warning['state'], 'open')
+        self.assertEqual(warning['run']['id'], 2)
+
+        api.deployments = [cancelled, success]
+        result = collect(api, NOW, pending)
+        pages = next(s for s in result['streams'] if s['key'] == 'pages')
+        self.assertEqual(pages['status'], 'passed')
+        self.assertEqual(pages['latest']['id'], 1)
+        self.assertEqual(pages['recent_failures'], [])
+        self.assertEqual(pages['history'][-1]['status'], 'passed')
+        self.assertEqual(pages['history'][-1]['count'], 2)
+        findings = {f['key']: f for f in result['findings']}
+        self.assertEqual(findings['pages:workflow-warning']['state'], 'resolved')
+        self.assertEqual(findings['pages:workflow-warning']['recovery_run']['id'], 1)
+        self.assertEqual(findings['pages:annotations']['state'], 'open')
+        self.assertEqual(findings['pages:annotations']['run']['id'], 1)
+        self.assertNotIn(success['head_sha'], json.dumps(result))
+
     def test_workflows_are_registered(self):
         root = Path(__file__).resolve().parents[3]
         streams = registered_streams(root)

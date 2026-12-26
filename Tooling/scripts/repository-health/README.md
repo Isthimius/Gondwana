@@ -25,8 +25,13 @@ job endpoint is reported as incomplete/unknown, never passing.
 
 - The latest meaningful completed result and active runs are separate. An
   expected skip or a running replacement does not clear a previous failure.
-- Only a cancelled PR run with a newer run for the same known PR or head
-  repository/branch is neutral. Other cancellations are warnings.
+- A cancelled PR run is neutral when a newer run exists for the same known PR
+  or head repository/branch. For GitHub-managed Pages deployments, a cancelled
+  first attempt is neutral only when another first attempt for the same full
+  commit SHA overlapped it and succeeded. The intervals from creation to
+  final update must intersect. Separate deployments retain their own
+  results. Both runs count in history, and the successful run supplies jobs
+  and warning annotations. Other cancellations remain warnings.
 - Intentional mirror branch-deletion skips are excluded; real tag deletion
   runs remain included.
 - Daily checks are overdue after 32 hours; weekly maintenance after 192 hours;
