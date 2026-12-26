@@ -362,6 +362,18 @@ rebuilds the saved-content snapshot and is independent of this query selector.
 Inspecting results does not change the active editor; double-click a result or
 choose **Open Referenced Definition** to navigate.
 
+Query a **whole archive** to see its declared pack requirements. **Requires**
+lists each direct dependency from `gondwana.pack.json`. **Required by** lists
+the packs that expect this archive at its current path. Each row identifies
+the requested version, the sibling `<pack-id>.gaf` path, and the version found
+or the reason it could not be checked. Double-click a resolved or mismatched
+provider to inspect it, or a **Required by** row to open the consumer. Open
+a locked archive with its password and choose **Refresh / Rescan**. Other
+results stay visible while a provider is missing or locked.
+
+These groups describe declared dependencies. The original groups show the
+references found in the saved definitions, down to individual members.
+
 Dependencies and dependents retain the full physical path, expected asset type,
 exact nested GAF entry name, logical member, and available reference field path.
 Long paths and diagnostic messages wrap to the pane width.
@@ -510,7 +522,10 @@ Studio watches local preview inputs. The Video Editor also accepts an absolute U
 
 The Project Diagnostics plugin performs read-only inspection of the active working directory. It discovers GAF, GTS, GANI, GSND, GSCN, and GSPR files and reports explicit-reference, validation, missing-file, malformed-path, and missing packed-entry problems.
 
-Its role is cross-cutting project inspection rather than content editing.
+For a GAF with a pack manifest, the plugin runs the shared offline validator.
+Expand the archive to see its resolved providers. The problems list includes
+pack validation errors and warnings. Scanning continues when a provider is
+missing or locked. Project Diagnostics never prompts for passwords.
 
 ### External Asset Importer
 
@@ -592,6 +607,28 @@ Exact typed packed references can reuse existing members. Logical references req
 The importer follows explicit file references recursively. It does not scan neighboring folders or game code to guess missing sources. Include the relevant files in the selection or author explicit sources. Referenced external archives use the destination password when opening is required; archives requiring a different password are not supported by this workflow. URI resources are not downloaded.
 
 The shared `Gondwana.Tooling.Assets` library prepares the additions and replacements against a snapshot. If the archive changes after preview, prepare a new plan. Cancellation or an ordinary write failure rolls back attempted additions and restores replaced bytes, preserving unrelated edits. Apply the plan on the editor thread. The in-memory operation provides no concurrent-writer synchronization or crash recovery.
+
+## Pack All
+
+Use **File → Pack All** to move the saved content in the current **Working Directory** into one new or existing `.gaf`. You can start with no open documents. You do not need a scene, an asset pack manifest or a special naming convention.
+
+1. Save and close your authoring documents. The destination GAF can stay open if it is saved and current. Close affected files in other applications too.
+2. Choose **File → Pack All** and select the destination. Choosing an existing file preserves unrelated entries. Studio can ask for a password when opening a protected archive or creating a new one.
+3. Check the preview. It identifies the destination, counts by type, originals to remove, exact entries to replace, references to update and skipped content. Check any dependent archives listed for updates. If the files change, review the new preview before continuing.
+4. Choose **Move files to GAF** or **Move files to GAF and replace entries**. **Cancel** keeps the files as they are. To keep the loose originals and add copies, use [Add / Import → Add](#semantic-gaf-add--import) instead.
+
+For example, if `levels/harbor.gscn` and `levels/main.gscn` use the same tower, both scenes can reference the same packed `actors/tower.gspr`. Studio preserves their scene IDs, template keys and individual placements. The relative folder names become part of each entry name.
+
+| Content in the Working Directory | What Pack All does |
+| --- | --- |
+| Loose `.gts`, `.gani`, `.gspr`, `.gscn` and `.gsnd` | Includes all members recursively, even unplaced templates and definitions used only by game code. The normal [discovery exclusions](Reference-Relocation#scope-and-credentials) apply. |
+| Loose `.gvid` | Includes these when the Video Editor is active. Otherwise they remain loose, along with media used only by those definitions. Studio still checks shared references. |
+| Referenced local media | Moves each file once and adds an entry for each required asset type. Unrelated media and source code stay in place. |
+| Packed dependencies and remote media | Keeps existing packed sources in their archives and preserves URIs without downloading them. |
+
+Resolve missing, ambiguous or inaccessible inputs before retrying. If a required loose file falls outside the working directory, relocate it and update its references, or choose a broader working directory and review everything that would move. **Review paths in game code and external projects separately.** Studio cannot discover arbitrary C# file references.
+
+Confirmation writes the reviewed changes directly to disk, outside Undo. Studio installs the destination and dependent updates before removing the originals, then refreshes the Working Directory and opens or reloads the destination GAF. If Studio reports that the move committed but refresh failed, reopen the saved archive and refresh the Working Directory. See [transaction recovery](Reference-Relocation#transactions-and-recovery) for interrupted writes.
 
 ## Reference-aware content moves
 

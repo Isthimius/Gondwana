@@ -4,7 +4,11 @@ namespace Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics;
 /// <param name="SourcePath">Path of the affected file or directory relative to the scan root.</param>
 /// <param name="Property">Member-qualified property label or scan phase such as Discovery, Load, or Inspection.</param>
 /// <param name="Reason">Human-readable validation or failure details.</param>
-public sealed record ProjectProblem(string SourcePath, string Property, string Reason);
+public sealed record ProjectProblem(string SourcePath, string Property, string Reason)
+{
+    /// <summary>True for non-blocking validation findings, such as a stale authoring path.</summary>
+    public bool IsWarning { get; init; }
+}
 
 /// <summary>An inspected serialized reference or unsupported source-kind marker.</summary>
 /// <param name="Property">Logical member identity and property path within its definition.</param>
@@ -21,7 +25,7 @@ public sealed record DefinitionReference(
 /// <param name="RelativePath">Authoring file path relative to the scan root.</param>
 /// <param name="Format">Uppercase extension without the dot, such as GTS or GAF.</param>
 /// <param name="Loaded">Whether a definition member was loaded or GAF structure validation succeeded; subsequent inspection can still report problems.</param>
-/// <param name="References">Explicit references collected across the file's logical members; GAF structure scans have none.</param>
+/// <param name="References">Explicit member references or the resolved providers of a declared asset pack.</param>
 public sealed record DefinitionResult(
     string RelativePath,
     string Format,

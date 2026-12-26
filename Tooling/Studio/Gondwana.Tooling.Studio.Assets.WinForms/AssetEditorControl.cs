@@ -56,9 +56,10 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
     internal event Action? SourceSaved;
 
     /// <summary>Dirty state for edits made through this editor.</summary>
-    public bool IsDirty => History.IsDirty;
+    public bool IsDirty => History.IsDirty || PackPane?.Editing == true;
 
     private readonly AssetEditSession _edits;
+    internal AssetPackPane? PackPane { get; }
 
     /// <summary>Document-local entry history.</summary>
     public EditHistory History => _edits.History;
@@ -67,7 +68,15 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
     public bool CanSave => !_refreshFailed;
 
     /// <summary>Commits pending editor fields. A failed refresh still permits discard, close, and reload.</summary>
-    public bool CommitEdits() => true;
+    public bool CommitEdits()
+    {
+        if (PackPane?.Editing != true)
+            return true;
+
+        ShowPane(AssetPackPane.Title);
+        SetStatus("Apply or cancel the pending Asset Pack properties first.", MessageSeverity.Warning);
+        return false;
+    }
 
     private void RequireUsableArchive()
     {
@@ -138,6 +147,9 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
 
     /// <summary>Creates an editor with a version verified around the host's opening read.</summary>
     public AssetEditorControl(AssetsFile assetsFile, DocumentSourceVersion? acceptedSource)
+        : this(assetsFile, acceptedSource, standalone: false) { }
+
+    internal AssetEditorControl(AssetsFile assetsFile, DocumentSourceVersion? acceptedSource, bool standalone)
     {
         _assetsFile = assetsFile ?? throw new ArgumentNullException(nameof(assetsFile));
         SourceVersion = acceptedSource ?? DocumentSourceVersion.Read(new(AssetTypes.Misc, FilePath));
@@ -272,6 +284,24 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         var preview = _workspace.AddPane("preview", "Preview", _assetPreview);
         _workspace.Place(entries, () => entries.Show(dock, DockState.Document));
         _workspace.Place(preview, () => preview.Show(entries.Pane, DockAlignment.Right, .30));
+
+        if (standalone)
+        {
+            PackPane = new AssetPackPane(_edits);
+            PackPane.EditingChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
+            var pack = _workspace.AddPane("pack", AssetPackPane.Title, PackPane);
+            _workspace.Place(pack, () =>
+            {
+                // A saved two-pane layout may have hidden Preview or grouped it with Assets.
+                // Add only the missing tab. Do not show hidden siblings or change the selected tab.
+                var active = preview.Pane.ActiveContent;
+                pack.Show(preview.Pane, null);
+
+                if (active is not null && !active.DockHandler.IsHidden)
+                    active.DockHandler.Activate();
+            });
+        }
+
         _workspace.InitializeLayout();
 
         ToolingAppearance.Apply(this);
@@ -292,6 +322,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
 
     private void HistoryChanged(object? sender, EventArgs e)
     {
+        PackPane?.RefreshArchive();
         RefreshEntries();
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -340,6 +371,9 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
     /// <summary>Routes Save to the host, or saves to the current path and displays standalone save failures in a dialog.</summary>
     public void Save()
     {
+        if (!CommitEdits())
+            return;
+
         if (SaveRequested is { } save)
         {
             save(false);
@@ -367,6 +401,9 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
     /// <remarks>The standalone flow retains the original path and dirty state and reports save failures in a dialog.</remarks>
     public void SaveAs()
     {
+        if (!CommitEdits())
+            return;
+
         if (SaveRequested is { } save)
         {
             save(true);
@@ -445,6 +482,9 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
     public void SaveCopyTo(string destination, string? password, bool encrypt)
     {
         RequireUsableArchive();
+
+        if (!CommitEdits())
+            throw new InvalidOperationException("Apply or cancel the pending Asset Pack properties first.");
 
         if (History.IsExecuting || History.InTransaction)
             throw new InvalidOperationException("Archive history is busy.");
@@ -571,6 +611,9 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
     {
         RequireUsableArchive();
 
+        if (!CommitEdits())
+            throw new InvalidOperationException("Apply or cancel the pending Asset Pack properties first.");
+
         if (History.IsExecuting || History.InTransaction)
             throw new InvalidOperationException("Archive history is busy.");
 
@@ -641,6 +684,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
             _assetIcons.Clear();
             SaveRequested = null;
             History.Changed -= HistoryChanged;
+            PackPane?.Detach();
             _edits.Dispose();
             _ownedSavedCopy?.Dispose();
             _ownedSavedCopy = null;

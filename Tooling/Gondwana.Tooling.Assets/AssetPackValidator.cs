@@ -23,13 +23,26 @@ public sealed record AssetPackReport(
 /// <summary>Inspects a bounded set of archives, independently of the authoring workspace and runtime registries.</summary>
 public static class AssetPackValidator
 {
+    private sealed record ValidationScope(string? Directory, Dictionary<string, Snapshot>? Snapshots = null);
+
+    /// <summary>Reuses saved pack data when inspecting sibling archives in one read-only scan.</summary>
+    /// <remarks>Use one instance per directory per scan. Each root still gets its own dependency and identity checks.</remarks>
+    public sealed class DirectoryScan
+    {
+        private readonly ValidationScope _scope = new(null, new(DefinitionReferenceDiscovery.Paths));
+
+        /// <summary>Checks a saved pack against only the providers named by its own dependency tree.</summary>
+        public AssetPackReport Validate(string path, CancellationToken cancellation = default) =>
+            Inspect(path, _scope, null, null, null, cancellation);
+    }
+
     /// <summary>Checks a saved pack and its exact dependencies from the specified directory or its own directory.</summary>
     public static AssetPackReport Validate(
         string path,
         string? scope = null,
         Func<string, string?>? credentials = null,
         CancellationToken cancellation = default) =>
-        Inspect(path, scope, null, null, credentials, cancellation);
+        Inspect(path, new(scope), null, null, credentials, cancellation);
 
     /// <summary>Checks an open draft as it exists in memory. The caller retains ownership of the archive.</summary>
     public static AssetPackReport Validate(
@@ -37,7 +50,7 @@ public static class AssetPackValidator
         string? scope = null,
         Func<string, string?>? credentials = null,
         CancellationToken cancellation = default) =>
-        Inspect(archive.SourcePath ?? "draft.gaf", scope, archive, null, credentials, cancellation);
+        Inspect(archive.SourcePath ?? "draft.gaf", new(scope), archive, null, credentials, cancellation);
 
     /// <summary>Checks the game against exactly the selected packs. Each provider may still use only declared dependencies.</summary>
     public static AssetPackReport ValidateGame(
@@ -65,7 +78,7 @@ public static class AssetPackValidator
 
     private static AssetPackReport Inspect(
         string path,
-        string? scope,
+        ValidationScope? scope,
         AssetsFile? draft,
         string[]? gameProviders,
         Func<string, string?>? credentials,
@@ -83,7 +96,7 @@ public static class AssetPackValidator
 
             if (gameProviders is null)
             {
-                var directory = Path.GetFullPath(scope ?? Path.GetDirectoryName(source)!);
+                var directory = Path.GetFullPath(scope?.Directory ?? Path.GetDirectoryName(source)!);
                 providers.Add(root.RequiredManifest.Id, root);
                 var pending = new Queue<Snapshot>();
                 pending.Enqueue(root);
@@ -161,13 +174,22 @@ public static class AssetPackValidator
             }
 
             DefinitionReferenceDiscovery.CheckPath(file);
+
+            if (scope?.Snapshots?.TryGetValue(file, out var saved) is true)
+            {
+                // The semantic checks attach parsed documents. Share immutable bytes, never that mutable state.
+                return saved with { Entries = saved.Entries.Select(entry => entry with { Document = null }).ToArray() };
+            }
+
             if (!File.Exists(file))
                 throw new FileNotFoundException($"Archive not found: {file}", file);
 
             var password = credentials?.Invoke(file);
             AssetsFile.Validate(file, password);
             using var archive = AssetsFile.LoadOrCreate(file, password, encrypt: false, register: false);
-            return Capture(file, archive);
+            var snapshot = Capture(file, archive);
+            scope?.Snapshots?.Add(file, snapshot);
+            return snapshot;
         }
 
         Snapshot Capture(string file, AssetsFile archive)

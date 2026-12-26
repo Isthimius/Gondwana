@@ -232,6 +232,16 @@ nodes do not offer this physical-file command; use the archive editor's
 **Rename / Move…** for individual entries. References outside the selected scope
 and arbitrary game code are not rewritten.
 
+## Pack All
+
+**File → Pack All** moves loose native definitions and their referenced local
+media from the Working Directory into a new or existing GAF. Save and close
+other documents first. Check the files to remove, references to update and any
+exact replacements before confirming. The move commits directly to disk and
+opens or reloads the destination. Use **Add / Import → Add** to keep originals.
+See the [Pack All walkthrough](../../../docs/wiki/Gondwana-Studio.md#pack-all)
+for scope, video support and recovery.
+
 ## Editing packed definitions
 
 Studio can open `.gts`, `.gani`, `.gsnd`, `.gscn`, and `.gspr` definitions
@@ -273,6 +283,12 @@ definition. **Refresh / Rescan** rebuilds
 the reference index after saved files change. Results cover saved definitions in
 the current working directory, not unsaved edits or arbitrary game code;
 incomplete scans report diagnostics rather than implying a resource has no users.
+
+Whole-archive queries also show **Requires** and **Required by** for direct
+manifest declarations. These rows use the same saved snapshot and show the
+expected provider path, requested version and resolution status. Double-click
+to open the provider or the consumer. Member queries and move previews use
+the separate physical reference graph.
 Dependency Explorer and Project Diagnostics always inspect GAF files. During
 automatic discovery, ZIP files are inspected as packages only when their file
 entry names contain a recognized Gondwana asset-type prefix. Ordinary ZIPs are

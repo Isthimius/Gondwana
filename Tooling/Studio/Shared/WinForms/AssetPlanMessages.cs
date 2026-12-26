@@ -14,6 +14,8 @@ internal static class AssetPlanMessages
             line.StartsWith("Replace:", StringComparison.Ordinal) ||
             line.StartsWith("Changes remain unsaved until Save.", StringComparison.Ordinal) ||
             line.StartsWith("Move commits to disk.", StringComparison.Ordinal) ||
+            line.StartsWith("Pack All will move these files.", StringComparison.Ordinal) ||
+            line.StartsWith("Inputs changed. Review this updated plan", StringComparison.Ordinal) ||
             line.StartsWith("Delete entire archive:", StringComparison.Ordinal) ||
             line.StartsWith("Deletion commits to disk.", StringComparison.Ordinal) ||
             line.StartsWith("Retire whole archive:", StringComparison.Ordinal) ||

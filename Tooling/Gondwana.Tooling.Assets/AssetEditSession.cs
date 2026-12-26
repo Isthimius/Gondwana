@@ -129,6 +129,43 @@ public sealed class AssetEditSession : IDisposable
         return plan.Writes.Count;
     }
 
+    /// <summary>Creates, edits or removes the pack manifest as one reversible change.</summary>
+    /// <param name="manifest">The proposed metadata, or null to remove only the manifest.</param>
+    /// <returns>False when the metadata is unchanged, including equivalent JSON formatting.</returns>
+    public bool SetPackManifest(AssetPackManifest? manifest)
+    {
+        History.RequireIdle();
+        const string name = AssetPackManifest.EntryName;
+        var previous = AssetPackManifest.Read(Archive);
+        var json = manifest?.ToJson();
+        manifest?.ValidateEntries(Archive);
+
+        if (previous?.ToJson() == json)
+            return false;
+
+        Payload? before = null;
+
+        if (previous is not null)
+        {
+            // Preserve the author's original formatting and UTF-8 preamble for Undo.
+            using var original = Archive.Get(AssetTypes.Misc, name)!;
+            using var buffer = new MemoryStream();
+            original.CopyTo(buffer);
+            before = Capture(AssetTypes.Misc, name, buffer.ToArray(), raw: true);
+        }
+
+        var after = json is null ? null : Capture(AssetTypes.Misc, name, System.Text.Encoding.UTF8.GetBytes(json), raw: true);
+        var action = before is null ? "Create" : after is null ? "Remove" : "Edit";
+        var command = new EntryCommand(this, $"{action} asset pack manifest", [new(AssetTypes.Misc, name, before, after)]);
+
+        // Metadata changes must always be reversible. No non-undoable fallback.
+        if (command.RetainedBytes > History.ByteLimit)
+            throw new InvalidOperationException("The pack manifest exceeds this archive's undo budget.");
+
+        History.Execute(command);
+        return true;
+    }
+
     /// <summary>Replaces only an existing typed entry. Identical bytes are a no-op; native definitions retain raw-replacement limitations.</summary>
     public bool Replace(
         AssetTypes type,
@@ -383,12 +420,12 @@ public sealed class AssetEditSession : IDisposable
         AssetTypes Type,
         string Name,
         Payload? Before,
-        Payload After);
+        Payload? After);
 
     private sealed class EntryCommand(AssetEditSession document, string description, Delta[] deltas) : IEditCommand
     {
         public string Description => description;
-        public long RetainedBytes => deltas.Sum(d => (long)(d.Before?.Bytes.Length ?? 0) + d.After.Bytes.Length);
+        public long RetainedBytes => deltas.Sum(d => (long)(d.Before?.Bytes.Length ?? 0) + (d.After?.Bytes.Length ?? 0));
         internal CancellationToken InitialCancellation;
         internal Action<AssetsFileEntry, byte[]>? InitialWriter;
         public void Execute() => Apply(undo: false);

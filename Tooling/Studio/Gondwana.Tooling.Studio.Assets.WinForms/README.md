@@ -32,10 +32,25 @@ The editor follows the same WinForms workspace model as the Gondwana Tilesheets 
   and in-memory `AssetsFile` instance.
 - Documents and the **Asset files** workspace can be docked, floated, resized, and
   rearranged. **View → Asset files** restores the outer workspace if it is hidden.
-  The same **View** menu restores **Assets** or **Preview** in the active GAF editor.
+  The same **View** menu restores **Assets**, **Preview** or **Asset Pack** in the active GAF editor.
   The shared application status bar follows the active document.
 - The editor surfaces use the same VS2015-style dark docking theme as the Tilesheets
   tool. Native Windows file dialogs and window chrome continue to follow Windows.
+
+## Asset packs
+
+Choose **View → Asset Pack** in the standalone editor. The pane lists native members
+and media in the active archive. **Create** adds an optional manifest after you
+apply the properties in the pane. Use **Properties** to change its ID, version, display name,
+credits, exact dependency versions, license and thumbnail. Existing logical keys
+remain unchanged.
+
+**Validate draft** checks the current buffer and resolves declared packs beside the GAF.
+**Validate saved** checks the file on disk. Save As keeps the original document open.
+Create, edit and remove each support Undo and Redo. Removing the manifest leaves the
+archive's assets intact. The Studio host continues to use its two original panes.
+
+See the [standalone asset pack workflow](https://github.com/Isthimius/Gondwana/wiki/Standalone-Desktop-Tools#asset-packs-in-the-standalone-gaf-editor).
 
 ## Reusable controls and Studio integration
 

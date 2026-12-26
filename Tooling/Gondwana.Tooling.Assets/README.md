@@ -254,6 +254,38 @@ comparer keeps physical paths and exact typed entry names distinct. The integrat
 controller lives in Shared.WinForms; the monitor and dependency walker remain host-neutral.
 
 
+## Move a working directory into a GAF
+
+`AssetPackAllPlan.Create` snapshots a working directory, discovers all loose
+documents of the supplied native types and prepares a single `AssetRelocationPlan`.
+No scene or open editor is required. Pass the active editor registrations so
+that optional formats such as GVID become roots only when available.
+
+```csharp
+var plan = AssetPackAllPlan.Create(directory, destination, activeDefinitionTypes, credentials);
+if (plan.Relocation is { } move && ConfirmMove(plan.Preview))
+{
+    // The host checks move.AffectedFiles for open or unsaved documents before committing.
+    if (!plan.IsCurrent())
+        throw new IOException("The files changed. Prepare and review a new plan.");
+
+    move.Commit();
+}
+```
+
+`ConfirmMove` represents the host's review dialog. A null `Relocation` means
+there is nothing to move. Show `Preview` before committing, including any exact
+typed replacements and original files to retire. Each selected source keeps
+its working-directory-relative entry name. A surviving document that shares
+media gets its reference updated, even when its editor is inactive. Unrelated
+media and existing packed dependencies stay in place. Outside or excluded
+loose dependencies must be relocated or brought inside the scope before retrying.
+
+Refresh affected editors and reopen the committed destination using its final
+path. Preserve the distinction between a failed move and a failed refresh
+after a successful commit. This operation uses the ordinary GAF format and
+does not add distribution metadata or modify runtime keys.
+
 ## Project-wide and targeted content diagnostics
 
 `ProjectContentDiagnostics.Scan` extends the shared read-only reference discovery

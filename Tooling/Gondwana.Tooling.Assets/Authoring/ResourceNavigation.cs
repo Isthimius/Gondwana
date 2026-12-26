@@ -64,6 +64,20 @@ public sealed class DefinitionReferenceQuery(DefinitionReferenceDiscovery scan)
             ? DefinitionReferenceDiscovery.Paths.Equals(candidate.Path, requested.Path)
             : DefinitionReferenceDiscovery.Same(candidate, requested);
 
+    private static bool WholeArchive(ResourceAddress address) =>
+        address is { Member: null, Location.AssetType: AssetTypes.Misc, Location.AssetEntryName: null } &&
+        AssetArchiveFormat.IsArchive(address.Location.Path);
+
+    /// <summary>Gets requirements declared by this whole archive, including unresolved pins.</summary>
+    public IReadOnlyList<AssetPackRequirement> Requires(ResourceAddress archive) => WholeArchive(archive)
+        ? scan.PackRequirements.Where(r => DefinitionReferenceDiscovery.Paths.Equals(r.Consumer.Path, archive.Location.Path)).ToArray()
+        : [];
+
+    /// <summary>Gets consumers expecting a provider at this archive path, even when its version differs.</summary>
+    public IReadOnlyList<AssetPackRequirement> RequiredBy(ResourceAddress archive) => WholeArchive(archive)
+        ? scan.PackRequirements.Where(r => DefinitionReferenceDiscovery.Paths.Equals(r.Requested.Path, archive.Location.Path)).ToArray()
+        : [];
+
     /// <summary>Gets outbound references owned by the physical document or selected member.</summary>
     public IReadOnlyList<DefinitionReference> Dependencies(ResourceAddress source) => scan.References.Where(r =>
         Matches(r.Document, source.Location) &&

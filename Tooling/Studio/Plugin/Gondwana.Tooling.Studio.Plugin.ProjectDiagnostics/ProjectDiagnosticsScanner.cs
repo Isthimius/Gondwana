@@ -4,6 +4,7 @@ using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Scenes.GSCN;
+using Gondwana.Tooling.Assets;
 
 namespace Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics;
 
@@ -23,7 +24,7 @@ public sealed class ProjectDiagnosticsScanner
     /// <remarks>
     /// Skips discovered reparse points and bin, obj, .git, .vs, and node_modules directories. Discovery and inspection
     /// failures become problems; root-path normalization errors propagate. URI references are recorded without fetching.
-    /// GAF files receive structure validation; packed references are checked for typed entry existence.
+    /// Checks GAF structure and typed entries, and validates declared packs against their sibling providers.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="projectPath"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="projectPath"/> is empty or invalid.</exception>
@@ -40,6 +41,7 @@ public sealed class ProjectDiagnosticsScanner
         while (pending.TryPop(out var directory))
         {
             cancellationToken.ThrowIfCancellationRequested();
+            var packs = new AssetPackValidator.DirectoryScan();
 
             try
             {
@@ -67,6 +69,7 @@ public sealed class ProjectDiagnosticsScanner
                                     entry,
                                     problems,
                                     packages,
+                                    packs,
                                     cancellationToken));
                     }
                     catch (Exception ex) when (ex is not OperationCanceledException)
@@ -91,6 +94,7 @@ public sealed class ProjectDiagnosticsScanner
         string path,
         List<ProjectProblem> problems,
         Dictionary<string, IReadOnlySet<AssetsFileEntry>> packages,
+        AssetPackValidator.DirectoryScan packs,
         CancellationToken token)
     {
         var relative = Path.GetRelativePath(root, path);
@@ -104,9 +108,22 @@ public sealed class ProjectDiagnosticsScanner
             switch (format)
             {
                 case ".gaf":
-                    // Structure/key validation avoids loading every media payload into memory.
-                    AssetsFile.Validate(path, testData: false);
+                    // Discovery reads headers only. Explicit entry references still require authentication.
+                    var keys = AssetsFile.ValidateStructure(path, token);
                     loaded = true;
+
+                    if (keys.Contains(new AssetsFileEntry { AssetType = AssetTypes.Misc, AssetName = AssetPackManifest.EntryName }))
+                    {
+                        var report = packs.Validate(path, token);
+
+                        foreach (var issue in report.Diagnostics)
+                            problems.Add(new(relative, issue.Code, $"{issue.Source} — {issue.Message}") { IsWarning = issue.IsWarning });
+
+                        foreach (var provider in report.LoadOrder)
+                            if (!StringComparer.OrdinalIgnoreCase.Equals(provider.Path, path))
+                                references.Add(new("Resolved pack", $"{provider.Id} {provider.Version}", provider.Path, null));
+                    }
+
                     break;
 
                 case ".gts":

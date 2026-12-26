@@ -70,7 +70,7 @@ internal sealed class ReferenceInspectionException(ReferenceProblemKind kind, st
 }
 
 /// <summary>Discovers validated physical references in an explicit directory or single archive scope.</summary>
-public sealed class DefinitionReferenceDiscovery
+public sealed partial class DefinitionReferenceDiscovery
 {
     /// <summary>Filesystem path identity for this platform.</summary>
     internal static readonly StringComparer Paths = OperatingSystem.IsWindows()
@@ -159,6 +159,11 @@ public sealed class DefinitionReferenceDiscovery
                                                                  ? StringComparison.OrdinalIgnoreCase
                                                                  : StringComparison.Ordinal);
 
+    /// <summary>Checks explicitly referenced loose media against the same exclusions used during enumeration.</summary>
+    internal bool IsDiscoverable(AssetLocation location) =>
+        IsWithinScope(location) && !Path.GetRelativePath(Scope, location.Path)
+            .Split(Path.DirectorySeparatorChar).Any(Excluded.Contains);
+
     internal static ReferenceProblemKind Classify(Exception error) => error switch
     {
         ReferenceInspectionException inspection => inspection.Kind,
@@ -198,8 +203,10 @@ public sealed class DefinitionReferenceDiscovery
         Func<string, string?>? credentials,
         CancellationToken cancellation,
         bool diagnostic = false,
-        string? explicitTargetPath = null)
+        string? explicitTargetPath = null,
+        bool inspectPacks = false)
     {
+        _manifests = inspectPacks ? new(Paths) : null;
         Scope = Path.TrimEndingDirectorySeparator(Path.GetFullPath(scope));
         _credentials = credentials ?? (_ => null);
         _cancellation = cancellation;
@@ -296,7 +303,8 @@ public sealed class DefinitionReferenceDiscovery
             credentials,
             cancellation,
             diagnostic: true,
-            explicitTargetPath: explicitArchivePath ?? target?.Path);
+            explicitTargetPath: explicitArchivePath ?? target?.Path,
+            inspectPacks: target is null);
 
         // Explicit queries may target an archive that was not enumerated (for
         // example a new file after a cached scan). Do not widen the scope.
@@ -322,6 +330,7 @@ public sealed class DefinitionReferenceDiscovery
             }
         }
 
+        result.ResolvePackRequirements();
         project?.CaptureInventory(result, result._scopeFiles.Where(path => !result._ordinaryZips.Contains(path)));
 
         var pending = new Queue<Content>();
@@ -623,6 +632,11 @@ public sealed class DefinitionReferenceDiscovery
             if (!File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes))
                 throw new IOException($"Archive changed while scanning: {path}.");
 
+            // Capture metadata while the same authenticated, version-checked archive is open.
+            // An invalid manifest must not hide the other definitions in its archive.
+            if (_manifests is not null)
+                InspectManifest(path, archive);
+
             return result;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -690,10 +704,21 @@ public sealed class DefinitionReferenceDiscovery
         return new(location, Read(location.Path));
     }
 
+    /// <summary>Resolve explicit destination selectors against incoming members, retaining loose origins for analysis.</summary>
+    internal void OverlayIncoming(AssetLocation destination, Content incoming)
+    {
+        // Logical lookup must see only the loose copy, even when an old entry has the same member.
+        // Files and Archives keep their original bytes for replacement review and transaction checks.
+        var key = Key(destination);
+        Included.Remove(key);
+        Contents[key] = new(destination, incoming.Bytes);
+    }
+
     /// <summary>Validates and enumerates all included documents using existing format handlers.</summary>
     internal void Analyze()
     {
         Found.Clear();
+        _externalReferences.Clear();
 
         foreach (var content in Included.Select(key => Contents[key]).ToArray())
             content.Document = SemanticPackPlan.Discover(
@@ -705,7 +730,8 @@ public sealed class DefinitionReferenceDiscovery
                     return (target.Location, target.Bytes);
                 },
                 Found.Add,
-                _cancellation);
+                _cancellation,
+                external: (member, uri, field) => _externalReferences.Add((new(content.Location, member, field), uri)));
     }
 
     /// <summary>Rejects changed scope inventory, changed bytes, or newly occupied destinations.</summary>
