@@ -1,5 +1,6 @@
 """Pure status and history rules for public Actions metadata."""
 from datetime import datetime, timedelta, timezone
+import re
 
 
 COMPLETED = {
@@ -41,14 +42,40 @@ def pr_key(run):
     return ('branch', repository, branch) if repository and branch else None
 
 
-def classify_runs(runs, is_pr=False):
-    """Newest first. Only cancelled PR runs with a known replacement are neutral."""
+def pages_duplicates(runs):
+    """Map cancelled Pages runs to successful siblings, in either creation order."""
+    # GitHub can create two deployments for one publication within two seconds.
+    # Reruns retain their original creation time, so exclude later attempts.
+    deployments = {}
+    for run in runs:
+        sha = run.get('head_sha') or ''
+        if (run.get('event') == 'dynamic' and run.get('head_branch') == 'gh-pages'
+                and run.get('run_attempt') == 1 and run.get('status') == 'completed'
+                and re.fullmatch(r'[0-9a-f]{40}', sha)):
+            deployments.setdefault(sha, []).append(run)
+
+    duplicates = {}
+    for group in deployments.values():
+        successful = [run for run in group if run.get('conclusion') == 'success']
+        for run in group:
+            if run.get('conclusion') != 'cancelled':
+                continue
+            created = timestamp(run['created_at'])
+            for sibling in successful:
+                if abs(created - timestamp(sibling['created_at'])) <= timedelta(seconds=2):
+                    duplicates[run['id']] = sibling['id']
+                    break
+    return duplicates
+
+
+def classify_runs(runs, is_pr=False, *, superseded=()):
+    """Newest first. Treat only verified superseded cancellations as skipped."""
     seen = set()
     result = []
     for run in sorted(runs, key=lambda r: (r['created_at'], r['id']), reverse=True):
         value = status(run)
         key = pr_key(run) if is_pr else None
-        if run.get('conclusion') == 'cancelled' and key and key in seen:
+        if run.get('conclusion') == 'cancelled' and (run['id'] in superseded or (key and key in seen)):
             value = 'skipped'
         if key:
             seen.add(key)
