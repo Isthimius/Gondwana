@@ -59,6 +59,25 @@ public sealed class AssetPackProjectTests : IDisposable
     }
 
     [Fact]
+    public void InstallAllowsPrefixWarningsButRejectsConflictingKeysBeforeWriting()
+    {
+        var art = Save("art");
+        Add(art, "tower.gspr", """{"Key":"tower"}""");
+        var plan = Open().Install(art);
+        Assert.Contains(plan.Preview, line => line.StartsWith("Warning:", StringComparison.Ordinal) &&
+            line.Contains("tower", StringComparison.Ordinal));
+        plan.Commit();
+        Assert.True(File.Exists(Destination("art")));
+
+        var other = Save("other");
+        Add(other, "castle.gspr", """{"Key":"TOWER"}""");
+        var error = Assert.Throws<InvalidDataException>(() => Open().Install(other));
+        Assert.Contains("also supplied", error.Message);
+        Assert.DoesNotContain("prefix", error.Message);
+        Assert.False(File.Exists(Destination("other")));
+    }
+
+    [Fact]
     public void UpdatingAnIndirectPackDoesNotPromoteItButAnExplicitInstallDoes()
     {
         var art = Save("art");

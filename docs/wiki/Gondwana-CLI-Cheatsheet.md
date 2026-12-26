@@ -331,6 +331,8 @@ Packing validates before writing, builds a temporary sibling archive, and replac
 Use an [asset pack manifest](Assets-Files) when distributing a library of
 native definitions and media. For a manifest with ID `siege`, use a resource
 name such as `siege.tower` and an output filename of `siege.gaf`.
+Keys without the `siege.` prefix produce warnings. Packing and validation still
+succeed if there are no errors. Duplicate keys and unresolved dependencies are errors.
 
 ```sh
 gondwana assets pack ./Fortifications ./Packs/siege.gaf --manifest ./siege.json
