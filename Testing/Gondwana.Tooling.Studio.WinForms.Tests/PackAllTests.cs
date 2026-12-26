@@ -316,16 +316,40 @@ public sealed partial class CompositionTests
         using (var studio = PackAllHost(root, video))
         {
             studio.PackAllDestination = _ => destination;
-            studio.NewArchiveProtection = () => (false, null);
+            var ownerThread = Environment.CurrentManagedThreadId;
+            studio.NewArchiveProtection = () =>
+            {
+                Assert.Equal(ownerThread, Environment.CurrentManagedThreadId);
+                return (false, null);
+            };
+            int reviews = 0;
             studio.ReviewPackAll = preview =>
             {
+                Assert.Equal(ownerThread, Environment.CurrentManagedThreadId);
+                Assert.Equal(1, ++reviews);
                 var text = Assert.Single(preview.Controls.OfType<ValidationTextBox>()).Text;
                 Assert.Equal(!video, text.Contains("Keep loose:"));
                 Assert.True(PackAllButton(preview).Enabled);
                 return DialogResult.OK;
             };
 
-            Assert.True(AwaitUi(studio.PackAllAsync()));
+            var context = SynchronizationContext.Current;
+            Task<bool> move;
+
+            try
+            {
+                if (!video)
+                    SynchronizationContext.SetSynchronizationContext(null);
+
+                move = studio.PackAllAsync();
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(context);
+            }
+
+            Assert.True(AwaitUi(move));
+            Assert.Equal(1, reviews);
             Assert.Equal(destination, Assert.Single(studio.Documents).Document.Path());
             Assert.True(File.Exists(unrelated));
             Assert.Equal(!video, File.Exists(videoDocument));
