@@ -41,6 +41,7 @@ public sealed class ProjectDiagnosticsScanner
         while (pending.TryPop(out var directory))
         {
             cancellationToken.ThrowIfCancellationRequested();
+            var packs = new AssetPackValidator.DirectoryScan();
 
             try
             {
@@ -68,6 +69,7 @@ public sealed class ProjectDiagnosticsScanner
                                     entry,
                                     problems,
                                     packages,
+                                    packs,
                                     cancellationToken));
                     }
                     catch (Exception ex) when (ex is not OperationCanceledException)
@@ -92,6 +94,7 @@ public sealed class ProjectDiagnosticsScanner
         string path,
         List<ProjectProblem> problems,
         Dictionary<string, IReadOnlySet<AssetsFileEntry>> packages,
+        AssetPackValidator.DirectoryScan packs,
         CancellationToken token)
     {
         var relative = Path.GetRelativePath(root, path);
@@ -105,13 +108,13 @@ public sealed class ProjectDiagnosticsScanner
             switch (format)
             {
                 case ".gaf":
-                    // Ordinary archives and packed references need only the shared typed index.
-                    AssetsFile.Validate(path, testData: false);
+                    // Discovery reads headers only. Explicit entry references still require authentication.
+                    var keys = AssetsFile.ValidateStructure(path, token);
                     loaded = true;
 
-                    if (Entries(path).Contains(new AssetsFileEntry { AssetType = AssetTypes.Misc, AssetName = AssetPackManifest.EntryName }))
+                    if (keys.Contains(new AssetsFileEntry { AssetType = AssetTypes.Misc, AssetName = AssetPackManifest.EntryName }))
                     {
-                        var report = AssetPackValidator.Validate(path, cancellation: token);
+                        var report = packs.Validate(path, token);
 
                         foreach (var issue in report.Diagnostics)
                             problems.Add(new(relative, issue.Code, $"{issue.Source} — {issue.Message}") { IsWarning = issue.IsWarning });
@@ -342,18 +345,6 @@ public sealed class ProjectDiagnosticsScanner
             loaded,
             references.ToArray());
 
-        IReadOnlySet<AssetsFileEntry> Entries(string filePath)
-        {
-            if (!packages.TryGetValue(filePath, out var package))
-            {
-                using var file = File.OpenRead(filePath);
-                package = AssetsFile.ReadEntryIndex(file, cancellationToken: token);
-                packages.Add(filePath, package);
-            }
-
-            return package;
-        }
-
         void Validate(IReadOnlyList<string> errors)
         {
             foreach (var error in errors)
@@ -424,7 +415,12 @@ public sealed class ProjectDiagnosticsScanner
                     if (string.IsNullOrWhiteSpace(entry))
                         throw new InvalidDataException("Packed reference AssetEntryName is empty.");
 
-                    var package = Entries(resolved);
+                    if (!packages.TryGetValue(resolved, out var package))
+                    {
+                        using var file = File.OpenRead(resolved);
+                        package = AssetsFile.ReadEntryIndex(file, cancellationToken: token);
+                        packages.Add(resolved, package);
+                    }
 
                     // Runtime lookup accepts an exact key or a matching filename stem.
                     var stem = Path.GetFileNameWithoutExtension(entry);

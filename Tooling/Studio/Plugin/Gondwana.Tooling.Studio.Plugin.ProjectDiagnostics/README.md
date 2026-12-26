@@ -72,14 +72,17 @@ dependency. Runtime tilesheet names, animation keys, and scene IDs are not guess
 The scanner uses the public `*DefinitionSerializer.Load` and
 `*DefinitionValidator.Validate` APIs. Successful parsing and validation are
 distinct: a loaded file can still have validation problems. GAF uses
-`AssetsFile.Validate(testData: false)` to check structure without decompressing
-all media. Packed references reuse a typed entry index per archive. Missing
+`AssetsFile.ValidateStructure` to read typed keys without opening media.
+An ordinary encrypted GAF needs no password for this structure-only check.
+Packed references reuse a typed entry index per archive. Missing
 entries and unreadable packages become problems. The scanner never prompts for
 passwords.
 
 A root `gondwana.pack.json` entry of type `Misc` opts a GAF into the shared
 `AssetPackValidator` checks, including packed definitions and exact sibling
 `<pack-id>.gaf` providers. Expand the pack to inspect resolved providers.
+A single directory scan reuses saved providers while validating each pack
+against its own declared dependencies. Rescan to pick up changes.
 The Problems list distinguishes validation warnings from errors. Ordinary
 GAFs keep their structure-only checks. The scanner never fetches URIs.
 Both relative and absolute audio URIs are supported by the current model.

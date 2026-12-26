@@ -62,6 +62,25 @@ public sealed class AssetPackRequirementTests : IDisposable
     }
 
     [Fact]
+    public void DirectoryScanReusesProviderBytesWithoutSharingRootResolution()
+    {
+        var art = Save("art");
+        var maps = Save("maps", requires: ["art"]);
+        var ships = Save("ships", requires: ["art"]);
+        var scan = new AssetPackValidator.DirectoryScan();
+        Assert.True(scan.Validate(maps.Location.Path).IsValid);
+        File.Delete(art.Location.Path);
+        Save("art", version: "2.0.0");
+
+        var report = scan.Validate(ships.Location.Path);
+        Assert.True(report.IsValid);
+        Assert.Equal(["art", "ships"], report.LoadOrder.Select(pack => pack.Id));
+        Assert.Equal("1.0.0", report.LoadOrder[0].Version);
+        var refreshed = new AssetPackValidator.DirectoryScan();
+        Assert.False(refreshed.Validate(ships.Location.Path).IsValid);
+    }
+
+    [Fact]
     public void SingleArchiveScansRespectScopeAndCancellation()
     {
         var consumer = Save("maps", requires: ["art"]);

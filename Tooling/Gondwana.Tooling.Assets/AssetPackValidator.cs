@@ -1,6 +1,7 @@
 using Gondwana.Assets;
 using Gondwana.Audio.GSND;
 using Gondwana.Drawing.Animation;
+using Gondwana.Drawing.Animation.GANI;
 using Gondwana.Video.GVID;
 
 namespace Gondwana.Tooling.Assets;
@@ -22,13 +23,26 @@ public sealed record AssetPackReport(
 /// <summary>Inspects a bounded set of archives, independently of the authoring workspace and runtime registries.</summary>
 public static class AssetPackValidator
 {
+    private sealed record ValidationScope(string? Directory, Dictionary<string, Snapshot>? Snapshots = null);
+
+    /// <summary>Reuses saved pack data when inspecting sibling archives in one read-only scan.</summary>
+    /// <remarks>Use one instance per directory per scan. Each root still gets its own dependency and identity checks.</remarks>
+    public sealed class DirectoryScan
+    {
+        private readonly ValidationScope _scope = new(null, new(DefinitionReferenceDiscovery.Paths));
+
+        /// <summary>Checks a saved pack against only the providers named by its own dependency tree.</summary>
+        public AssetPackReport Validate(string path, CancellationToken cancellation = default) =>
+            Inspect(path, _scope, null, null, null, cancellation);
+    }
+
     /// <summary>Checks a saved pack and its exact dependencies from the specified directory or its own directory.</summary>
     public static AssetPackReport Validate(
         string path,
         string? scope = null,
         Func<string, string?>? credentials = null,
         CancellationToken cancellation = default) =>
-        Inspect(path, scope, null, null, credentials, cancellation);
+        Inspect(path, new(scope), null, null, credentials, cancellation);
 
     /// <summary>Checks an open draft as it exists in memory. The caller retains ownership of the archive.</summary>
     public static AssetPackReport Validate(
@@ -36,7 +50,7 @@ public static class AssetPackValidator
         string? scope = null,
         Func<string, string?>? credentials = null,
         CancellationToken cancellation = default) =>
-        Inspect(archive.SourcePath ?? "draft.gaf", scope, archive, null, credentials, cancellation);
+        Inspect(archive.SourcePath ?? "draft.gaf", new(scope), archive, null, credentials, cancellation);
 
     /// <summary>Checks the game against exactly the selected packs. Each provider may still use only declared dependencies.</summary>
     public static AssetPackReport ValidateGame(
@@ -57,7 +71,7 @@ public static class AssetPackValidator
 
     private static AssetPackReport Inspect(
         string path,
-        string? scope,
+        ValidationScope? scope,
         AssetsFile? draft,
         string[]? gameProviders,
         Func<string, string?>? credentials,
@@ -74,7 +88,7 @@ public static class AssetPackValidator
 
             if (gameProviders is null)
             {
-                var directory = Path.GetFullPath(scope ?? Path.GetDirectoryName(source)!);
+                var directory = Path.GetFullPath(scope?.Directory ?? Path.GetDirectoryName(source)!);
                 providers.Add(root.RequiredManifest.Id, root);
                 var pending = new Queue<Snapshot>();
                 pending.Enqueue(root);
@@ -145,13 +159,22 @@ public static class AssetPackValidator
         {
             cancellation.ThrowIfCancellationRequested();
             DefinitionReferenceDiscovery.CheckPath(file);
+
+            if (scope?.Snapshots?.TryGetValue(file, out var saved) is true)
+            {
+                // The semantic checks attach parsed documents. Share immutable bytes, never that mutable state.
+                return saved with { Entries = saved.Entries.Select(entry => entry with { Document = null }).ToArray() };
+            }
+
             if (!File.Exists(file))
                 throw new FileNotFoundException($"Archive not found: {file}", file);
 
             var password = credentials?.Invoke(file);
             AssetsFile.Validate(file, password);
             using var archive = AssetsFile.LoadOrCreate(file, password, encrypt: false, register: false);
-            return Capture(file, archive);
+            var snapshot = Capture(file, archive);
+            scope?.Snapshots?.Add(file, snapshot);
+            return snapshot;
         }
 
         Snapshot Capture(string file, AssetsFile archive)
@@ -179,6 +202,7 @@ public static class AssetPackValidator
     {
         var scan = new DefinitionReferenceDiscovery(pack.Path, allowed, cancellation);
         var diagnostics = new ProjectContentDiagnostics();
+        var collections = new Dictionary<(string Kind, string Key), string>();
 
         foreach (var entry in pack.Entries)
         {
@@ -202,15 +226,18 @@ public static class AssetPackValidator
                     switch (member)
                     {
                         case AudioDefinition group:
+                            RegisterCollection("audio group", identity);
+
                             foreach (var resource in group.Resources)
                                 Register("audio resource", resource.Key);
 
                             break;
                         case VideoDefinition:
-                            // Video metadata is returned to the caller without global registration.
+                            RegisterCollection("video collection", identity);
                             break;
-                        case AnimationStateMachineDefinition:
+                        case AnimationStateMachineDefinition machine:
                             Register("state machine", identity, ignoreCase: true);
+                            CheckTransitions(machine, scan, source, problems);
                             break;
                         default:
                             var type = entry.Location.AssetType;
@@ -230,16 +257,21 @@ public static class AssetPackValidator
             {
                 // Native paths guide the editor. Runtime lookup uses the logical key. A stale
                 // hint is recoverable only if the declared closure itself supplies the key.
-                if (location is not null && selector is not null && PackDefinitionDocument.IsNative(type) &&
-                    !scan.Includes(location))
-                {
-                    var fallback = scan.Resolve(null, type, selector, machine);
-                    problems.Add(new("pack.hint", source, $"Stale source {location} for '{selector}'. Found {fallback.Location}.", true));
-                    return (fallback.Location, fallback.Bytes);
-                }
+                var logical = selector is not null && PackDefinitionDocument.IsNative(type);
+                var dependency = scan.Resolve(logical ? null : location, type, selector, machine);
 
-                var dependency = scan.Resolve(location, type, selector, machine);
+                if (logical && location is not null && !DefinitionReferenceDiscovery.Same(location, dependency.Location))
+                    problems.Add(new("pack.hint", source,
+                        $"Stale source {location} for '{selector}'. Found {dependency.Location}.", true));
+
                 return (dependency.Location, dependency.Bytes);
+            }
+
+            void RegisterCollection(string kind, string key)
+            {
+                // LoadAll combines GSND and GVID documents within this archive only.
+                if (!collections.TryAdd((kind, key), source))
+                    problems.Add(new("pack.duplicate", source, $"{kind} '{key}' also supplied by {collections[(kind, key)]}."));
             }
 
             void Register(string kind, string key, bool ignoreCase = false)
@@ -256,5 +288,47 @@ public static class AssetPackValidator
 
         foreach (var issue in diagnostics.Problems)
             problems.Add(new("pack.media", issue.Source, issue.Message));
+    }
+
+    private static void CheckTransitions(
+        AnimationStateMachineDefinition machine,
+        DefinitionReferenceDiscovery scan,
+        string source,
+        List<AssetPackDiagnostic> problems)
+    {
+        var checkedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var edge in machine.Transitions)
+        {
+            foreach (var key in edge.AnimationKeys)
+                CheckClip(key);
+
+            if (edge.Timing == AnimationTransitionTiming.OnCycleEnd)
+            {
+                var state = machine.States.Single(state => string.Equals(state.Name, edge.From, StringComparison.OrdinalIgnoreCase));
+
+                if (state.AnimationKey is { } key)
+                    CheckClip(key);
+            }
+        }
+
+        void CheckClip(string key)
+        {
+            if (!checkedKeys.Add(key))
+                return;
+
+            var entry = scan.Resolve(null, AssetTypes.AnimationDefinition, key);
+            var document = entry.Document ?? PackDefinitionDocument.Read(
+                AssetTypes.AnimationDefinition, entry.Bytes, entry.Location.AssetEntryName!);
+            var cycle = document!.Members().Select(item => item.Member).OfType<AnimationDefinition>()
+                .Single(item => string.Equals(item.Key, key, StringComparison.OrdinalIgnoreCase));
+            var context = $"Machine '{machine.Key}', transition cycle '{key}' from {entry.Location}";
+
+            if (cycle.CycleType != CycleType.Simple)
+                problems.Add(new("pack.transition", source, $"{context} must be Simple."));
+
+            if (cycle.Frames.Any(frame => !AnimationTransitionDefinition.IsPlayableDuration(frame.DurationSeconds ?? cycle.ThrottleTime)))
+                problems.Add(new("pack.transition", source, $"{context} requires a positive playable duration for every frame."));
+        }
     }
 }

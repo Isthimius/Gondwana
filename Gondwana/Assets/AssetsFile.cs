@@ -30,14 +30,25 @@ public sealed class AssetsFile : IDisposable
     /// <param name="path">Existing bundle to inspect.</param>
     /// <param name="password">Optional password for protected entries.</param>
     /// <param name="testData">Whether to decompress and verify all payload data; false checks structure and keys only.</param>
-    public static void Validate(string path, string? password = null, bool testData = true)
+    public static void Validate(string path, string? password = null, bool testData = true) =>
+        ValidateKeys(path, password, testData, default);
+
+    /// <summary>Checks archive structure and returns typed keys without opening or authenticating payloads.</summary>
+    /// <remarks>Use <see cref="ReadEntryIndex"/> for explicit references that require authenticated access.</remarks>
+    public static IReadOnlySet<AssetsFileEntry> ValidateStructure(string path, CancellationToken cancellationToken = default) =>
+        ValidateKeys(path, null, false, cancellationToken);
+
+    private static HashSet<AssetsFileEntry> ValidateKeys(string path, string? password, bool testData, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         using var archive = new ZipFile(File.OpenRead(path));
         archive.Password = password;
         var keys = new HashSet<AssetsFileEntry>();
 
         foreach (ZipEntry entry in archive)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             if (!entry.IsFile)
                 continue;
 
@@ -52,6 +63,8 @@ public sealed class AssetsFile : IDisposable
 
         if (!archive.TestArchive(testData))
             throw new InvalidDataException("Bundle integrity check failed. Check the password and archive contents.");
+
+        return keys;
     }
 
     /// <summary>Reads the typed entry names for browsing an existing archive.</summary>
