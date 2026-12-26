@@ -17,6 +17,20 @@ namespace Gondwana.Tooling.Studio.WinForms.Tests;
 
 public sealed partial class CompositionTests
 {
+    private static MainForm PackAllHost(string root, bool video = false)
+    {
+        var studio = video ? OpenPluginStudio(root, CopyDocumentPlugin()) : Host(root);
+
+        // An unattended STA cannot dismiss a modal recovery or password dialog. Surface
+        // the underlying error instead, including when reopening a committed destination.
+        studio.ConfirmPackAllRecovery = (message, error) => throw new InvalidOperationException(message, error);
+        studio.AssetPassword = path => throw new InvalidOperationException($"Unexpected password prompt for {path}.");
+        studio.NewArchiveProtection = () => throw new InvalidOperationException("Unexpected archive protection prompt.");
+        studio.PackAllDestination = _ => throw new InvalidOperationException("Unexpected destination prompt.");
+        studio.ReviewPackAll = _ => throw new InvalidOperationException("Unexpected Pack All review.");
+        return studio;
+    }
+
     [Fact]
     public void PackAllMenuAndBothCancellationsLeaveFilesAlone() => RunSta(root =>
     {
@@ -24,7 +38,7 @@ public sealed partial class CompositionTests
         var destination = Path.Combine(root, "new.gaf");
         SpriteDefinitionSerializer.Instance.Save(source, new SpriteDefinition { Key = "unused" });
         var original = File.ReadAllBytes(source);
-        using var studio = Host(root);
+        using var studio = PackAllHost(root);
         var file = Assert.IsType<ToolStripMenuItem>(studio.MainMenuStrip!.Items[0]);
         var item = file.DropDownItems.OfType<ToolStripMenuItem>().Single(entry => entry.Text == "Pack All");
         int index = file.DropDownItems.IndexOf(item);
@@ -72,7 +86,7 @@ public sealed partial class CompositionTests
         var source = Path.Combine(root, "saved.gspr");
         var destination = Path.Combine(root, "game.gaf");
         SpriteDefinitionSerializer.Instance.Save(source, new SpriteDefinition { Key = "template" });
-        using var studio = Host(root);
+        using var studio = PackAllHost(root);
         var document = studio.OpenDocument(source);
         document.DockState = DockState.Float;
         Assert.True(document.Enabled);
@@ -107,7 +121,7 @@ public sealed partial class CompositionTests
         using (var archive = AssetsFile.LoadOrCreate(path, "new", true, register: false))
             archive.Save();
 
-        using var studio = Host(root);
+        using var studio = PackAllHost(root);
         var cache = Assert.IsType<Dictionary<string, string?>>(Private(studio, "_archivePasswords"));
         cache[path] = "old";
         studio.PackAllDestination = _ => path;
@@ -140,7 +154,7 @@ public sealed partial class CompositionTests
         var destination = Path.Combine(root, "game.gaf");
         var added = Path.Combine(root, "harbor.gscn");
         SpriteDefinitionSerializer.Instance.Save(source, new SpriteDefinition { Key = "tower" });
-        using var studio = Host(root);
+        using var studio = PackAllHost(root);
         studio.PackAllDestination = _ => destination;
         studio.NewArchiveProtection = () => (false, null);
         int reviews = 0;
@@ -177,7 +191,7 @@ public sealed partial class CompositionTests
         SpriteDefinitionSerializer.Instance.Save(source, new SpriteDefinition { Key = "unused" });
         WriteBrowserArchiveWithNote(path);
         var original = File.ReadAllBytes(path);
-        using var studio = Host(root);
+        using var studio = PackAllHost(root);
         var editor = Assert.IsType<AssetEditorControl>(studio.OpenDocument(path).Document.Editor);
         studio.PackAllDestination = _ => path;
         Exception? error = null;
@@ -221,7 +235,7 @@ public sealed partial class CompositionTests
         }
 
         SpriteDefinitionSerializer.Instance.Save(source, new SpriteDefinition { Key = "tower" });
-        using var studio = Host(root);
+        using var studio = PackAllHost(root);
         var before = studio.OpenDocument(path);
         studio.PackAllDestination = _ => path;
         studio.ReviewPackAll = preview =>
@@ -299,19 +313,43 @@ public sealed partial class CompositionTests
             Definitions = [new() { Key = "pack.cutscene", Resources = [new() { Key = "intro", FilePath = "intro.mp4" }] }]
         });
 
-        using (var studio = video ? OpenPluginStudio(root, CopyDocumentPlugin()) : Host(root))
+        using (var studio = PackAllHost(root, video))
         {
             studio.PackAllDestination = _ => destination;
-            studio.NewArchiveProtection = () => (false, null);
+            var ownerThread = Environment.CurrentManagedThreadId;
+            studio.NewArchiveProtection = () =>
+            {
+                Assert.Equal(ownerThread, Environment.CurrentManagedThreadId);
+                return (false, null);
+            };
+            int reviews = 0;
             studio.ReviewPackAll = preview =>
             {
+                Assert.Equal(ownerThread, Environment.CurrentManagedThreadId);
+                Assert.Equal(1, ++reviews);
                 var text = Assert.Single(preview.Controls.OfType<ValidationTextBox>()).Text;
                 Assert.Equal(!video, text.Contains("Keep loose:"));
                 Assert.True(PackAllButton(preview).Enabled);
                 return DialogResult.OK;
             };
 
-            Assert.True(AwaitUi(studio.PackAllAsync()));
+            var context = SynchronizationContext.Current;
+            Task<bool> move;
+
+            try
+            {
+                if (!video)
+                    SynchronizationContext.SetSynchronizationContext(null);
+
+                move = studio.PackAllAsync();
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(context);
+            }
+
+            Assert.True(AwaitUi(move));
+            Assert.Equal(1, reviews);
             Assert.Equal(destination, Assert.Single(studio.Documents).Document.Path());
             Assert.True(File.Exists(unrelated));
             Assert.Equal(!video, File.Exists(videoDocument));

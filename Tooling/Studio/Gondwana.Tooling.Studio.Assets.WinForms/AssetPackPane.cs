@@ -42,11 +42,11 @@ internal sealed class AssetPackPane : UserControl
     {
         Dock = DockStyle.Fill;
         _edits = edits;
-        var commands = new PaneToolStrip("GafPackToolbar") { ShowItemToolTips = true };
+        var commands = new PaneToolStrip("GafPackToolbar");
         _create = commands.AddCommand("Create", ToolbarGlyphs.EditingCommand.Add, Edit, showText: true);
         _edit = commands.AddCommand("Properties", ToolbarGlyphs.EditingCommand.Properties, Edit, showText: true);
         _remove = commands.AddCommand("Remove manifest", ToolbarGlyphs.EditingCommand.Remove, Remove);
-        var checks = new PaneToolStrip("GafPackChecks") { ShowItemToolTips = true };
+        var checks = new PaneToolStrip("GafPackChecks");
 
         _draft = checks.AddCommand(
             "Validate draft",
@@ -61,6 +61,11 @@ internal sealed class AssetPackPane : UserControl
             showText: true);
 
         Controls.AddRange([_summary, _thumbnail, _result, checks, commands]);
+
+        // These toolbars are nested inside the pack control. The docking workspace only
+        // restores tooltips on strips added directly to the pane after theming.
+        ToolingAppearance.Apply(this);
+        commands.ShowItemToolTips = checks.ShowItemToolTips = true;
         Resize += (_, _) =>
         {
             _thumbnail.Height = Math.Min(Font.Height * 7, Height / 4);

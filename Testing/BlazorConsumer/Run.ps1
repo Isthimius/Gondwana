@@ -213,6 +213,13 @@ try {
         }
         $nativeItems | Set-Content native-items.json
         Run dotnet @('build', $blazor, '-c', 'Release', '--no-restore', '-bl:build.binlog')
+        # The publish build can replace the Release development runtime with the stock
+        # WASM runtime before linking its own native output. Exercise dotnet run first.
+        Copy-Item "$PSScriptRoot/package.json", "$PSScriptRoot/package-lock.json", "$PSScriptRoot/browser.mjs" $WorkRoot
+        Run npm @('ci', '--no-audit', '--no-fund')
+        Run npx @('playwright', 'install', 'chromium')
+        Run node @('browser.mjs', $WorkRoot, $version, 'development')
+
         Run dotnet @('publish', $blazor, '-c', 'Release', '--no-restore', '-o', 'published', '-bl:publish.binlog')
         $compileItems = & dotnet msbuild $blazor -t:ResolveReferences -getItem:Compile -p:Configuration=Release
         if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect compilation items' }
@@ -223,10 +230,7 @@ try {
         Test-StagedPack 'published/wwwroot/assets'
         if (!(Test-Path published/wwwroot/gondwana-audio.js)) { throw 'Published audio module missing' }
         if (Test-Path app/Blazor/wwwroot/gondwana-audio.js) { throw 'Build unexpectedly copied audio into source wwwroot' }
-        Copy-Item "$PSScriptRoot/package.json", "$PSScriptRoot/package-lock.json", "$PSScriptRoot/browser.mjs" $WorkRoot
-        Run npm @('ci', '--no-audit', '--no-fund')
-        Run npx @('playwright', 'install', 'chromium')
-        Run node @('browser.mjs', $WorkRoot, $version)
+        Run node @('browser.mjs', $WorkRoot, $version, 'published')
         Run dotnet @('clean', 'app/Consumer.sln', '-c', 'Release', '-p:EnableWindowsTargeting=true')
         Test-StagedArchive 'app/Shared/assets/Consumer.gaf'
         if ((Get-FileHash app/Shared/assets/packs/consumer.towers.gaf).Hash -ne $packHash) {

@@ -5,8 +5,9 @@ import { spawn } from 'node:child_process';
 import { join, resolve, extname, sep } from 'node:path';
 import { chromium } from 'playwright';
 
-const [root, version] = process.argv.slice(2);
-assert(root && version, 'Usage: node browser.mjs WORK_ROOT PACKAGE_VERSION');
+const [root, version, phase] = process.argv.slice(2);
+assert(root && version && ['development', 'published'].includes(phase),
+    'Usage: node browser.mjs WORK_ROOT PACKAGE_VERSION development|published');
 // Cover browser-process/context startup too, which may hang before a page timeout exists.
 const watchdog = setTimeout(() => {
     console.error('Browser consumer test exceeded its six-minute deadline');
@@ -160,12 +161,15 @@ async function verifyDevelopment(configuration, label, hasPack) {
 }
 
 try {
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    await verify(`http://127.0.0.1:${server.address().port}/game/`, 'published', true);
-    await verifyDevelopment('Debug', 'development', false);
-    await verifyDevelopment('Release', 'development-packs', true);
+    if (phase === 'development') {
+        await verifyDevelopment('Debug', 'development', false);
+        await verifyDevelopment('Release', 'development-packs', true);
+    } else {
+        await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+        await verify(`http://127.0.0.1:${server.address().port}/game/`, 'published', true);
+    }
 } finally {
     await browser.close();
-    await new Promise(resolve => server.close(resolve));
+    if (server.listening) await new Promise(resolve => server.close(resolve));
     clearTimeout(watchdog);
 }

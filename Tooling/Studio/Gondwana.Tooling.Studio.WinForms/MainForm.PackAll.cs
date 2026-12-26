@@ -16,6 +16,9 @@ public sealed partial class MainForm
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Func<Form, DialogResult> ReviewPackAll { get; set; }
 
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal Func<string, Exception, bool> ConfirmPackAllRecovery { get; set; }
+
     private string? ChoosePackAllDestination(string directory)
     {
         using var dialog = new SaveFileDialog
@@ -55,8 +58,8 @@ public sealed partial class MainForm
                 return false;
 
             destination = Path.GetFullPath(selected);
-            using var progress = new WorkingDirectoryRefreshDialog("Pack All");
-            using var deferred = Browser.DeferRefreshes(discardPendingOnDispose: true);
+            var progress = new WorkingDirectoryRefreshDialog("Pack All");
+            var deferred = Browser.DeferRefreshes(discardPendingOnDispose: true);
             var documents = _documents.Where(tab => !tab.IsDisposed)
                 .Select(tab => (Tab: tab, tab.Enabled)).ToArray();
             _packAllProgress = progress;
@@ -70,33 +73,48 @@ public sealed partial class MainForm
                     entry.Tab.Enabled = false;
 
                 Enabled = false;
-                committed = await ReviewAndMoveAsync(scope, destination, progress);
+                // Like Save All, this command also runs on an STA without an ambient
+                // synchronization context. Dispatch every control access after suspension.
+                committed = await ReviewAndMoveAsync(scope, destination, progress).ConfigureAwait(false);
 
                 if (committed is null)
                     return false;
 
-                InvalidateDependencies();
-                _packages.Clear();
-                progress.ReportImmediately(new("Refreshing the working directory…"));
-                await Browser.RefreshDirectoryAsync(progress, CancellationToken.None);
+                Task refresh = Task.CompletedTask;
+                await RunSaveUiAsync(() =>
+                {
+                    InvalidateDependencies();
+                    _packages.Clear();
+                    progress.ReportImmediately(new("Refreshing the working directory…"));
+                    refresh = Browser.RefreshDirectoryAsync(progress, CancellationToken.None);
+                });
+                await refresh.ConfigureAwait(false);
             }
             finally
             {
-                Enabled = true;
+                await RunSaveUiAsync(() =>
+                {
+                    Enabled = true;
 
-                foreach (var entry in documents)
-                    if (!entry.Tab.IsDisposed)
-                        entry.Tab.Enabled = entry.Enabled;
+                    foreach (var entry in documents)
+                        if (!entry.Tab.IsDisposed)
+                            entry.Tab.Enabled = entry.Enabled;
 
-                _packAllProgress = null;
-                progress.Close();
+                    _packAllProgress = null;
+                    deferred.Dispose();
+                    progress.Close();
+                    progress.Dispose();
+                });
             }
 
-            OpenPackAllDestination(destination);
-            var message = $"Pack All moved {committed.DefinitionCount} definitions and {committed.MediaCount} media files " +
-                $"to {destination}. Skipped {committed.SkippedDefinitionCount} definitions.";
-            _output.Log("Success: " + message);
-            _statusBar.Report(message, MessageSeverity.Success);
+            await RunSaveUiAsync(() =>
+            {
+                OpenPackAllDestination(destination);
+                var message = $"Pack All moved {committed.DefinitionCount} definitions and {committed.MediaCount} media files " +
+                    $"to {destination}. Skipped {committed.SkippedDefinitionCount} definitions.";
+                _output.Log("Success: " + message);
+                _statusBar.Report(message, MessageSeverity.Success);
+            });
             return true;
         }
         catch (OperationCanceledException) when (committed is null)
@@ -105,28 +123,29 @@ public sealed partial class MainForm
         }
         catch (Exception ex) when (committed is not null)
         {
-            string message = $"Pack All committed the move to {destination}. Studio could not finish refreshing. {ex.Message}";
-            _output.Log("Warning: " + message);
-            _statusBar.Report(message, MessageSeverity.Warning);
-
-            if (ThemedMessageBox.Show(this, message + "\n\nReopen the saved GAF now?", "Pack All",
-                    MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+            await RunSaveUiAsync(() =>
             {
-                try
-                {
-                    OpenPackAllDestination(committed.Destination);
-                }
-                catch (Exception reopenError)
-                {
-                    ReportError(reopenError);
-                }
-            }
+                string message = $"Pack All committed the move to {destination}. Studio could not finish refreshing. {ex.Message}";
+                _output.Log("Warning: " + message);
+                _statusBar.Report(message, MessageSeverity.Warning);
 
+                if (ConfirmPackAllRecovery(message, ex))
+                {
+                    try
+                    {
+                        OpenPackAllDestination(committed.Destination);
+                    }
+                    catch (Exception reopenError)
+                    {
+                        ReportError(reopenError);
+                    }
+                }
+            });
             return true;
         }
         catch (Exception ex)
         {
-            ReportError(ex);
+            await RunSaveUiAsync(() => ReportError(ex));
             return false;
         }
     }
@@ -140,62 +159,98 @@ public sealed partial class MainForm
 
         while (true)
         {
-            progress.ReportImmediately(new("Checking loose definitions, media and references…"));
-            var formats = PackAllFormats();
-            var editor = _paths.GetValueOrDefault(target)?.Document.Editor as AssetEditorControl;
-            bool? encryptEmpty = string.IsNullOrEmpty(editor?.AssetsFile.Password) ? null : editor.AssetsFile.UseEncryption;
+            AssetTypes[] formats = [];
+            bool? encryptEmpty = null;
+            await RunSaveUiAsync(() =>
+            {
+                progress.ReportImmediately(new("Checking loose definitions, media and references…"));
+                formats = PackAllFormats();
+                var editor = _paths.GetValueOrDefault(target)?.Document.Editor as AssetEditorControl;
+
+                if (!string.IsNullOrEmpty(editor?.AssetsFile.Password))
+                    encryptEmpty = editor.AssetsFile.UseEncryption;
+            });
+
             var plan = await Browser.RunArchiveReadAsync(
                 () => Task.Run(() => AssetPackAllPlan.Create(scope, destination, formats, Password, encryptEmpty)),
-                CancellationToken.None);
+                CancellationToken.None).ConfigureAwait(false);
 
             if (plan.Relocation is not { } relocation)
             {
-                var message = $"No loose definitions to move. Skipped {plan.SkippedDefinitionCount} definitions.";
-                _output.Log("Info: " + message);
-                _statusBar.Report(message, MessageSeverity.Info);
+                await RunSaveUiAsync(() =>
+                {
+                    var message = $"No loose definitions to move. Skipped {plan.SkippedDefinitionCount} definitions.";
+                    _output.Log("Info: " + message);
+                    _statusBar.Report(message, MessageSeverity.Info);
+                });
+
                 return null;
             }
 
-            string? blocker = null;
-
-            try
-            {
-                CheckPackAllEditors(relocation, target);
-            }
-            catch (InvalidOperationException error)
-            {
-                blocker = error.Message;
-            }
-
-            using var preview = new AssetPackAllPreviewForm(plan, DeviceDpi, rebuilt, blocker);
-
-            if (ReviewPackAll(preview) != DialogResult.OK || blocker is not null)
-                return null;
-
-            progress.ReportImmediately(new("Verifying the reviewed files…"));
+            Task<bool>? mutation = null;
             var reviewedLines = relocation.Preview.Count;
-            bool installed = await Browser.RunWithoutArchiveReadsAsync(async () =>
+            await RunSaveUiAsync(() =>
             {
-                if (!await Task.Run(() => plan.IsCurrent()) || !formats.SequenceEqual(PackAllFormats()))
-                    return false;
+                string? blocker = null;
 
-                // The preview and the wait for outstanding readers can both pump messages.
-                CheckPackAllEditors(relocation, target);
-                progress.ReportImmediately(new("Moving files to the GAF and updating references…"));
-                await Task.Run(() => relocation.Commit());
-                return true;
-            }, CancellationToken.None);
+                try
+                {
+                    CheckPackAllEditors(relocation, target);
+                }
+                catch (InvalidOperationException error)
+                {
+                    blocker = error.Message;
+                }
 
-            if (installed)
+                using var preview = new AssetPackAllPreviewForm(plan, DeviceDpi, rebuilt, blocker);
+
+                if (ReviewPackAll(preview) != DialogResult.OK || blocker is not null)
+                    return;
+
+                progress.ReportImmediately(new("Verifying the reviewed files…"));
+                mutation = Browser.RunWithoutArchiveReadsAsync(CommitReviewedAsync, CancellationToken.None);
+            });
+
+            if (mutation is null)
+                return null;
+
+            if (await mutation.ConfigureAwait(false))
             {
-                foreach (var warning in relocation.Preview.Skip(reviewedLines))
-                    _output.Log("Warning: " + warning);
+                await RunSaveUiAsync(() =>
+                {
+                    foreach (var warning in relocation.Preview.Skip(reviewedLines))
+                        _output.Log("Warning: " + warning);
 
-                _archivePasswords[destination] = credentials.GetValueOrDefault(destination);
+                    _archivePasswords[destination] = credentials.GetValueOrDefault(destination);
+                });
+
                 return plan;
             }
 
             rebuilt = true;
+
+            async Task<bool> CommitReviewedAsync()
+            {
+                if (!await Task.Run(() => plan.IsCurrent()).ConfigureAwait(false))
+                    return false;
+
+                // The preview and the wait for outstanding readers can both pump messages.
+                bool ready = await ReviewOnUi(() =>
+                {
+                    if (!formats.SequenceEqual(PackAllFormats()))
+                        return false;
+
+                    CheckPackAllEditors(relocation, target);
+                    progress.ReportImmediately(new("Moving files to the GAF and updating references…"));
+                    return true;
+                });
+
+                if (!ready)
+                    return false;
+
+                await Task.Run(() => relocation.Commit()).ConfigureAwait(false);
+                return true;
+            }
         }
 
         // Discovery runs on a worker. Prompt only for the archive requesting a credential.
