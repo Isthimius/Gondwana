@@ -47,8 +47,15 @@ apply the properties in the pane. Use **Properties** to change its ID, version, 
 credits, exact dependency versions, license and thumbnail. Existing logical keys
 remain unchanged.
 
-**Validate draft** checks the current buffer and resolves declared packs beside the GAF.
-**Validate saved** checks the file on disk. Standalone **Save As** keeps the original document open. Studio switches to the new path.
+**Apply** updates the open draft. **Validate draft** checks it immediately and resolves
+declared packs beside the GAF. Choose **Save** before **Validate saved** to check the
+new manifest on disk. Standalone **Save As** keeps the original document open.
+Studio switches to the new path.
+
+Prefixing shared keys with the pack ID helps avoid collisions. A missing prefix
+produces a warning. Duplicate keys and unresolved dependencies fail validation
+and appear before warnings.
+
 Create, edit and remove each support Undo and Redo. Removing the manifest leaves the
 archive's assets intact.
 

@@ -253,7 +253,8 @@ public sealed class AssetPackProject
 
         if (!validation.IsValid)
             throw new InvalidDataException(string.Join(Environment.NewLine,
-                validation.Diagnostics.Select(issue => $"{issue.Source}: {issue.Message}")));
+                validation.Diagnostics.Where(issue => !issue.IsWarning)
+                    .Select(issue => $"{issue.Source}: {issue.Message}")));
 
         foreach (var warning in validation.Diagnostics)
             preview.Add($"Warning: {warning.Source}: {warning.Message}");

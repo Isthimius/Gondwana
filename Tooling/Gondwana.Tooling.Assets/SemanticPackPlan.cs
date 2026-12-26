@@ -253,7 +253,8 @@ internal sealed partial class SemanticPackPlan
 
                 if (!PackReport.IsValid)
                     throw new InvalidDataException(string.Join(Environment.NewLine,
-                        PackReport.Diagnostics.Select(issue => $"[{issue.Code}] {issue.Source} - {issue.Message}")));
+                        PackReport.Diagnostics.Where(issue => !issue.IsWarning)
+                            .Select(issue => $"[{issue.Code}] {issue.Source} - {issue.Message}")));
             }
 
             _cancellation.ThrowIfCancellationRequested();

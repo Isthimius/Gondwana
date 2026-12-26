@@ -158,10 +158,13 @@ internal sealed class AssetPackPane : UserControl
         }
     }
 
+    private static bool IsManifest(AssetsFileEntry entry) =>
+        entry.AssetType == AssetTypes.Misc &&
+        string.Equals(entry.AssetName, AssetPackManifest.EntryName, StringComparison.OrdinalIgnoreCase);
+
     private static IEnumerable<(string, MessageSeverity)> Contents(AssetsFile archive)
     {
-        var entries = archive.GetAllEntries().Where(entry => entry.AssetType != AssetTypes.Misc ||
-            !string.Equals(entry.AssetName, AssetPackManifest.EntryName, StringComparison.OrdinalIgnoreCase));
+        var entries = archive.GetAllEntries().Where(entry => !IsManifest(entry));
 
         foreach (var group in entries.GroupBy(entry => entry.AssetType).OrderBy(group => group.Key))
         {
@@ -297,15 +300,28 @@ internal sealed class AssetPackPane : UserControl
                 ? AssetPackValidator.Validate(sourcePath, credentials: Password)
                 : AssetPackValidator.Validate(archive, credentials: Password);
 
-            lines.Add(report.IsValid
-                ? ($"{label} · Valid", MessageSeverity.Success)
-                : ($"{label} · Validation failed", MessageSeverity.Error));
+            if (saved && report.Diagnostics is [{ Code: "pack.manifest.missing" }] &&
+                _edits.History.IsDirty && archive.GetAllEntries().Any(IsManifest))
+            {
+                lines.Add(("Saved archive on disk · No manifest", MessageSeverity.Warning));
+                lines.Add(("The pack manifest is only in your draft. Choose Validate draft to check it now, " +
+                    "or choose Save, then Validate saved.", MessageSeverity.Info));
+            }
+            else
+            {
+                if (!report.IsValid)
+                    lines.Add(($"{label} · Validation failed", MessageSeverity.Error));
+                else if (report.Diagnostics.Count > 0)
+                    lines.Add(($"{label} · Valid with warnings", MessageSeverity.Warning));
+                else
+                    lines.Add(($"{label} · Valid", MessageSeverity.Success));
 
-            foreach (var issue in report.Diagnostics)
-                lines.Add(($"{issue.Code} · {issue.Source}\n{issue.Message}", issue.IsWarning ? MessageSeverity.Warning : MessageSeverity.Error));
+                foreach (var issue in report.Diagnostics.OrderBy(issue => issue.IsWarning))
+                    lines.Add(($"{issue.Code} · {issue.Source}\n{issue.Message}", issue.IsWarning ? MessageSeverity.Warning : MessageSeverity.Error));
 
-            if (report.IsValid)
-                lines.Add(("Load order · " + string.Join(" → ", report.LoadOrder.Select(pack => pack.Id)), MessageSeverity.Info));
+                if (report.IsValid)
+                    lines.Add(("Load order · " + string.Join(" → ", report.LoadOrder.Select(pack => pack.Id)), MessageSeverity.Info));
+            }
         }
         catch (OperationCanceledException)
         {
