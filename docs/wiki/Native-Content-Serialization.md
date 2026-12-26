@@ -38,6 +38,29 @@ Existing managers own the runtime objects. Loading a duplicate key fails, and a 
 
 Keep each required definition in the GAF or register the dependency before loading. For example, a scene that uses a tower tilesheet needs its GTS as well as the tower image. Optional authoring paths never cause a search for loose definitions. For games that should create only one level at a time, use the individual loaders below.
 
+### Share templates between archives
+
+A reusable GAF can contain artwork, GTS, GANI and GSPR definitions without a scene.
+For example, place the same template in two different scenes using the existing
+[GSPR placement workflow](GSPR-Files). Store the scenes in your game's archive.
+Give the template a distinctive key such as `siege.fortifications.tower`. Each
+placement has its own position and overrides.
+
+Open both archives and keep them alive for the lifetime of their resources.
+Load the provider first, then the game.
+
+```csharp
+var serializers = Engine.Instance.Serializers;
+var fortifications = serializers.LoadAll(towerArchive);
+var game = serializers.LoadAll(gameArchive);
+var initialScene = game.Scenes["Main"];
+```
+
+Each result describes the contents of that call. Even an unplaced template is
+available in `fortifications.SpriteTemplates`. The engine managers retain those
+registrations if the game archive fails to load. Correct the game archive and
+retry that call alone. Loading the provider again would collide with its own keys.
+
 ## Serializer access
 
 Game code uses `Engine.Instance.Serializers`. Managers own live resources; serializers
