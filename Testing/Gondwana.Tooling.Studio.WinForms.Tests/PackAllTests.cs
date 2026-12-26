@@ -11,6 +11,7 @@ using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.WinForms.Documents;
 using Gondwana.Video.GVID;
+using WeifenLuo.WinFormsUI.Docking;
 
 namespace Gondwana.Tooling.Studio.WinForms.Tests;
 
@@ -73,12 +74,15 @@ public sealed partial class CompositionTests
         SpriteDefinitionSerializer.Instance.Save(source, new SpriteDefinition { Key = "template" });
         using var studio = Host(root);
         var document = studio.OpenDocument(source);
+        document.DockState = DockState.Float;
+        Assert.True(document.Enabled);
         studio.PackAllDestination = _ => destination;
         studio.NewArchiveProtection = () => (false, null);
         bool reviewed = false;
         studio.ReviewPackAll = preview =>
         {
             reviewed = true;
+            Assert.False(document.Enabled);
             Assert.False(PackAllButton(preview).Enabled);
             Assert.Contains("Save and close", Assert.Single(preview.Controls.OfType<ValidationTextBox>()).Text);
             return DialogResult.OK;
@@ -86,9 +90,47 @@ public sealed partial class CompositionTests
 
         Assert.False(AwaitUi(studio.PackAllAsync()));
         Assert.True(reviewed);
+        Assert.True(document.Enabled);
         Assert.Same(document, Assert.Single(studio.Documents));
         Assert.True(File.Exists(source));
         Assert.False(File.Exists(destination));
+    });
+
+    [Fact]
+    public void PackAllRetriesAChangedArchivePasswordBeforeReview() => RunSta(root =>
+    {
+        var path = Path.Combine(root, "game.gaf");
+        var loose = Path.Combine(root, "tower.gspr");
+        SpriteDefinitionSerializer.Instance.Save(loose, new SpriteDefinition { Key = "tower" });
+        WriteBrowserArchiveWithNote(path);
+
+        using (var archive = AssetsFile.LoadOrCreate(path, "new", true, register: false))
+            archive.Save();
+
+        using var studio = Host(root);
+        var cache = Assert.IsType<Dictionary<string, string?>>(Private(studio, "_archivePasswords"));
+        cache[path] = "old";
+        studio.PackAllDestination = _ => path;
+        int prompts = 0;
+        studio.AssetPassword = file =>
+        {
+            Assert.Equal(path, file);
+            prompts++;
+            return "new";
+        };
+
+        bool reviewed = false;
+        studio.ReviewPackAll = _ =>
+        {
+            reviewed = true;
+            return DialogResult.Cancel;
+        };
+
+        Assert.False(AwaitUi(studio.PackAllAsync()));
+        Assert.True(reviewed);
+        Assert.Equal(1, prompts);
+        Assert.False(cache.ContainsKey(path));
+        Assert.True(File.Exists(loose));
     });
 
     [Fact]
@@ -185,6 +227,8 @@ public sealed partial class CompositionTests
         studio.ReviewPackAll = preview =>
         {
             var text = Assert.Single(preview.Controls.OfType<ValidationTextBox>());
+            Assert.True((int)Private(studio.Browser, "_refreshDeferrals") > 0);
+            studio.Browser.RefreshDirectory();
             AssertAssetColor(text, "Replace:", MessageSeverity.Warning);
             Assert.Contains("actors.gspr", text.Text);
             Assert.Contains("replace", PackAllButton(preview).Text);

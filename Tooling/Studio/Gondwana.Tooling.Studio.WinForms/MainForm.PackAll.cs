@@ -56,11 +56,19 @@ public sealed partial class MainForm
 
             destination = Path.GetFullPath(selected);
             using var progress = new WorkingDirectoryRefreshDialog("Pack All");
+            using var deferred = Browser.DeferRefreshes(discardPendingOnDispose: true);
+            var documents = _documents.Where(tab => !tab.IsDisposed)
+                .Select(tab => (Tab: tab, tab.Enabled)).ToArray();
             _packAllProgress = progress;
 
             try
             {
                 progress.Show(this);
+
+                // Floating windows have their own owner. Lock them before any asynchronous work.
+                foreach (var entry in documents)
+                    entry.Tab.Enabled = false;
+
                 Enabled = false;
                 committed = await ReviewAndMoveAsync(scope, destination, progress);
 
@@ -74,8 +82,13 @@ public sealed partial class MainForm
             }
             finally
             {
-                _packAllProgress = null;
                 Enabled = true;
+
+                foreach (var entry in documents)
+                    if (!entry.Tab.IsDisposed)
+                        entry.Tab.Enabled = entry.Enabled;
+
+                _packAllProgress = null;
                 progress.Close();
             }
 
@@ -202,10 +215,25 @@ public sealed partial class MainForm
 
                 password = protection.Password;
             }
-            else if (credentials.TryGetValue(path, out var known) && !string.IsNullOrEmpty(known))
-                return known;
             else
+            {
+                if (credentials.TryGetValue(path, out var known) && !string.IsNullOrEmpty(known))
+                {
+                    try
+                    {
+                        AssetsFile.Validate(path, known);
+                        return known;
+                    }
+                    catch (Exception)
+                    {
+                        // Another process may have replaced a previously opened archive.
+                        credentials.Remove(path);
+                        Invoke(() => _archivePasswords.Remove(path));
+                    }
+                }
+
                 password = Invoke(() => AssetPassword(path));
+            }
 
             if (string.IsNullOrWhiteSpace(password))
                 throw new OperationCanceledException();
