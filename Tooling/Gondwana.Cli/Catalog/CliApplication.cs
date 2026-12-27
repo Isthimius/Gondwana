@@ -73,7 +73,7 @@ internal static class CliApplication
                     .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("directory", "directory");
                 branch.AddCommand<ListPacksCommand>("list")
-                    .WithDescription("Show installed GAF files and local edits.")
+                    .WithDescription("List GAFs in startup order and show local edits to CLI installs.")
                     .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("--project", "file-or-directory", extensions: [".csproj", ".sln"]);
 
