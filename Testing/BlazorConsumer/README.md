@@ -24,8 +24,17 @@ Gondwana references against the packed NBGV version and restores the solution un
 Separate scaffolding checks cover `gondwana new all` and `gondwana new blazor,winforms`,
 including exact solution membership, the shared starter GAF and GPU selection for each desktop host.
 It publishes each desktop host and builds a separate GPU solution for each desktop
-template using `dotnet new`. The shared starter GAF must match all three published
-copies and the Blazor development copy byte for byte. An isolated
+template using `dotnet new`. Every template must generate a `Shared/assets/packs.json`
+that lists the starter GAF once, with the game's filename and no install hash.
+Chromium starts the Debug game with this list before the CLI adds a pack.
+The CLI then packs a sprite into `Keep2.gaf` and inserts `packs/Keep2.gaf`
+before `Consumer.gaf` in the startup list. The test checks the installed copy's hash.
+All three publishers must copy the list and both GAFs byte for byte and ignore
+an unlisted GAF beside the installed one. Chromium checks that the browser fetches
+`packs.json` and then each listed GAF once in order in both configurations.
+Run the development checks before publishing, since the SDK can replace the
+Release build's native runtime while preparing the separate publish output.
+The source game, startup list and installed pack must survive a clean. An isolated
 NuGet cache and package source mapping prevent published Gondwana packages from
 satisfying the restore. Third-party dependencies come from NuGet.org.
 

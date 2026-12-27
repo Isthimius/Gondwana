@@ -88,10 +88,31 @@ function Test-TemplatePackage([string]$directory, [string]$expectedVersion) {
             Test-TemplateProject $archive $hostPath $hostPath $version
             Test-TemplateProject $archive "$folder/Shared/MyGame.Shared.csproj" 'templates/Shared/MyGame.Shared.csproj' $version
 
+            $gameHost = Read-PackageText $archive "content/$folder/$platform/GameHost.cs"
             $scene = Read-PackageText $archive "content/$folder/Shared/GameScene.cs"
-            if (!$scene.Contains('Serializers.LoadAll(content.Archive)') -or
-                !$scene.Contains('.Scenes["Main"]') -or $scene.Contains('.LoadScene(')) {
-                throw "Expected $folder to load the archive once and select Main by ID."
+            $startup = if ($platform -eq 'Blazor') { 'DownloadAssetsAsync' } else { 'InitializeAsync' }
+            $load = $gameHost.IndexOf('_game.Content.LoadAll(LoadStartupArchive)')
+            if (!$gameHost.Contains($startup) -or $load -lt 0 -or
+                $gameHost.IndexOf('IsContentLoaded = true') -lt $load -or !$scene.Contains('content.Scenes["Main"]') -or
+                $scene.Contains('.LoadAll(') -or $scene.Contains('.LoadScene(')) {
+                throw "Expected $folder to load content in GameHost and select the loaded Main scene by ID."
+            }
+
+            $inventory = Read-PackageText $archive "content/$folder/Shared/assets/packs.json" | ConvertFrom-Json
+            if ($inventory.packs -isnot [array] -or $inventory.packs.Count -ne 1 -or
+                $inventory.packs[0].fileName -cne '__GameName__.gaf' -or $inventory.packs[0].PSObject.Properties['sha256']) {
+                throw "Expected $folder to list only the starter GAF without an install hash."
+            }
+
+            $platformProject = Read-PackageXml $archive "content/$hostPath"
+            $shared = Read-PackageXml $archive "content/$folder/Shared/MyGame.Shared.csproj"
+            $targets = Read-PackageXml $archive "content/$folder/Shared/AssetPacks.targets"
+            $content = Read-PackageText $archive "content/$folder/Shared/GameContent.AssetPacks.cs"
+            if (!$platformProject.SelectSingleNode("/Project/Import[@Project='../Shared/AssetPacks.targets']") -or
+                $shared.SelectSingleNode("//EmbeddedResource[contains(@Include, 'packs.json')]") -or
+                $content.Contains('GetManifestResourceStream') -or
+                !$targets.SelectSingleNode("//Content[contains(@Include, 'packs.json') and @CopyToOutputDirectory='Always' and @CopyToPublishDirectory='Always']")) {
+                throw "Expected $folder to import the shared targets and copy packs.json on every build and publish."
             }
 
             $starter = $archive.GetEntry("content/$folder/Shared/assets/MyGame.gaf")

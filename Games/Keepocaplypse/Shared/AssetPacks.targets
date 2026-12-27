@@ -1,0 +1,82 @@
+<Project>
+    <!-- The SDK supplies this task factory. No installed CLI or additional package is required. -->
+    <UsingTask TaskName="ReadGondwanaPackPaths" TaskFactory="RoslynCodeTaskFactory"
+               AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <Inventory ParameterType="System.String" Required="true" />
+            <Paths ParameterType="System.String[]" Output="true" />
+        </ParameterGroup>
+        <Task>
+            <Using Namespace="System.Runtime.Serialization.Json" />
+            <Using Namespace="System.Xml.Linq" />
+            <Using Namespace="System.Text.RegularExpressions" />
+            <Code Type="Fragment" Language="cs"><![CDATA[
+                using (var reader = JsonReaderWriterFactory.CreateJsonReader(File.ReadAllBytes(Inventory), System.Xml.XmlDictionaryReaderQuotas.Max))
+                {
+                    var packs = XDocument.Load(reader).Root.Element("packs");
+
+                    if (packs == null || (string)packs.Attribute("type") != "array")
+                        throw new InvalidDataException("Expected a packs array in " + Inventory);
+
+                    var names = packs.Elements("item").Select(row => (string)row.Element("fileName")).ToArray();
+
+                    // Match AssetPackInventory.IsValidFileName before passing paths to MSBuild.
+                    foreach (var path in names)
+                    {
+                        var name = path != null && path.StartsWith("packs/", StringComparison.Ordinal)
+                            ? path.Substring("packs/".Length)
+                            : path;
+
+                        if (string.IsNullOrEmpty(name) || name.Length > 255 ||
+                            !Regex.IsMatch(name, @"\A[A-Za-z0-9_-][A-Za-z0-9_. -]*\.[gG][aA][fF]\z") ||
+                            Regex.IsMatch(name.ToUpperInvariant(), @"\A(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]) *\."))
+                            throw new InvalidDataException("Invalid GAF filename in " + Inventory);
+                    }
+
+                    if (names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Length)
+                        throw new InvalidDataException("Duplicate GAF filename in " + Inventory);
+
+                    Paths = names;
+                }
+            ]]></Code>
+        </Task>
+    </UsingTask>
+
+    <!-- New hosts can also be added to older Shared projects that have no pack support. -->
+    <PropertyGroup>
+        <DefineConstants>$(DefineConstants);GONDWANA_PACK_HOST</DefineConstants>
+    </PropertyGroup>
+
+    <Target Name="StageAssetPacks" BeforeTargets="PrepareForBuild;ComputeFilesToPublish">
+        <Error Condition="!Exists('../Shared/assets/packs.json')" Text="Missing Shared/assets/packs.json. List the GAF files to load at startup." />
+        <ReadGondwanaPackPaths Inventory="../Shared/assets/packs.json">
+            <Output TaskParameter="Paths" ItemName="_GondwanaPack" />
+        </ReadGondwanaPackPaths>
+        <PropertyGroup>
+            <_GondwanaWebRoot Condition="'$(UsingMicrosoftNETSdkBlazorWebAssembly)' == 'true'">wwwroot/</_GondwanaWebRoot>
+        </PropertyGroup>
+        <ItemGroup>
+            <!-- The development server needs the actual root of linked web assets. -->
+            <Content Include="../Shared/assets/packs.json"
+                     ContentRoot="$(MSBuildThisFileDirectory)"
+                     Link="$(_GondwanaWebRoot)assets/packs.json"
+                     CopyToOutputDirectory="Always" CopyToPublishDirectory="Always" />
+            <Content Include="../Shared/assets/%(_GondwanaPack.Identity)" Condition="'%(_GondwanaPack.Identity)' != ''"
+                     ContentRoot="$(MSBuildThisFileDirectory)"
+                     Link="$(_GondwanaWebRoot)assets/%(_GondwanaPack.Identity)"
+                     CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+        </ItemGroup>
+    </Target>
+
+    <!-- Track the SDK's web asset copies so republishing removes previously installed packs. -->
+    <Target Name="TrackPublishedAssetPacks" AfterTargets="ComputeFilesToPublish"
+            Condition="'$(UsingMicrosoftNETSdkBlazorWebAssembly)' == 'true'">
+        <ItemGroup>
+            <ResolvedFileToPublish Include="../Shared/assets/packs.json" Condition="Exists('../Shared/assets/packs.json')"
+                                   RelativePath="wwwroot/assets/packs.json" CopyToPublishDirectory="Never" />
+            <ResolvedFileToPublish Include="../Shared/assets/%(_GondwanaPack.Identity)" Condition="'%(_GondwanaPack.Identity)' != ''"
+                                   RelativePath="wwwroot/assets/%(_GondwanaPack.Identity)"
+                                   CopyToPublishDirectory="Never" />
+        </ItemGroup>
+    </Target>
+</Project>
