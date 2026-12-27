@@ -35,11 +35,18 @@ public sealed partial class AssetEditorControl
     {
         _previewTimer.Stop();
 
-        if (_previewActive && GetSelectedRecord() is { } record && _assetPreview.Visible)
+        if (_previewActive && SelectedRow is { } record && _assetPreview.Visible)
+        {
+            string details = record.Parent is null
+                ? $"{record.DisplayType} · {record.DisplaySize}"
+                : $"{record.DisplayType} · {record.DisplayName}";
             await _assetPreview.ShowAssetAsync(
                 _assetsFile,
                 record.AssetType,
                 record.AssetName,
-                $"{record.AssetName}\r\n{record.DisplayType} · {record.DisplaySize}");
+                $"{record.AssetName}\r\n{details}",
+                definitionIndex: record.DefinitionIndex,
+                resourceIndex: record.ResourceIndex);
+        }
     }
 }

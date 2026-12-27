@@ -453,7 +453,9 @@ The outer shell owns global tools and documents. Each editor owns its own panes.
 
 For example, the Scene editor owns panes such as Scene structure, Scene preview, source browsers, Properties, Tile properties, and Validation. Those panes stay inside the Scene document instead of becoming global Studio windows.
 
-Each GAF document owns **Assets**, **Preview** and **Asset Pack**. Select the archive tab and choose **View → Asset Pack**. By default it shares a tab group with **Preview**. Drag the tab to dock it elsewhere inside that GAF document. **Validate draft** checks the current contents, including unsaved edits. **Validate saved** checks the file on disk. Both checks leave the archive unchanged.
+Each GAF document owns **Assets**, **Preview** and **Validation**. In **Assets**, expand a file to see its definitions. For example, `bear.gts` can contain the tilesheet `bear`. Expand a `.gani` file to see animations and state machines, then expand a machine to see its states. Use the file row for archive operations.
+
+Choose **View → Validation** to check the GAF. The tab starts beside **Preview** and can dock elsewhere within that document. **Validate draft** is available only when there are unsaved changes. **Validate saved** checks the file on disk. Both checks leave the archive unchanged.
 
 The **View** menu can restore global tools and hidden panes belonging to the active editor.
 

@@ -211,10 +211,14 @@ working directory and choose **Add New …**. **File > Open…** opens an existi
 file directly. Each document has its own editor panes; use **View** to reveal
 hidden panes.
 
-With a GAF document active, choose **View → Asset Pack** to inspect its contents
-and validate either the draft or the saved archive. The read-only pane
-starts as a tab beside **Preview**. Drag it to dock it within the GAF document
-alongside **Assets** or **Preview**.
+In a GAF document, expand a file in **Assets** to inspect its definitions.
+For example, a `.gani` file lists animations and state machines. Expand a
+machine to see its states. Select the file row for archive operations.
+
+Choose **View → Validation** to check the archive. The pane starts beside
+**Preview** and docks within the GAF document. **Validate draft** is available
+only while the archive has unsaved changes. **Validate saved** checks the file
+on disk.
 
 **Save** writes the active document, **Save As** chooses a new destination,
 and `*` on a tab indicates unsaved changes. Closing a dirty document prompts
