@@ -1,0 +1,56 @@
+{
+  "Definitions": [
+    {
+      "ID": "Main",
+      "SpriteSources": [
+        {
+          "TemplateKey": "siege.fortifications.tower",
+          "Kind": "PackedDefinitionFile",
+          "AssetsFilePath": "packs/siege.fortifications.gaf",
+          "AssetEntryName": "towers.gspr"
+        }
+      ],
+      "Layers": [
+        {
+          "ID": "shore",
+          "Columns": 16,
+          "Rows": 12,
+          "Sprites": [
+            {
+              "Nickname": "West gate",
+              "TemplateKey": "siege.fortifications.tower",
+              "Position": { "X": 3, "Y": 4 },
+              "Overrides": { "ZOrder": 2 }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ID": "Harbor",
+      "SpriteSources": [
+        {
+          "TemplateKey": "siege.fortifications.tower",
+          "Kind": "PackedDefinitionFile",
+          "AssetsFilePath": "packs/siege.fortifications.gaf",
+          "AssetEntryName": "towers.gspr"
+        }
+      ],
+      "Layers": [
+        {
+          "ID": "pier",
+          "Columns": 16,
+          "Rows": 12,
+          "Sprites": [
+            {
+              "Nickname": "Harbor light",
+              "TemplateKey": "siege.fortifications.tower",
+              "Position": { "X": 10, "Y": 7 },
+              "Overrides": { "ZOrder": 4 }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
