@@ -79,7 +79,9 @@ public sealed partial class CompositionTests
         Assert.Equal(["readme.md", "tower.gspr", "tower"], AssetGridNames(grid));
         Assert.True(editor.ReplaceAsset(AssetTypes.SpriteDefinition, "tower.gspr", """{"Key":"fortress"}"""u8.ToArray()));
         Assert.Equal(["readme.md", "tower.gspr", "fortress"], AssetGridNames(grid));
+        grid.CurrentCell = grid.Rows[2].Cells["Name"];
         editor.History.Undo();
+        Assert.Equal("tower.gspr", grid.CurrentRow!.Cells["Name"].Value);
         Assert.Equal(["readme.md", "tower.gspr", "tower"], AssetGridNames(grid));
         Assert.False(editor.IsDirty);
     });
