@@ -95,14 +95,9 @@ internal sealed class GameHost : BlazorGpuGameHost
     {
 //-:cnd:noEmit
 #if GONDWANA_PACK_HOST
-#if GONDWANA_PACKS
-        const bool hasInventory = true;
-#else
-        const bool hasInventory = false;
-#endif
         await _game.Content.ReadAssetsAsync(
             (path, token) => http.GetByteArrayAsync("assets/" + path, token),
-            hasInventory, cancellationToken);
+            cancellationToken);
 #else
         // A host added to a game generated before pack support uses its original Shared project.
         var game = "assets/" + GameContent.ArchiveName;

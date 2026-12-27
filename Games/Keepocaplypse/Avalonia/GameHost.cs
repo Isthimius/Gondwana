@@ -77,7 +77,7 @@ internal sealed class GameHost : AvaloniaBitmapGameHost
         var directory = Path.Combine(AppContext.BaseDirectory, "assets");
         await _game.Content.ReadAssetsAsync(
             (path, token) => File.ReadAllBytesAsync(Path.Combine(directory, path), token),
-            File.Exists(Path.Combine(directory, "packs.json")), cancellationToken);
+            cancellationToken);
 
         // Resume on the UI thread for registration, binding, and engine startup.
         cancellationToken.ThrowIfCancellationRequested();

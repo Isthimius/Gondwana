@@ -21,8 +21,12 @@
                     var names = packs.Elements("item").Select(row => (string)row.Element("fileName")).ToArray();
 
                     // Match AssetPackInventory.IsValidFileName before passing paths to MSBuild.
-                    foreach (var name in names)
+                    foreach (var path in names)
                     {
+                        var name = path != null && path.StartsWith("packs/", StringComparison.Ordinal)
+                            ? path.Substring("packs/".Length)
+                            : path;
+
                         if (string.IsNullOrEmpty(name) || name.Length > 255 ||
                             !Regex.IsMatch(name, @"\A[A-Za-z0-9_-][A-Za-z0-9_. -]*\.[gG][aA][fF]\z") ||
                             Regex.IsMatch(name.ToUpperInvariant(), @"\A(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]) *\."))
@@ -32,7 +36,7 @@
                     if (names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Length)
                         throw new InvalidDataException("Duplicate GAF filename in " + Inventory);
 
-                    Paths = names.Select(name => "packs/" + name).ToArray();
+                    Paths = names;
                 }
             ]]></Code>
         </Task>
@@ -42,11 +46,9 @@
     <PropertyGroup>
         <DefineConstants>$(DefineConstants);GONDWANA_PACK_HOST</DefineConstants>
     </PropertyGroup>
-    <PropertyGroup Condition="Exists('../Shared/assets/packs.json')">
-        <DefineConstants>$(DefineConstants);GONDWANA_PACKS</DefineConstants>
-    </PropertyGroup>
 
-    <Target Name="StageAssetPacks" BeforeTargets="PrepareForBuild;ComputeFilesToPublish" Condition="Exists('../Shared/assets/packs.json')">
+    <Target Name="StageAssetPacks" BeforeTargets="PrepareForBuild;ComputeFilesToPublish">
+        <Error Condition="!Exists('../Shared/assets/packs.json')" Text="Missing Shared/assets/packs.json. List the GAF files to load at startup." />
         <ReadGondwanaPackPaths Inventory="../Shared/assets/packs.json">
             <Output TaskParameter="Paths" ItemName="_GondwanaPack" />
         </ReadGondwanaPackPaths>
@@ -59,9 +61,9 @@
                      ContentRoot="$(MSBuildThisFileDirectory)"
                      Link="$(_GondwanaWebRoot)assets/packs.json"
                      CopyToOutputDirectory="Always" CopyToPublishDirectory="Always" />
-            <Content Include="@(_GondwanaPack->'../Shared/assets/%(Identity)')"
+            <Content Include="../Shared/assets/%(_GondwanaPack.Identity)" Condition="'%(_GondwanaPack.Identity)' != ''"
                      ContentRoot="$(MSBuildThisFileDirectory)"
-                     Link="$(_GondwanaWebRoot)assets/packs/%(Filename)%(Extension)"
+                     Link="$(_GondwanaWebRoot)assets/%(_GondwanaPack.Identity)"
                      CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
         </ItemGroup>
     </Target>
@@ -72,8 +74,8 @@
         <ItemGroup>
             <ResolvedFileToPublish Include="../Shared/assets/packs.json" Condition="Exists('../Shared/assets/packs.json')"
                                    RelativePath="wwwroot/assets/packs.json" CopyToPublishDirectory="Never" />
-            <ResolvedFileToPublish Include="@(_GondwanaPack->'../Shared/assets/%(Identity)')"
-                                   RelativePath="wwwroot/assets/packs/%(Filename)%(Extension)"
+            <ResolvedFileToPublish Include="../Shared/assets/%(_GondwanaPack.Identity)" Condition="'%(_GondwanaPack.Identity)' != ''"
+                                   RelativePath="wwwroot/assets/%(_GondwanaPack.Identity)"
                                    CopyToPublishDirectory="Never" />
         </ItemGroup>
     </Target>

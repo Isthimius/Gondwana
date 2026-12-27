@@ -61,7 +61,7 @@ internal sealed class ListPacksCommand : Command<ProjectSettings>
                 AnsiConsole.WriteLine(item);
 
             if (items.Length == 0)
-                AnsiConsole.WriteLine("No installed packs.");
+                AnsiConsole.WriteLine("No startup GAFs listed.");
 
             return 0;
         }
@@ -92,7 +92,7 @@ internal sealed class ChangePacksCommand : Command<ChangePacksCommand.Settings>
     public sealed class Settings : ProjectSettings
     {
         [CommandArgument(0, "<pack>")]
-        [Description("Source GAF for install/update, or the installed filename or stem for remove.")]
+        [Description("Source GAF for install/update, or the CLI-installed filename or stem for remove.")]
         public string Pack { get; init; } = "";
 
         [CommandOption("--commit")]

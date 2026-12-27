@@ -1,12 +1,7 @@
 {
   "packs": [
-    {
-      "fileName": "Keep2.gaf",
-      "sha256": "36841a5fd69c29f3e50ce8082c38821b0e2880f30fab93576c068b06a3d8ff9c"
-    },
-    {
-      "fileName": "Bear.gaf",
-      "sha256": "2fa5638de6753bdb7dd1a61f308e3487c2da13d7b9c58184cfe9b54c0638d15b"
-    }
+    { "fileName": "packs/Keep2.gaf" },
+    { "fileName": "packs/Bear.gaf" },
+    { "fileName": "__GameName__.gaf" }
   ]
 }

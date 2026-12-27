@@ -16,6 +16,7 @@ Build **Wanderer**, a small game where the arrow keys move a bubble around an 8�
 
 | Part of Wanderer | Where it lives |
 |---|---|
+| Which GAFs load at startup | `Shared/assets/packs.json` |
 | The grid and the image of the bubble | `Shared/assets/Wanderer.gaf` |
 | Loading the image and the scene | `Shared/GameContent.cs` and `Shared/GameScene.cs` |
 | Sprite placement and movement | `Shared/GameObjects.cs` |
@@ -73,7 +74,7 @@ You should already see a grid. Close the game or stop the development server bef
 <a id="blazor-step-3"></a>
 ## Step 3 — Add your sprite
 
-The template provides the board in the `Main.gscn` entry of `Shared/assets/Wanderer.gaf`. Add the bubble image to that same archive.
+The template lists `Wanderer.gaf` in `Shared/assets/packs.json`. All three hosts use that list at startup. The board is the `Main.gscn` entry in `Shared/assets/Wanderer.gaf`. Add the bubble image to that same archive.
 
 Place the downloaded `spot_defaults.png` beside `Wanderer.sln`. Run these commands from that directory.
 
@@ -102,7 +103,7 @@ Keep the generated constructor and lifecycle methods. For this tutorial, the onl
 <a id="blazor-step-5"></a>
 ## Step 5 — Understand the host lifecycle
 
-WinForms and Avalonia windows await `GameHost.InitializeAsync`. The Blazor component awaits `GameHost.DownloadAssetsAsync` before calling `Initialize()`. Both paths read the game archive asynchronously before engine initialization. Follow the calls into `_game` to see which shared class owns each step.
+WinForms and Avalonia windows await `GameHost.InitializeAsync`. The Blazor component awaits `GameHost.DownloadAssetsAsync` before calling `Initialize()`. Both paths read `packs.json` and the listed archives asynchronously before engine initialization. Follow the calls into `_game` to see which shared class owns each step.
 
 1. The platform sets up input adapters. `OnKeyboardAdapterInitialized` is the point to register keys.
 2. In `GameHost.LoadAssets`, the host opens the archive and calls `_game.Content.LoadAll(LoadStartupArchive)`. Once the definitions load successfully, the host sets `IsContentLoaded` to `true`. The game can then decode extra images in `LoadTilesheets`.
@@ -173,7 +174,7 @@ In the following steps, add members inside the named classes. When a method alre
 <a id="blazor-step-6a"></a>
 ### Step 6a — Load the tilesheet
 
-In `Shared/GameContent.cs`, add `using Gondwana.Drawing.Tilesheets;` to the imports. Keep the generated `Engine` property and add this property to the class.
+In `Shared/GameContent.cs`, add `using Gondwana.Drawing.Tilesheets;` to the imports. Add this property to the class.
 
 ```csharp
 public Tilesheet Bubble { get; private set; } = null!;
@@ -182,9 +183,10 @@ public Tilesheet Bubble { get; private set; } = null!;
 Step 3 added a raw PNG with no tilesheet definition. Decode it from the open archive inside `LoadTilesheets()`. The host already loaded any packed tilesheet definitions, so skip those here.
 
 ```csharp
-using var image = Archive.Get(AssetTypes.Image, "spot_defaults.png")
+var archive = Archives.Single(file => Path.GetFileName(file.SourcePath) == "Wanderer.gaf");
+using var image = archive.Get(AssetTypes.Image, "spot_defaults.png")
     ?? throw new InvalidOperationException("Missing Image:spot_defaults.png in Wanderer.gaf");
-Bubble = Engine.Managers.Tilesheets.LoadFromStream("bubble", image);
+Bubble = Gondwana.Engine.Instance.Managers.Tilesheets.LoadFromStream("bubble", image);
 Bubble.DefaultRegion.TileSize = new System.Drawing.Size(93, 96);
 ```
 
@@ -196,7 +198,7 @@ The image stream stays open until decoding finishes. Each source frame is 93×96
 Open `Shared/GameScene.cs` and inspect `CreateInitialScene()`. Leave the generated method in place. This line chooses the board from the scenes the host loaded.
 
 ```csharp
-Current = content.Loaded.Scenes["Main"];
+Current = content.Scenes["Main"];
 ```
 
 `Main.gscn` is the packed file name. `Main` is the scene ID inside it. The movement code below reads the row and column counts from the layer, so it will respect later board-size edits in Studio.

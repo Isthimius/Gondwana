@@ -38,16 +38,5 @@
         CopyToOutputDirectory on a desktop assets folder does not expose a web URL.
         See GameHost.DownloadAssetsAsync for HTTP downloads before host initialization.
     -->
-  <!-- Both the development server and publish need the file under the physical web root. -->
-  <ItemGroup>
-    <Content Remove="wwwroot/assets/Keepocaplypse.gaf" />
-    <Content Include="wwwroot/assets/Keepocaplypse.gaf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-  </ItemGroup>
-  <Target Name="StageGameArchive" BeforeTargets="PrepareForBuild">
-    <Copy SourceFiles="../Shared/assets/Keepocaplypse.gaf" DestinationFiles="wwwroot/assets/Keepocaplypse.gaf" SkipUnchangedFiles="true" />
-    <ItemGroup>
-      <FileWrites Include="$(MSBuildProjectDirectory)/wwwroot/assets/Keepocaplypse.gaf" />
-    </ItemGroup>
-  </Target>
   <Import Project="../Shared/AssetPacks.targets" Condition="Exists('../Shared/AssetPacks.targets')" />
 </Project>

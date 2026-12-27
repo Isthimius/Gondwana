@@ -2,17 +2,15 @@ using Gondwana.Assets;
 
 namespace MyGame.Shared;
 
-/// <summary>Owns the game archive and any installed packs until the host shuts down.</summary>
+/// <summary>Owns the archives listed in packs.json until the host shuts down.</summary>
 public sealed partial class GameContent : IDisposable
 {
-    public const string ArchiveName = "__GameName__.gaf";
-    private AssetsFile? _archive;
-
-    public AssetsFile Archive => _archive ?? throw new InvalidOperationException("Load assets first.");
+    public IReadOnlyList<AssetsFile> Archives => _packs;
 
     // TODO: Decode any extra images that have no packed tilesheet definition.
-    // Example with an Image entry named hero.png in the archive:
-    //   using var image = Archive.Get(AssetTypes.Image, "hero.png")
+    // Example with an Image entry named hero.png in the starter archive:
+    //   var archive = Archives.Single(file => Path.GetFileName(file.SourcePath) == "__GameName__.gaf");
+    //   using var image = archive.Get(AssetTypes.Image, "hero.png")
     //       ?? throw new InvalidOperationException("Missing hero.png");
     //   var sheet = Gondwana.Engine.Instance.Managers.Tilesheets.LoadFromStream("hero", image);
     //   sheet.DefaultRegion.TileSize = new System.Drawing.Size(64, 64);
@@ -28,8 +26,11 @@ public sealed partial class GameContent : IDisposable
 
     public void Dispose()
     {
-        _archive?.Dispose();
-        _archive = null;
-        DisposePacks();
+        for (var i = _packs.Count - 1; i >= 0; i--)
+            _packs[i].Dispose();
+
+        _packs.Clear();
+        _pendingPacks = null;
+        _scenes = null;
     }
 }

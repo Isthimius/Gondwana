@@ -4,15 +4,16 @@ using System.Text.RegularExpressions;
 
 namespace Gondwana.Assets;
 
-/// <summary>One project-local archive. The original hash guards local edits during updates.</summary>
-public sealed record InstalledAssetPack(string FileName, string Sha256)
+/// <summary>A startup archive relative to assets/. Only CLI installs carry an edit check.</summary>
+public sealed record InstalledAssetPack(
+    [property: JsonPropertyName("fileName")] string RelativePath,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Sha256 = null)
 {
-    /// <summary>Relative path for desktop staging and browser requests, below the assets directory.</summary>
     [JsonIgnore]
-    public string RelativePath => $"packs/{FileName}";
+    public string FileName => Path.GetFileName(RelativePath);
 }
 
-/// <summary>Portable project inventory, stored alongside the game's own archive when packs are installed.</summary>
+/// <summary>The ordered list of GAFs to load at startup, including the game's own GAF.</summary>
 public sealed class AssetPackInventory
 {
     public const string FileName = "packs.json";
@@ -45,15 +46,20 @@ public sealed class AssetPackInventory
     private void Validate()
     {
         if (Packs is null)
-            throw new InvalidDataException("Expected an array of installed GAFs.");
+            throw new InvalidDataException("Expected an array of startup GAFs.");
 
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var pack in Packs)
         {
-            if (pack is null || !IsValidFileName(pack.FileName) || !names.Add(pack.FileName) ||
-                pack.Sha256 is not { Length: 64 } || !pack.Sha256.All(char.IsAsciiHexDigit))
-                throw new InvalidDataException("Invalid or duplicate GAF in the project inventory.");
+            if (pack is null || !IsValidFileName(pack.FileName) ||
+                (pack.RelativePath != pack.FileName && pack.RelativePath != $"packs/{pack.FileName}") ||
+                !names.Add(pack.RelativePath))
+                throw new InvalidDataException("Expected a unique GAF filename or packs/<filename>.gaf.");
+
+            if (pack.Sha256 is { } hash &&
+                (pack.RelativePath == pack.FileName || hash.Length != 64 || !hash.All(char.IsAsciiHexDigit)))
+                throw new InvalidDataException($"Invalid install hash for '{pack.RelativePath}'.");
         }
     }
 }

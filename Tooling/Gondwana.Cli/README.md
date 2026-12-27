@@ -90,16 +90,38 @@ gondwana packs update ../New/siege.gaf
 gondwana packs remove siege.gaf
 ```
 
-Install, update and remove preview the changes first. Add `--commit` to
-apply them. The installer copies a local, unencrypted GAF unchanged into
-`Shared/assets/packs`. Use the same filename when updating it. The CLI checks
-the resulting set of packs against the game for key collisions and missing
-references. The original download and the game's own GAF stay untouched.
+WinForms, Avalonia and Blazor templates generate the same startup list,
+`Shared/assets/packs.json`. A new game named `MyGame` starts with one entry.
 
-Commit `Shared/assets/packs.json` and `Shared/assets/packs/*.gaf` together.
-The project records filenames in installation order and a hash of each
-original copy. If you edit an installed copy, `packs list` flags it and the CLI
-blocks updates and removals that would discard those edits.
+```json
+{
+  "packs": [
+    { "fileName": "MyGame.gaf" }
+  ]
+}
+```
+
+The host loads exactly the listed GAFs in order. Paths are relative to
+`Shared/assets/`. Use a bare filename such as `MyGame.gaf` or a path such as
+`packs/siege.gaf`. List each GAF before those that use its assets.
+
+`install`, `update` and `remove` preview changes by default. Add `--commit` to
+apply them. In the example above, installing `siege.gaf` does three things.
+
+1. The CLI checks the proposed load order for duplicate keys and missing dependencies.
+2. It copies the local, unencrypted GAF unchanged to `Shared/assets/packs/siege.gaf`.
+3. It inserts `packs/siege.gaf` before `MyGame.gaf` in the list, or appends it if the
+   game's GAF is absent. The source download and the game's archive stay untouched.
+
+Only CLI-installed entries get a `sha256` value. The game and manually added
+entries need only `fileName`. Use the same filename when updating a CLI install.
+If you edit the installed copy, `packs list` flags it and the CLI blocks updates
+and removals that would discard those edits. Both commands leave manual
+entries and the game archive alone.
+
+Commit the list and the listed archives together. Each build copies
+`packs.json` as a loose file (Copy Always) and stages only the listed GAFs.
+Restart the game to read a changed list.
 
 ### Project health and package management
 
@@ -504,7 +526,7 @@ gondwana new winforms,blazor MyGame --backbuffer gpu
 gondwana new avalonia,winforms MyGame -o ./projects/MyGame
 ```
 
-The CLI creates one solution with a host project per platform. All hosts use the same `Shared/MyGame.Shared.csproj` and `Shared/assets/MyGame.gaf`. Use `-o` or `--output` to set the directory for the whole game. To extend an existing game, [add a platform host](#add-a-platform-host).
+The CLI creates one solution with a host project per platform. All hosts use the same `Shared/MyGame.Shared.csproj` and `Shared/assets/packs.json`, which initially lists `MyGame.gaf`. Use `-o` or `--output` to set the directory for the whole game. To extend an existing game, [add a platform host](#add-a-platform-host).
 
 - `-b` or `--backbuffer` selects `bitmap` (default) or `gpu` for every desktop host. Blazor always uses WebGL.
 - Use `--skip-workload` only when the selection includes Blazor. It skips the `wasm-tools` check but still requires the .NET 10 SDK.
@@ -581,7 +603,8 @@ The generated `Blazor/` directory contains the browser host.
 - `GameRenderSurface.razor` — responsive GPU canvas with logical-resolution configuration and loading/error overlays
 - `GameHost.cs` — `BlazorGpuGameHost` subclass that calls into the shared game
 - `wwwroot/index.html` — pre-WASM loading page styled by `wwwroot/css/startup.css`
-- `wwwroot/assets/` — the build stages a copy of `Shared/assets/MyGame.gaf` here for the development server and publication
+
+Blazor links `Shared/assets/packs.json` and the listed GAFs under the app-relative `assets/` URL. Edit the sources in `Shared/assets/`. Publishing puts the files under `wwwroot/assets/` in the publish directory.
 
 The generated Blazor project uses WebGL as the normal rendering path. Gondwana retains its CPU bitmap Blazor renderer as a compatibility/diagnostic path, but the CLI does not expose it as a normal project option.
 

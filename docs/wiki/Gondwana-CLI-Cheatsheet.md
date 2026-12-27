@@ -284,16 +284,38 @@ gondwana packs update ../New/siege.gaf
 gondwana packs remove siege.gaf
 ```
 
-Install, update and remove preview the changes first. Add `--commit` to
-apply them. The installer copies a local, unencrypted GAF unchanged into
-`Shared/assets/packs`. Use the same filename when updating it. The CLI checks
-the resulting set of packs against the game for key collisions and missing
-references. The original download and the game's own GAF stay untouched.
+WinForms, Avalonia and Blazor templates generate the same startup list,
+`Shared/assets/packs.json`. A new game named `MyGame` starts with one entry.
 
-Commit `Shared/assets/packs.json` and `Shared/assets/packs/*.gaf` together.
-The project records filenames in installation order and a hash of each
-original copy. If you edit an installed copy, `packs list` flags it and the CLI
-blocks updates and removals that would discard those edits.
+```json
+{
+  "packs": [
+    { "fileName": "MyGame.gaf" }
+  ]
+}
+```
+
+The host loads exactly the listed GAFs in order. Paths are relative to
+`Shared/assets/`. Use a bare filename such as `MyGame.gaf` or a path such as
+`packs/siege.gaf`. List each GAF before those that use its assets.
+
+`install`, `update` and `remove` preview changes by default. Add `--commit` to
+apply them. In the example above, installing `siege.gaf` does three things.
+
+1. The CLI checks the proposed load order for duplicate keys and missing dependencies.
+2. It copies the local, unencrypted GAF unchanged to `Shared/assets/packs/siege.gaf`.
+3. It inserts `packs/siege.gaf` before `MyGame.gaf` in the list, or appends it if the
+   game's GAF is absent. The source download and the game's archive stay untouched.
+
+Only CLI-installed entries get a `sha256` value. The game and manually added
+entries need only `fileName`. Use the same filename when updating a CLI install.
+If you edit the installed copy, `packs list` flags it and the CLI blocks updates
+and removals that would discard those edits. Both commands leave manual
+entries and the game archive alone.
+
+Commit the list and the listed archives together. Each build copies
+`packs.json` as a loose file (Copy Always) and stages only the listed GAFs.
+Restart the game to read a changed list.
 
 ---
 
@@ -663,7 +685,7 @@ gondwana pack ./Assets ./game.assets --password secret --encrypt
 
 ## 📜 `gondwana new`
 
-Each command creates `<name>.sln`, `Shared/<name>.Shared.csproj`, `Shared/assets/<name>.gaf` and one host project per selected platform. To extend an existing generated game, use [add a platform host](#add-a-platform-host).
+Each command creates `<name>.sln`, `Shared/<name>.Shared.csproj`, `Shared/assets/<name>.gaf`, `Shared/assets/packs.json` and one host project per selected platform. To extend an existing generated game, use [add a platform host](#add-a-platform-host).
 
 | Subcommand | Description |
 |---|---|

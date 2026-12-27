@@ -25,9 +25,5 @@
             </Content>
         </ItemGroup>
     -->
-  <!-- Link the editable archive. Additional platform-only files can still go in assets/. -->
-  <ItemGroup>
-    <Content Include="../Shared/assets/Keepocaplypse.gaf" Link="assets/Keepocaplypse.gaf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-  </ItemGroup>
   <Import Project="../Shared/AssetPacks.targets" Condition="Exists('../Shared/AssetPacks.targets')" />
 </Project>
