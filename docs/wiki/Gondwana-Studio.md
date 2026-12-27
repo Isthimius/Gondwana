@@ -593,6 +593,30 @@ The importer follows explicit file references recursively. It does not scan neig
 
 The shared `Gondwana.Tooling.Assets` library prepares the additions and replacements against a snapshot. If the archive changes after preview, prepare a new plan. Cancellation or an ordinary write failure rolls back attempted additions and restores replaced bytes, preserving unrelated edits. Apply the plan on the editor thread. The in-memory operation provides no concurrent-writer synchronization or crash recovery.
 
+## Pack All
+
+Use **File → Pack All** to move the saved content in the current **Working Directory** into one new or existing `.gaf`. You can start with no open documents. Pack All works with or without a scene and preserves your existing asset keys.
+
+1. Save and close your authoring documents. The destination GAF can stay open if it is saved and current. Close affected files in other applications too.
+2. Choose **File → Pack All**. Leave **Include subdirectories** unchecked to move only files directly in the Working Directory. Check it to include nested definitions and their referenced media.
+3. Select **Choose GAF…** and pick a destination. Choosing an existing file preserves unrelated entries. Studio can ask for a password when opening a protected archive or creating a new one.
+4. Check the preview. It identifies the destination, counts by type, originals to remove, exact entries to replace, references to update and skipped content. Check any dependent archives listed for updates. If the files change, review the new preview before continuing.
+5. Choose **Move files to GAF** or **Move files to GAF and replace entries**. **Cancel** keeps the files as they are. To keep the loose originals and add copies, use [Add / Import → Add](#semantic-gaf-add--import) instead.
+
+With **Include subdirectories** checked, if `levels/harbor.gscn` and `levels/main.gscn` use the same tower, both scenes can reference the same packed `actors/tower.gspr`. Studio preserves their scene IDs, template keys and individual placements. The relative folder names become part of each entry name.
+
+| Content in the Working Directory | What Pack All does |
+| --- | --- |
+| Loose `.gts`, `.gani`, `.gspr`, `.gscn` and `.gsnd` | Includes all members in the selected folders, even unplaced templates and definitions used only by game code. The normal [discovery exclusions](Reference-Relocation#scope-and-credentials) apply. |
+| Loose `.gvid` | Includes these when the Video Editor is active. Otherwise they remain loose, along with media used only by those definitions. Studio still checks shared references. |
+| Referenced local media | Moves each file in the selected folders once and adds an entry for each required asset type. Unrelated media and source code stay in place. |
+| Subdirectories when unchecked | Keeps nested files in place. If `bear.gts` references `art/bear.png`, that image stays loose and the packed definition still points to it. Studio still checks nested documents and lists any reference updates in the review. |
+| Packed dependencies and remote media | Keeps existing packed sources in their archives and preserves URIs without downloading them. |
+
+Resolve missing, ambiguous or inaccessible inputs before retrying. If a required loose file falls outside the working directory, relocate it and update its references, or choose a broader working directory and review everything that would move. **Review paths in game code and external projects separately.** Studio cannot discover arbitrary C# file references.
+
+Confirmation writes the reviewed changes directly to disk, outside Undo. Studio installs the destination and dependent updates before removing the originals, then refreshes the Working Directory and opens or reloads the destination GAF. If Studio reports that the move committed but refresh failed, reopen the saved archive and refresh the Working Directory. See [transaction recovery](Reference-Relocation#transactions-and-recovery) for interrupted writes.
+
 ## Reference-aware content moves
 
 Use **File → Move / rename content…** for closed loose files and whole GAFs. Use the hosted GAF editor’s **Rename / Move…** for packed entries. Studio suggests its working directory as the discovery scope, but you must review it. Save/close other authoring documents first. The shared transaction updates only inspected Gondwana references, refreshes the workspace and package catalog, and preserves logical member identities. Reopen moved documents at their new paths. Save As remains a copy, with portable outbound references and no inbound updates.

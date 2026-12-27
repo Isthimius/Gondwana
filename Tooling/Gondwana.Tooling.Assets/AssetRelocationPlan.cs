@@ -54,12 +54,17 @@ public sealed partial class AssetRelocationPlan
         string scope,
         IEnumerable<ReferenceRelocation> mappings,
         Func<string, string?>? credentials = null,
-        CancellationToken cancellation = default)
-    {
-        var plan = new AssetRelocationPlan(
-            DefinitionReferenceDiscovery.Inventory(scope, credentials, cancellation),
-            mappings);
+        CancellationToken cancellation = default) =>
+        Create(DefinitionReferenceDiscovery.Inventory(scope, credentials, cancellation), mappings, credentials, cancellation);
 
+    /// <summary>Use the original discovery snapshot when the mappings themselves depend on its contents.</summary>
+    internal static AssetRelocationPlan Create(
+        DefinitionReferenceDiscovery scan,
+        IEnumerable<ReferenceRelocation> mappings,
+        Func<string, string?>? credentials,
+        CancellationToken cancellation)
+    {
+        var plan = new AssetRelocationPlan(scan, mappings);
         plan.Prepare(credentials, cancellation);
         return plan;
     }
@@ -110,6 +115,18 @@ public sealed partial class AssetRelocationPlan
 
         var scan = DefinitionReferenceDiscovery.Inventory(scope, credentials, cancellation);
         scan.Include(archivePath, archive: true);
+        return CreateArchiveMove(scan, archivePath, mappings, paths, encryptEmptyArchive, cancellation);
+    }
+
+    /// <summary>Accepts an already scanned destination and the reviewed set of loose paths to retire.</summary>
+    internal static AssetRelocationPlan CreateArchiveMove(
+        DefinitionReferenceDiscovery scan,
+        string archivePath,
+        IEnumerable<ReferenceRelocation> mappings,
+        HashSet<string> paths,
+        bool? encryptEmptyArchive,
+        CancellationToken cancellation)
+    {
         var plan = new AssetRelocationPlan(scan, mappings);
         var archive = plan.WritableArchive(archivePath);
 
@@ -120,7 +137,7 @@ public sealed partial class AssetRelocationPlan
                 Encrypt = encryptEmptyArchive ?? !string.IsNullOrEmpty(archive.Password)
             };
 
-        plan.Prepare(credentials, cancellation, paths);
+        plan.Prepare(null, cancellation, paths);
         return plan;
     }
 
@@ -251,13 +268,7 @@ public sealed partial class AssetRelocationPlan
                 }
 
                 if (archiveMoveSources is not null)
-                {
-                    // Resolve explicit packed selectors against the incoming members. Analyze each incoming
-                    // document just once at its loose path, where its original relative references are valid.
-                    var key = DefinitionReferenceDiscovery.Key(destination);
-                    _scan.Included.Remove(key);
-                    _scan.Contents[key] = new(destination, content.Bytes);
-                }
+                    _scan.OverlayIncoming(destination, content);
             }
 
             _preview.Add($"Move {source} → {destination}");

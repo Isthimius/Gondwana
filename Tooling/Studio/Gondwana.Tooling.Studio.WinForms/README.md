@@ -232,6 +232,19 @@ nodes do not offer this physical-file command; use the archive editor's
 **Rename / Move…** for individual entries. References outside the selected scope
 and arbitrary game code are not rewritten.
 
+## Pack All
+
+**File → Pack All** moves loose native definitions and their referenced local
+media from the Working Directory into a new or existing GAF. **Include
+subdirectories** starts unchecked. Check it to move nested definitions and
+their media. Studio checks nested references in either case and shows any
+updates or loose dependencies in the review. Save and close
+other documents first. Check the files to remove, references to update and any
+exact replacements before confirming. The move commits directly to disk and
+opens or reloads the destination. Use **Add / Import → Add** to keep originals.
+See the [Pack All walkthrough](../../../docs/wiki/Gondwana-Studio.md#pack-all)
+for scope, video support and recovery.
+
 ## Editing packed definitions
 
 Studio can open `.gts`, `.gani`, `.gsnd`, `.gscn`, and `.gspr` definitions

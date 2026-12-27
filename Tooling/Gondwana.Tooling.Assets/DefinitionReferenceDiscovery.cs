@@ -159,6 +159,11 @@ public sealed class DefinitionReferenceDiscovery
                                                                  ? StringComparison.OrdinalIgnoreCase
                                                                  : StringComparison.Ordinal);
 
+    /// <summary>Checks explicitly referenced loose media against the same exclusions used during enumeration.</summary>
+    internal bool IsDiscoverable(AssetLocation location) =>
+        IsWithinScope(location) && !Path.GetRelativePath(Scope, location.Path)
+            .Split(Path.DirectorySeparatorChar).Any(Excluded.Contains);
+
     internal static ReferenceProblemKind Classify(Exception error) => error switch
     {
         ReferenceInspectionException inspection => inspection.Kind,
@@ -661,10 +666,21 @@ public sealed class DefinitionReferenceDiscovery
         return new(location, Read(location.Path));
     }
 
+    /// <summary>Resolve explicit destination selectors against incoming members, retaining loose origins for analysis.</summary>
+    internal void OverlayIncoming(AssetLocation destination, Content incoming)
+    {
+        // Logical lookup must see only the loose copy, even when an old entry has the same member.
+        // Files and Archives keep their original bytes for replacement review and transaction checks.
+        var key = Key(destination);
+        Included.Remove(key);
+        Contents[key] = new(destination, incoming.Bytes);
+    }
+
     /// <summary>Validates and enumerates all included documents using existing format handlers.</summary>
     internal void Analyze()
     {
         Found.Clear();
+        _externalReferences.Clear();
 
         foreach (var content in Included.Select(key => Contents[key]).ToArray())
             content.Document = SemanticPackPlan.Discover(
@@ -676,7 +692,8 @@ public sealed class DefinitionReferenceDiscovery
                     return (target.Location, target.Bytes);
                 },
                 Found.Add,
-                _cancellation);
+                _cancellation,
+                external: (member, uri, field) => _externalReferences.Add((new(content.Location, member, field), uri)));
     }
 
     /// <summary>Rejects changed scope inventory, changed bytes, or newly occupied destinations.</summary>

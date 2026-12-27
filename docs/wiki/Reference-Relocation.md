@@ -82,6 +82,7 @@ The Core transformer above only transforms documents. `Gondwana.Tooling.Assets` 
 | `SemanticUnpackPlan` | Copy/export selection, semantic preparation, staged loose output |
 | `AssetImportPlan` | Prepared additions and explicit replacements in the current in-memory archive |
 | `DefinitionReferenceDiscovery` | Exact typed inbound references across every member in the declared scope |
+| `AssetPackAllPlan` | Working-directory selection of loose definitions and the media they use for one reviewed move |
 | `AssetRelocationPlan` / `AssetDeletionPlan` | Side-effect-free plans and reviewed physical operations |
 | `AssetFileTransaction` | Shared move/delete staging, snapshot checks, recovery and rollback |
 | `AssetArchiveCopy` | Archive copy with outbound rebasing; no inbound rewriting |
@@ -96,6 +97,16 @@ Move/delete scope is one GAF/ZIP or an explicit recursive directory. Discovery i
 Each scanned archive needs its own credential. Move/delete CLI commands accept an absolute-path/password JSON map; desktop prompts request individual missing credentials. Pack/unpack currently use their single supplied password for external archives. These are distinct credential workflows, not an assumption that every archive shares a password.
 
 Save the active archive first. Close other authoring documents for moves and standalone deletes. The Studio delete preview allows saved, unrelated native tabs to remain open and identifies tabs that require attention. Whole-archive operations require closing that archive too. CLI cannot inspect other processes' editors; save/close them before committing. Add/Import instead uses the current in-memory archive and leaves changes unsaved. Canceling review does not mark a document dirty.
+
+### Working-directory moves
+
+The shared `AssetPackAllPlan` planner selects every loose native document whose format is active in the host, including unused templates and documents without scenes. The destination can be a new or existing GAF. A preview lists skipped documents, typed replacements, referenced media, affected files and original paths to retire. Each source keeps its relative subdirectory in the GAF.
+
+The original overload includes subdirectories. With `includeSubdirectories: false`, only files directly in the working directory can move. Nested dependencies remain external to the GAF. Discovery still checks nested documents for references to files that will move. Review lists external dependencies and nested files that will receive reference updates in place.
+
+Media moves only when a selected document references it and the file is in the chosen move scope. The planner includes each required typed entry for a shared file, updates in-scope references in surviving documents and retires that file once. A skipped GVID stays loose along with its video-only media. Other archives keep their existing entries, though documents in those archives may need reference updates. URI references remain unchanged. Resolve loose dependencies outside the working directory or in excluded subdirectories before retrying.
+
+The host should discard a stale preview and request another review. Commit performs independent checks and uses the transaction described below. Hosts reload from the final GAF path after success so packed definitions record their new source. The [shared tooling README](https://github.com/Isthimius/Gondwana/blob/master/Tooling/Gondwana.Tooling.Assets/README.md#move-a-working-directory-into-a-gaf) shows how to call the planner.
 
 ### Transactions and recovery
 
