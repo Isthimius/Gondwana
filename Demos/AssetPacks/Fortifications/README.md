@@ -34,7 +34,8 @@ ordinary Misc entries. You can open a copy in the GAF editor to inspect them.
 
 Create a fresh game in the temporary directory. The first install previews
 the changes. The second copies the pack beside the game under `Shared/assets/packs`
-and records the selection in `Shared/assets/packs.json`.
+and inserts it before `Watch.gaf` in `Shared/assets/packs.json`. The CLI adds a
+SHA-256 hash only to the installed copy's entry, so it can detect edits.
 
 ```sh
 gondwana new avalonia Watch
@@ -42,6 +43,10 @@ gondwana packs install siege.fortifications.gaf --project Watch
 gondwana packs install siege.fortifications.gaf --project Watch --commit
 gondwana packs list --project Watch
 ```
+
+The list should show `packs/siege.fortifications.gaf` first and `Watch.gaf`
+second. The host reads each entry once, so the tower is available before the
+game loads its scenes.
 
 **Only run this replacement on the new sample game.** It replaces the blank
 starter scene document with both example scenes. The raw replacement keeps

@@ -93,14 +93,9 @@ internal sealed class GameHost : BlazorGpuGameHost
 
     internal async Task DownloadAssetsAsync(HttpClient http, CancellationToken cancellationToken)
     {
-#if GONDWANA_PACKS
-        const bool hasInventory = true;
-#else
-        const bool hasInventory = false;
-#endif
         await _game.Content.ReadAssetsAsync(
             (path, token) => http.GetByteArrayAsync("assets/" + path, token),
-            hasInventory, cancellationToken);
+            cancellationToken);
 
         // Additional files under wwwroot/assets. Use exact case and forward slashes.
         string[] paths =

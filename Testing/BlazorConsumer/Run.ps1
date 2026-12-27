@@ -30,6 +30,13 @@ function Test-StagedArchive([string] $Path) {
         throw "Archive at $Path differs from the generated shared source."
     }
 }
+function Test-StarterInventory([string] $Directory, [string] $Name) {
+    $inventory = Get-Content -LiteralPath "$Directory/Shared/assets/packs.json" -Raw | ConvertFrom-Json
+    if ($inventory.packs -isnot [array] -or $inventory.packs.Count -ne 1 -or
+        $inventory.packs[0].fileName -cne "$Name.gaf" -or $inventory.packs[0].PSObject.Properties['sha256']) {
+        throw "Expected only $Name.gaf with no install hash in the generated startup list for $Directory."
+    }
+}
 function Test-StagedPack([string] $Assets) {
     if ((Get-FileHash -LiteralPath "$Assets/packs.json").Hash -ne $inventoryHash) {
         throw "Expected an unchanged copy of the CLI inventory in $Assets."
@@ -129,6 +136,7 @@ try {
         $cli = Join-Path "$WorkRoot/tools" $(if ($IsWindows) { 'gondwana.exe' } else { 'gondwana' })
         Run $cli @('new', 'blazor', 'Consumer', '-o', 'app')
         Test-GameSolution 'app/Consumer.sln' @('Shared', 'Blazor')
+        Test-StarterInventory 'app' 'Consumer'
         $starterHash = (Get-FileHash app/Shared/assets/Consumer.gaf).Hash
         $blazor = 'app/Blazor/Consumer.Blazor.csproj'
         [xml] $projectXml = Get-Content $blazor -Raw
@@ -151,6 +159,7 @@ try {
         Run $cli @('new', 'all', 'AllHosts', '--backbuffer', 'gpu')
         Test-GameSolution 'AllHosts/AllHosts.sln' @('Shared', 'WinForms', 'Avalonia', 'Blazor')
         Test-StagedArchive 'AllHosts/Shared/assets/AllHosts.gaf'
+        Test-StarterInventory 'AllHosts' 'AllHosts'
 
         # With Blazor first, the desktop option still belongs to WinForms.
         New-Item -ItemType Directory 'pair' | Out-Null
@@ -160,6 +169,7 @@ try {
         Run $cli @('new', 'blazor,winforms', 'TwoHosts', '-o', 'pair', '-b', 'gpu', '--skip-workload')
         Test-GameSolution 'pair/TwoHosts.sln' @('Shared', 'Blazor', 'WinForms')
         Test-StagedArchive 'pair/Shared/assets/TwoHosts.gaf'
+        Test-StarterInventory 'pair' 'TwoHosts'
         if ((Get-FileHash 'pair/Directory.Packages.props').Hash -ne $centralHash) { throw 'Changed central package catalog.' }
         foreach ($role in 'Shared', 'Blazor', 'WinForms') {
             [xml] $xml = Get-Content "pair/$role/TwoHosts.$role.csproj" -Raw
@@ -185,9 +195,13 @@ try {
             }
         }
         Run dotnet @('restore', 'app/Consumer.sln', '--configfile', 'NuGet.Config', '-p:Configuration=Release', '-p:EnableWindowsTargeting=true')
-        # Keep Debug as the ordinary game. The browser test starts it with --no-build.
-        if (Test-Path app/Shared/assets/packs.json) { throw 'The starter game should have no inventory.' }
+        # Exercise the linked starter list before the CLI changes it for Release.
+        Test-StarterInventory 'app' 'Consumer'
         Run dotnet @('build', $blazor, '-c', 'Debug', '--no-restore', '-bl:debug-build.binlog')
+        Copy-Item "$PSScriptRoot/package.json", "$PSScriptRoot/package-lock.json", "$PSScriptRoot/browser.mjs" $WorkRoot
+        Run npm @('ci', '--no-audit', '--no-fund')
+        Run npx @('playwright', 'install', 'chromium')
+        Run node @('browser.mjs', $WorkRoot, $version, 'development')
 
         # Install through the packaged CLI. Leave another GAF beside it to catch accidental wildcard staging.
         New-Item -ItemType Directory 'pack-source' | Out-Null
@@ -195,6 +209,12 @@ try {
         Run $cli @('assets', 'pack', 'pack-source', 'Keep2.gaf')
         Run $cli @('packs', 'install', 'Keep2.gaf', '--project', 'app', '--commit')
         $packHash = (Get-FileHash Keep2.gaf).Hash
+        $installed = (Get-Content -LiteralPath app/Shared/assets/packs.json -Raw | ConvertFrom-Json).packs
+        if ($installed.Count -ne 2 -or $installed[0].fileName -cne 'packs/Keep2.gaf' -or
+            $installed[0].sha256 -ne $packHash -or $installed[1].fileName -cne 'Consumer.gaf' -or
+            $installed[1].PSObject.Properties['sha256']) {
+            throw 'Expected the installed pack and its hash before the original game in packs.json.'
+        }
         $inventoryHash = (Get-FileHash -LiteralPath app/Shared/assets/packs.json).Hash
         Copy-Item Keep2.gaf app/Shared/assets/packs/unlisted.gaf
 
@@ -208,6 +228,7 @@ try {
             $templateName = "gondwana-$($platform.ToLowerInvariant())"
             Run dotnet @('new', $templateName, '-n', 'Desktop-Game', '-o', "gpu-$platform", '--Backbuffer', 'gpu')
             Test-GameSolution "gpu-$platform/Desktop-Game.sln" @('Shared', $platform)
+            Test-StarterInventory "gpu-$platform" 'Desktop-Game'
             Run dotnet @('build', "gpu-$platform/Desktop-Game.sln", '-c', 'Release', '-p:EnableWindowsTargeting=true')
         }
         $nativeItems = & dotnet msbuild $blazor -getItem:NativeFileReference -getProperty:WasmBuildNative
@@ -218,17 +239,13 @@ try {
         Run dotnet @('build', $blazor, '-c', 'Release', '--no-restore', '-bl:build.binlog')
         # The publish build can replace the Release development runtime with the stock
         # WASM runtime before linking its own native output. Exercise dotnet run first.
-        Copy-Item "$PSScriptRoot/package.json", "$PSScriptRoot/package-lock.json", "$PSScriptRoot/browser.mjs" $WorkRoot
-        Run npm @('ci', '--no-audit', '--no-fund')
-        Run npx @('playwright', 'install', 'chromium')
-        Run node @('browser.mjs', $WorkRoot, $version, 'development')
+        Run node @('browser.mjs', $WorkRoot, $version, 'development-packs')
 
         Run dotnet @('publish', $blazor, '-c', 'Release', '--no-restore', '-o', 'published', '-bl:publish.binlog')
         $compileItems = & dotnet msbuild $blazor -t:ResolveReferences -getItem:Compile -p:Configuration=Release
         if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect compilation items' }
         $compileItems | Set-Content compile-items.json
         if (($compileItems -join "`n") -match 'gondwana-audio\.js') { throw 'JavaScript included as C# compilation input' }
-        Test-StagedArchive 'app/Blazor/wwwroot/assets/Consumer.gaf'
         Test-StagedArchive 'published/wwwroot/assets/Consumer.gaf'
         Test-StagedPack 'published/wwwroot/assets'
         if (!(Test-Path published/wwwroot/gondwana-audio.js)) { throw 'Published audio module missing' }

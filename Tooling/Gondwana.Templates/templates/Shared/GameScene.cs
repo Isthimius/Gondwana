@@ -10,7 +10,7 @@ public sealed class GameScene(GameContent content)
     public Scene CreateInitialScene()
     {
         // Choose the starting scene by its ID in Studio.
-        Current = content.Loaded.Scenes["Main"];
+        Current = content.Scenes["Main"];
         return Current;
     }
 

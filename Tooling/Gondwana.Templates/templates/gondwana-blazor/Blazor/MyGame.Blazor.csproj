@@ -45,13 +45,13 @@
         See GameHost.DownloadAssetsAsync for HTTP downloads before host initialization.
     -->
 
-    <!-- Both the development server and publish need the file under the physical web root. -->
-    <ItemGroup>
+    <!-- Only hosts added to pre-inventory games need the original physical web asset. -->
+    <ItemGroup Condition="!Exists('../Shared/AssetPacks.targets')">
         <Content Remove="wwwroot/assets/__GameName__.gaf" />
         <Content Include="wwwroot/assets/__GameName__.gaf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
 
-    <Target Name="StageGameArchive" BeforeTargets="PrepareForBuild">
+    <Target Name="StageGameArchive" BeforeTargets="PrepareForBuild" Condition="!Exists('../Shared/AssetPacks.targets')">
         <Copy SourceFiles="../Shared/assets/__GameName__.gaf" DestinationFiles="wwwroot/assets/__GameName__.gaf" SkipUnchangedFiles="true" />
         <ItemGroup>
             <FileWrites Include="$(MSBuildProjectDirectory)/wwwroot/assets/__GameName__.gaf" />

@@ -89,7 +89,7 @@ internal sealed class GameHost : WinFormsGameHost
 #if GONDWANA_PACK_HOST
         await _game.Content.ReadAssetsAsync(
             (path, token) => File.ReadAllBytesAsync(Path.Combine(directory, path), token),
-            File.Exists(Path.Combine(directory, "packs.json")), cancellationToken);
+            cancellationToken);
 #else
         // Older Shared projects still load the game in GameScene.
         _gameBytes = await File.ReadAllBytesAsync(Path.Combine(directory, GameContent.ArchiveName), cancellationToken);

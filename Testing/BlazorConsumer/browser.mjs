@@ -6,8 +6,8 @@ import { join, resolve, extname, sep } from 'node:path';
 import { chromium } from 'playwright';
 
 const [root, version, phase] = process.argv.slice(2);
-assert(root && version && ['development', 'published'].includes(phase),
-    'Usage: node browser.mjs WORK_ROOT PACKAGE_VERSION development|published');
+assert(root && version && ['development', 'development-packs', 'published'].includes(phase),
+    'Usage: node browser.mjs WORK_ROOT PACKAGE_VERSION development|development-packs|published');
 // Cover browser-process/context startup too, which may hang before a page timeout exists.
 const watchdog = setTimeout(() => {
     console.error('Browser consumer test exceeded its six-minute deadline');
@@ -88,13 +88,12 @@ async function verify(url, label, hasPack) {
                 !document.querySelector('.startup-loader') && window.__gpu.draws >= 3 && window.__gpu.textures > 0;
         }, null, { timeout: 120_000 });
         // Program awaits the JSHost audio import before rendering App. Also verify the asset URL itself.
-        const archiveUrl = new URL('assets/Consumer.gaf', url).href;
-        const expectedAssets = hasPack
-            ? [new URL('assets/packs.json', url).href, archiveUrl, new URL('assets/packs/Keep2.gaf', url).href]
-            : [archiveUrl];
+        const expectedAssets = [new URL('assets/packs.json', url).href];
+        if (hasPack) expectedAssets.push(new URL('assets/packs/Keep2.gaf', url).href);
+        expectedAssets.push(new URL('assets/Consumer.gaf', url).href);
         const assetRequests = responses.filter(r => /\.gaf$|\/packs\.json$/.test(new URL(r.url).pathname));
         assert.deepEqual(assetRequests, expectedAssets.map(url => ({ url, status: 200 })),
-            'Fetch the optional inventory first, then the game and only the installed GAFs once each');
+            'Fetch packs.json first, then exactly the listed GAFs once each in startup order');
         assert(responses.some(r => r.url.endsWith('/gondwana-audio.js') && r.status === 200), 'Startup audio import missing');
         assert(responses.some(r => /\.wasm(?:\?|$)/.test(r.url) && r.status === 200), 'WASM never loaded');
         const first = await page.evaluate(() => window.__gpu.draws);
@@ -163,8 +162,9 @@ async function verifyDevelopment(configuration, label, hasPack) {
 
 try {
     if (phase === 'development') {
-        await verifyDevelopment('Debug', 'development', false);
-        await verifyDevelopment('Release', 'development-packs', true);
+        await verifyDevelopment('Debug', phase, false);
+    } else if (phase === 'development-packs') {
+        await verifyDevelopment('Release', phase, true);
     } else {
         await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
         await verify(`http://127.0.0.1:${server.address().port}/game/`, 'published', true);
