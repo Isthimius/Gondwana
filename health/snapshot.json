@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "collected_at": "2026-12-27T02:39:30+00:00",
+  "collected_at": "2026-12-27T03:40:12+00:00",
   "history_days": 30,
   "streams": [
     {
@@ -7936,21 +7936,21 @@
       "history_complete": false,
       "max_age_hours": null,
       "latest": {
-        "id": 52039615077,
+        "id": 52045790144,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-27T01:42:30Z",
-        "updated_at": "2026-12-27T01:43:49Z",
-        "sha": "5c35c4a55f52",
-        "duration_seconds": 79,
+        "created_at": "2026-12-27T02:40:57Z",
+        "updated_at": "2026-12-27T02:41:59Z",
+        "sha": "f95af9855ee3",
+        "duration_seconds": 62,
         "status": "passed",
         "jobs": [
           {
-            "id": 160905026494,
+            "id": 160924945609,
             "name": "build",
             "status": "passed",
-            "check_id": 160905026494,
-            "duration_seconds": 20,
+            "check_id": 160924945609,
+            "duration_seconds": 14,
             "steps": [
               {
                 "name": "Set up job",
@@ -7962,13 +7962,13 @@
                 "name": "Checkout",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 7
+                "duration_seconds": 6
               },
               {
                 "name": "Upload artifact",
                 "number": 3,
                 "status": "passed",
-                "duration_seconds": 9
+                "duration_seconds": 5
               },
               {
                 "name": "Post Checkout",
@@ -7985,37 +7985,10 @@
             ]
           },
           {
-            "id": 160905185690,
-            "name": "deploy",
-            "status": "passed",
-            "check_id": 160905185690,
-            "duration_seconds": 29,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 2
-              },
-              {
-                "name": "Deploy to GitHub Pages",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 25
-              },
-              {
-                "name": "Complete job",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
-          },
-          {
-            "id": 160905185748,
+            "id": 160925062120,
             "name": "report-build-status",
             "status": "passed",
-            "check_id": 160905185748,
+            "check_id": 160925062120,
             "duration_seconds": 4,
             "steps": [
               {
@@ -8028,7 +8001,34 @@
                 "name": "Report Build Status",
                 "number": 2,
                 "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Complete job",
+                "number": 3,
+                "status": "passed",
                 "duration_seconds": 0
+              }
+            ]
+          },
+          {
+            "id": 160925062174,
+            "name": "deploy",
+            "status": "passed",
+            "check_id": 160925062174,
+            "duration_seconds": 31,
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Deploy to GitHub Pages",
+                "number": 2,
+                "status": "passed",
+                "duration_seconds": 27
               },
               {
                 "name": "Complete job",
@@ -8043,7 +8043,7 @@
         "diagnostics": {
           "jobs": [
             {
-              "id": 160905026494,
+              "id": 160924945609,
               "annotations_complete": true,
               "warning_annotations": 1,
               "failure_annotations": 0,
@@ -8055,7 +8055,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 160905185690,
+              "id": 160925062120,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -8067,7 +8067,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 160905185748,
+              "id": 160925062174,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -8096,13 +8096,13 @@
         }
       },
       "last_success": {
-        "id": 52039615077,
+        "id": 52045790144,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-27T01:42:30Z",
-        "updated_at": "2026-12-27T01:43:49Z",
-        "sha": "5c35c4a55f52",
-        "duration_seconds": 79
+        "created_at": "2026-12-27T02:40:57Z",
+        "updated_at": "2026-12-27T02:41:59Z",
+        "sha": "f95af9855ee3",
+        "duration_seconds": 62
       },
       "active": [],
       "active_count": 0,
@@ -8242,7 +8242,7 @@
         {
           "date": "2026-12-20",
           "status": "warning",
-          "count": 86,
+          "count": 84,
           "partial": true
         },
         {
@@ -8284,7 +8284,7 @@
         {
           "date": "2026-12-27",
           "status": "passed",
-          "count": 6,
+          "count": 8,
           "partial": false
         }
       ],
@@ -9579,21 +9579,66 @@
       "history_complete": false,
       "max_age_hours": null,
       "latest": {
-        "id": 52036694261,
+        "id": 52050777677,
         "attempt": 1,
         "event": "pull_request",
-        "created_at": "2026-12-27T01:15:10Z",
-        "updated_at": "2026-12-27T01:23:57Z",
-        "sha": "033543e32f41",
-        "duration_seconds": 527,
+        "created_at": "2026-12-27T03:29:17Z",
+        "updated_at": "2026-12-27T03:40:54Z",
+        "sha": "1c9b9b9c9823",
+        "duration_seconds": 697,
         "status": "passed",
         "jobs": [
           {
-            "id": 160895705174,
+            "id": 160941076251,
+            "name": "changes",
+            "status": "passed",
+            "check_id": 160941076251,
+            "duration_seconds": 15,
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "passed",
+                "duration_seconds": 2
+              },
+              {
+                "name": "Run actions/checkout@v7",
+                "number": 2,
+                "status": "passed",
+                "duration_seconds": 8
+              },
+              {
+                "name": "Run dorny/paths-filter@v4",
+                "number": 3,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Plan affected Windows suites",
+                "number": 4,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Post Run actions/checkout@v7",
+                "number": 8,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Complete job",
+                "number": 9,
+                "status": "passed",
+                "duration_seconds": 0
+              }
+            ]
+          },
+          {
+            "id": 160941076513,
             "name": "build",
             "status": "passed",
-            "check_id": 160895705174,
-            "duration_seconds": 414,
+            "check_id": 160941076513,
+            "duration_seconds": 456,
             "steps": [
               {
                 "name": "Set up job",
@@ -9605,7 +9650,7 @@
                 "name": "Checkout",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 7
+                "duration_seconds": 9
               },
               {
                 "name": "Setup .NET",
@@ -9617,55 +9662,55 @@
                 "name": "Install .NET 10 WebAssembly workload",
                 "number": 4,
                 "status": "passed",
-                "duration_seconds": 25
+                "duration_seconds": 26
               },
               {
                 "name": "Check the games solution",
                 "number": 5,
                 "status": "passed",
-                "duration_seconds": 1
+                "duration_seconds": 0
               },
               {
                 "name": "Restore workloads",
                 "number": 6,
                 "status": "passed",
-                "duration_seconds": 17
+                "duration_seconds": 19
               },
               {
                 "name": "Restore",
                 "number": 7,
                 "status": "passed",
-                "duration_seconds": 26
+                "duration_seconds": 27
               },
               {
                 "name": "Verify formatting",
                 "number": 8,
                 "status": "passed",
-                "duration_seconds": 37
+                "duration_seconds": 39
               },
               {
                 "name": "Verify dead-code and using cleanup",
                 "number": 9,
                 "status": "passed",
-                "duration_seconds": 60
+                "duration_seconds": 70
               },
               {
                 "name": "Build",
                 "number": 10,
                 "status": "passed",
-                "duration_seconds": 197
+                "duration_seconds": 211
               },
               {
                 "name": "Gondwana.Tests unit tests",
                 "number": 11,
                 "status": "passed",
-                "duration_seconds": 37
+                "duration_seconds": 45
               },
               {
                 "name": "Setup Node for browser presentation tests",
                 "number": 12,
                 "status": "passed",
-                "duration_seconds": 1
+                "duration_seconds": 3
               },
               {
                 "name": "Browser helper tests",
@@ -9695,7 +9740,7 @@
                 "name": "Post Checkout",
                 "number": 28,
                 "status": "passed",
-                "duration_seconds": 1
+                "duration_seconds": 0
               },
               {
                 "name": "Complete job",
@@ -9706,137 +9751,11 @@
             ]
           },
           {
-            "id": 160895705385,
-            "name": "changes",
-            "status": "passed",
-            "check_id": 160895705385,
-            "duration_seconds": 11,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Run actions/checkout@v7",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 7
-              },
-              {
-                "name": "Run dorny/paths-filter@v4",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Plan affected Windows suites",
-                "number": 4,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Post Run actions/checkout@v7",
-                "number": 8,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Complete job",
-                "number": 9,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
-          },
-          {
-            "id": 160895800935,
-            "name": "windows / studio-cli",
-            "status": "passed",
-            "check_id": 160895800935,
-            "duration_seconds": 199,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Run actions/checkout@v7",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 14
-              },
-              {
-                "name": "Run actions/setup-dotnet@v6",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 2
-              },
-              {
-                "name": "Select affected WinForms editor suites",
-                "number": 4,
-                "status": "skipped",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Restore tooling test projects",
-                "number": 5,
-                "status": "skipped",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Build tooling test projects",
-                "number": 6,
-                "status": "skipped",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Run selected suites",
-                "number": 7,
-                "status": "skipped",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Validate bundled Studio CLI on Windows",
-                "number": 8,
-                "status": "passed",
-                "duration_seconds": 177
-              },
-              {
-                "name": "Run actions/upload-artifact@v7",
-                "number": 9,
-                "status": "skipped",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Post Run actions/setup-dotnet@v6",
-                "number": 17,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Post Run actions/checkout@v7",
-                "number": 18,
-                "status": "passed",
-                "duration_seconds": 2
-              },
-              {
-                "name": "Complete job",
-                "number": 19,
-                "status": "passed",
-                "duration_seconds": 1
-              }
-            ]
-          },
-          {
-            "id": 160895800946,
+            "id": 160941264049,
             "name": "blazor-consumer",
             "status": "passed",
-            "check_id": 160895800946,
-            "duration_seconds": 338,
+            "check_id": 160941264049,
+            "duration_seconds": 327,
             "steps": [
               {
                 "name": "Set up job",
@@ -9848,13 +9767,13 @@
                 "name": "Run actions/checkout@v7",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 13
+                "duration_seconds": 9
               },
               {
                 "name": "Run actions/setup-dotnet@v6",
                 "number": 3,
                 "status": "passed",
-                "duration_seconds": 9
+                "duration_seconds": 8
               },
               {
                 "name": "Run actions/setup-node@v7",
@@ -9866,25 +9785,25 @@
                 "name": "Verify stable and prerelease game template packages",
                 "number": 5,
                 "status": "passed",
-                "duration_seconds": 10
+                "duration_seconds": 8
               },
               {
                 "name": "Install .NET 10 WebAssembly workload",
                 "number": 6,
                 "status": "passed",
-                "duration_seconds": 15
+                "duration_seconds": 17
               },
               {
                 "name": "Install Chromium system dependencies",
                 "number": 7,
                 "status": "passed",
-                "duration_seconds": 18
+                "duration_seconds": 23
               },
               {
                 "name": "Pack, generate and test Blazor NuGet consumer",
                 "number": 8,
                 "status": "passed",
-                "duration_seconds": 266
+                "duration_seconds": 257
               },
               {
                 "name": "Upload consumer diagnostics",
@@ -9902,7 +9821,7 @@
                 "name": "Post Run actions/setup-dotnet@v6",
                 "number": 17,
                 "status": "passed",
-                "duration_seconds": 0
+                "duration_seconds": 1
               },
               {
                 "name": "Post Run actions/checkout@v7",
@@ -9919,260 +9838,17 @@
             ]
           },
           {
-            "id": 160895800953,
-            "name": "windows / studio-other",
-            "status": "passed",
-            "check_id": 160895800953,
-            "duration_seconds": 215,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Run actions/checkout@v7",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 15
-              },
-              {
-                "name": "Run actions/setup-dotnet@v6",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 3
-              },
-              {
-                "name": "Select affected WinForms editor suites",
-                "number": 4,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Restore tooling test projects",
-                "number": 5,
-                "status": "passed",
-                "duration_seconds": 43
-              },
-              {
-                "name": "Build tooling test projects",
-                "number": 6,
-                "status": "passed",
-                "duration_seconds": 82
-              },
-              {
-                "name": "Run selected suites",
-                "number": 7,
-                "status": "passed",
-                "duration_seconds": 64
-              },
-              {
-                "name": "Validate bundled Studio CLI on Windows",
-                "number": 8,
-                "status": "skipped",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Run actions/upload-artifact@v7",
-                "number": 9,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Post Run actions/setup-dotnet@v6",
-                "number": 17,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Post Run actions/checkout@v7",
-                "number": 18,
-                "status": "passed",
-                "duration_seconds": 3
-              },
-              {
-                "name": "Complete job",
-                "number": 19,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
-          },
-          {
-            "id": 160895800991,
+            "id": 160941264094,
             "name": "windows / studio-composition",
             "status": "passed",
-            "check_id": 160895800991,
-            "duration_seconds": 485,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Run actions/checkout@v7",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 14
-              },
-              {
-                "name": "Run actions/setup-dotnet@v6",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 3
-              },
-              {
-                "name": "Select affected WinForms editor suites",
-                "number": 4,
-                "status": "passed",
-                "duration_seconds": 4
-              },
-              {
-                "name": "Restore tooling test projects",
-                "number": 5,
-                "status": "passed",
-                "duration_seconds": 45
-              },
-              {
-                "name": "Build tooling test projects",
-                "number": 6,
-                "status": "passed",
-                "duration_seconds": 71
-              },
-              {
-                "name": "Run selected suites",
-                "number": 7,
-                "status": "passed",
-                "duration_seconds": 340
-              },
-              {
-                "name": "Validate bundled Studio CLI on Windows",
-                "number": 8,
-                "status": "skipped",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Run actions/upload-artifact@v7",
-                "number": 9,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Post Run actions/setup-dotnet@v6",
-                "number": 17,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Post Run actions/checkout@v7",
-                "number": 18,
-                "status": "passed",
-                "duration_seconds": 2
-              },
-              {
-                "name": "Complete job",
-                "number": 19,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
-          },
-          {
-            "id": 160895801014,
-            "name": "windows / editors",
-            "status": "passed",
-            "check_id": 160895801014,
-            "duration_seconds": 246,
+            "check_id": 160941264094,
+            "duration_seconds": 630,
             "steps": [
               {
                 "name": "Set up job",
                 "number": 1,
                 "status": "passed",
                 "duration_seconds": 2
-              },
-              {
-                "name": "Run actions/checkout@v7",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 14
-              },
-              {
-                "name": "Run actions/setup-dotnet@v6",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 4
-              },
-              {
-                "name": "Select affected WinForms editor suites",
-                "number": 4,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Restore tooling test projects",
-                "number": 5,
-                "status": "passed",
-                "duration_seconds": 45
-              },
-              {
-                "name": "Build tooling test projects",
-                "number": 6,
-                "status": "passed",
-                "duration_seconds": 48
-              },
-              {
-                "name": "Run selected suites",
-                "number": 7,
-                "status": "passed",
-                "duration_seconds": 125
-              },
-              {
-                "name": "Validate bundled Studio CLI on Windows",
-                "number": 8,
-                "status": "skipped",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Run actions/upload-artifact@v7",
-                "number": 9,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Post Run actions/setup-dotnet@v6",
-                "number": 17,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Post Run actions/checkout@v7",
-                "number": 18,
-                "status": "passed",
-                "duration_seconds": 2
-              },
-              {
-                "name": "Complete job",
-                "number": 19,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
-          },
-          {
-            "id": 160895801023,
-            "name": "windows / scenes",
-            "status": "passed",
-            "check_id": 160895801023,
-            "duration_seconds": 266,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 1
               },
               {
                 "name": "Run actions/checkout@v7",
@@ -10190,25 +9866,106 @@
                 "name": "Select affected WinForms editor suites",
                 "number": 4,
                 "status": "passed",
-                "duration_seconds": 2
+                "duration_seconds": 1
               },
               {
                 "name": "Restore tooling test projects",
                 "number": 5,
                 "status": "passed",
-                "duration_seconds": 28
+                "duration_seconds": 52
               },
               {
                 "name": "Build tooling test projects",
                 "number": 6,
                 "status": "passed",
-                "duration_seconds": 44
+                "duration_seconds": 84
               },
               {
                 "name": "Run selected suites",
                 "number": 7,
                 "status": "passed",
-                "duration_seconds": 164
+                "duration_seconds": 464
+              },
+              {
+                "name": "Validate bundled Studio CLI on Windows",
+                "number": 8,
+                "status": "skipped",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Run actions/upload-artifact@v7",
+                "number": 9,
+                "status": "passed",
+                "duration_seconds": 2
+              },
+              {
+                "name": "Post Run actions/setup-dotnet@v6",
+                "number": 17,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Post Run actions/checkout@v7",
+                "number": 18,
+                "status": "passed",
+                "duration_seconds": 3
+              },
+              {
+                "name": "Complete job",
+                "number": 19,
+                "status": "passed",
+                "duration_seconds": 0
+              }
+            ]
+          },
+          {
+            "id": 160941264135,
+            "name": "windows / scenes",
+            "status": "passed",
+            "check_id": 160941264135,
+            "duration_seconds": 236,
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Run actions/checkout@v7",
+                "number": 2,
+                "status": "passed",
+                "duration_seconds": 13
+              },
+              {
+                "name": "Run actions/setup-dotnet@v6",
+                "number": 3,
+                "status": "passed",
+                "duration_seconds": 3
+              },
+              {
+                "name": "Select affected WinForms editor suites",
+                "number": 4,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Restore tooling test projects",
+                "number": 5,
+                "status": "passed",
+                "duration_seconds": 29
+              },
+              {
+                "name": "Build tooling test projects",
+                "number": 6,
+                "status": "passed",
+                "duration_seconds": 35
+              },
+              {
+                "name": "Run selected suites",
+                "number": 7,
+                "status": "passed",
+                "duration_seconds": 147
               },
               {
                 "name": "Validate bundled Studio CLI on Windows",
@@ -10243,27 +10000,92 @@
             ]
           },
           {
-            "id": 160895803156,
-            "name": "demo-tests",
-            "status": "skipped",
-            "check_id": 160895803156,
-            "duration_seconds": 0,
-            "steps": []
-          },
-          {
-            "id": 160895803638,
-            "name": "changelog-tests",
-            "status": "skipped",
-            "check_id": 160895803638,
-            "duration_seconds": 0,
-            "steps": []
-          },
-          {
-            "id": 160898607785,
-            "name": "winforms-editor-tests",
+            "id": 160941264159,
+            "name": "windows / studio-other",
             "status": "passed",
-            "check_id": 160898607785,
-            "duration_seconds": 14,
+            "check_id": 160941264159,
+            "duration_seconds": 176,
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "passed",
+                "duration_seconds": 2
+              },
+              {
+                "name": "Run actions/checkout@v7",
+                "number": 2,
+                "status": "passed",
+                "duration_seconds": 12
+              },
+              {
+                "name": "Run actions/setup-dotnet@v6",
+                "number": 3,
+                "status": "passed",
+                "duration_seconds": 2
+              },
+              {
+                "name": "Select affected WinForms editor suites",
+                "number": 4,
+                "status": "passed",
+                "duration_seconds": 2
+              },
+              {
+                "name": "Restore tooling test projects",
+                "number": 5,
+                "status": "passed",
+                "duration_seconds": 48
+              },
+              {
+                "name": "Build tooling test projects",
+                "number": 6,
+                "status": "passed",
+                "duration_seconds": 55
+              },
+              {
+                "name": "Run selected suites",
+                "number": 7,
+                "status": "passed",
+                "duration_seconds": 48
+              },
+              {
+                "name": "Validate bundled Studio CLI on Windows",
+                "number": 8,
+                "status": "skipped",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Run actions/upload-artifact@v7",
+                "number": 9,
+                "status": "passed",
+                "duration_seconds": 2
+              },
+              {
+                "name": "Post Run actions/setup-dotnet@v6",
+                "number": 17,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Post Run actions/checkout@v7",
+                "number": 18,
+                "status": "passed",
+                "duration_seconds": 2
+              },
+              {
+                "name": "Complete job",
+                "number": 19,
+                "status": "passed",
+                "duration_seconds": 0
+              }
+            ]
+          },
+          {
+            "id": 160941264167,
+            "name": "windows / studio-cli",
+            "status": "passed",
+            "check_id": 160941264167,
+            "duration_seconds": 176,
             "steps": [
               {
                 "name": "Set up job",
@@ -10275,13 +10097,191 @@
                 "name": "Run actions/checkout@v7",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 8
+                "duration_seconds": 11
+              },
+              {
+                "name": "Run actions/setup-dotnet@v6",
+                "number": 3,
+                "status": "passed",
+                "duration_seconds": 2
+              },
+              {
+                "name": "Select affected WinForms editor suites",
+                "number": 4,
+                "status": "skipped",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Restore tooling test projects",
+                "number": 5,
+                "status": "skipped",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Build tooling test projects",
+                "number": 6,
+                "status": "skipped",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Run selected suites",
+                "number": 7,
+                "status": "skipped",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Validate bundled Studio CLI on Windows",
+                "number": 8,
+                "status": "passed",
+                "duration_seconds": 156
+              },
+              {
+                "name": "Run actions/upload-artifact@v7",
+                "number": 9,
+                "status": "skipped",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Post Run actions/setup-dotnet@v6",
+                "number": 17,
+                "status": "passed",
+                "duration_seconds": 1
+              },
+              {
+                "name": "Post Run actions/checkout@v7",
+                "number": 18,
+                "status": "passed",
+                "duration_seconds": 2
+              },
+              {
+                "name": "Complete job",
+                "number": 19,
+                "status": "passed",
+                "duration_seconds": 0
+              }
+            ]
+          },
+          {
+            "id": 160941264403,
+            "name": "windows / editors",
+            "status": "passed",
+            "check_id": 160941264403,
+            "duration_seconds": 220,
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "passed",
+                "duration_seconds": 2
+              },
+              {
+                "name": "Run actions/checkout@v7",
+                "number": 2,
+                "status": "passed",
+                "duration_seconds": 14
+              },
+              {
+                "name": "Run actions/setup-dotnet@v6",
+                "number": 3,
+                "status": "passed",
+                "duration_seconds": 2
+              },
+              {
+                "name": "Select affected WinForms editor suites",
+                "number": 4,
+                "status": "passed",
+                "duration_seconds": 2
+              },
+              {
+                "name": "Restore tooling test projects",
+                "number": 5,
+                "status": "passed",
+                "duration_seconds": 37
+              },
+              {
+                "name": "Build tooling test projects",
+                "number": 6,
+                "status": "passed",
+                "duration_seconds": 44
+              },
+              {
+                "name": "Run selected suites",
+                "number": 7,
+                "status": "passed",
+                "duration_seconds": 114
+              },
+              {
+                "name": "Validate bundled Studio CLI on Windows",
+                "number": 8,
+                "status": "skipped",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Run actions/upload-artifact@v7",
+                "number": 9,
+                "status": "passed",
+                "duration_seconds": 2
+              },
+              {
+                "name": "Post Run actions/setup-dotnet@v6",
+                "number": 17,
+                "status": "passed",
+                "duration_seconds": 0
+              },
+              {
+                "name": "Post Run actions/checkout@v7",
+                "number": 18,
+                "status": "passed",
+                "duration_seconds": 2
+              },
+              {
+                "name": "Complete job",
+                "number": 19,
+                "status": "passed",
+                "duration_seconds": 0
+              }
+            ]
+          },
+          {
+            "id": 160941265980,
+            "name": "demo-tests",
+            "status": "skipped",
+            "check_id": 160941265980,
+            "duration_seconds": 0,
+            "steps": []
+          },
+          {
+            "id": 160941266028,
+            "name": "changelog-tests",
+            "status": "skipped",
+            "check_id": 160941266028,
+            "duration_seconds": 0,
+            "steps": []
+          },
+          {
+            "id": 160944814428,
+            "name": "winforms-editor-tests",
+            "status": "passed",
+            "check_id": 160944814428,
+            "duration_seconds": 12,
+            "steps": [
+              {
+                "name": "Set up job",
+                "number": 1,
+                "status": "passed",
+                "duration_seconds": 2
+              },
+              {
+                "name": "Run actions/checkout@v7",
+                "number": 2,
+                "status": "passed",
+                "duration_seconds": 4
               },
               {
                 "name": "Run actions/download-artifact@v8",
                 "number": 3,
                 "status": "passed",
-                "duration_seconds": 1
+                "duration_seconds": 2
               },
               {
                 "name": "Verify Windows test results",
@@ -10311,7 +10311,7 @@
                 "name": "Complete job",
                 "number": 13,
                 "status": "passed",
-                "duration_seconds": 1
+                "duration_seconds": 0
               }
             ]
           }
@@ -10319,26 +10319,44 @@
         "jobs_complete": true
       },
       "last_success": {
-        "id": 52036694261,
+        "id": 52050777677,
         "attempt": 1,
         "event": "pull_request",
-        "created_at": "2026-12-27T01:15:10Z",
-        "updated_at": "2026-12-27T01:23:57Z",
-        "sha": "033543e32f41",
-        "duration_seconds": 527
+        "created_at": "2026-12-27T03:29:17Z",
+        "updated_at": "2026-12-27T03:40:54Z",
+        "sha": "1c9b9b9c9823",
+        "duration_seconds": 697
       },
       "active": [
         {
-          "id": 52045603295,
+          "id": 52051638556,
           "attempt": 1,
           "event": "pull_request",
-          "created_at": "2026-12-27T02:39:11Z",
-          "updated_at": "2026-12-27T02:39:40Z",
-          "sha": "8f1fdc413ad0",
+          "created_at": "2026-12-27T03:37:23Z",
+          "updated_at": "2026-12-27T03:39:34Z",
+          "sha": "1b634aca43c7",
+          "duration_seconds": null
+        },
+        {
+          "id": 52051063191,
+          "attempt": 1,
+          "event": "pull_request",
+          "created_at": "2026-12-27T03:31:51Z",
+          "updated_at": "2026-12-27T03:35:43Z",
+          "sha": "bd896eba5d0c",
+          "duration_seconds": null
+        },
+        {
+          "id": 52051030054,
+          "attempt": 1,
+          "event": "pull_request",
+          "created_at": "2026-12-27T03:31:32Z",
+          "updated_at": "2026-12-27T03:39:59Z",
+          "sha": "79bffaf51935",
           "duration_seconds": null
         }
       ],
-      "active_count": 1,
+      "active_count": 4,
       "history": [
         {
           "date": "2026-11-28",
@@ -10349,7 +10367,7 @@
         {
           "date": "2026-11-29",
           "status": "failed",
-          "count": 44,
+          "count": 31,
           "partial": true
         },
         {
@@ -10517,7 +10535,7 @@
         {
           "date": "2026-12-27",
           "status": "failed",
-          "count": 7,
+          "count": 20,
           "partial": false
         }
       ],
@@ -10560,33 +10578,33 @@
       "history_complete": false,
       "max_age_hours": null,
       "latest": {
-        "id": 52045600864,
+        "id": 52051638656,
         "attempt": 1,
         "event": "pull_request_target",
-        "created_at": "2026-12-27T02:39:10Z",
-        "updated_at": "2026-12-27T02:39:21Z",
-        "sha": "8f1fdc413ad0",
-        "duration_seconds": 11,
+        "created_at": "2026-12-27T03:37:23Z",
+        "updated_at": "2026-12-27T03:38:04Z",
+        "sha": "1b634aca43c7",
+        "duration_seconds": 41,
         "status": "passed",
         "jobs": [
           {
-            "id": 160924325661,
+            "id": 160943824722,
             "name": "label",
             "status": "passed",
-            "check_id": 160924325661,
-            "duration_seconds": 3,
+            "check_id": 160943824722,
+            "duration_seconds": 23,
             "steps": [
               {
                 "name": "Set up job",
                 "number": 1,
                 "status": "passed",
-                "duration_seconds": 1
+                "duration_seconds": 2
               },
               {
                 "name": "Run actions/labeler@v7",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 1
+                "duration_seconds": 18
               },
               {
                 "name": "Complete job",
@@ -10600,13 +10618,13 @@
         "jobs_complete": true
       },
       "last_success": {
-        "id": 52045600864,
+        "id": 52051638656,
         "attempt": 1,
         "event": "pull_request_target",
-        "created_at": "2026-12-27T02:39:10Z",
-        "updated_at": "2026-12-27T02:39:21Z",
-        "sha": "8f1fdc413ad0",
-        "duration_seconds": 11
+        "created_at": "2026-12-27T03:37:23Z",
+        "updated_at": "2026-12-27T03:38:04Z",
+        "sha": "1b634aca43c7",
+        "duration_seconds": 41
       },
       "active": [],
       "active_count": 0,
@@ -10637,15 +10655,15 @@
         },
         {
           "date": "2026-12-02",
-          "status": "failed",
-          "count": 10,
+          "status": "unknown",
+          "count": 0,
           "partial": true
         },
         {
           "date": "2026-12-03",
-          "status": "failed",
-          "count": 12,
-          "partial": false
+          "status": "unknown",
+          "count": 3,
+          "partial": true
         },
         {
           "date": "2026-12-04",
@@ -10788,7 +10806,7 @@
         {
           "date": "2026-12-27",
           "status": "passed",
-          "count": 10,
+          "count": 29,
           "partial": false
         }
       ],
@@ -10801,24 +10819,6 @@
           "updated_at": "2026-12-14T17:42:55Z",
           "sha": "172ae73a5a6f",
           "duration_seconds": 4
-        },
-        {
-          "id": 47005168196,
-          "attempt": 1,
-          "event": "pull_request_target",
-          "created_at": "2026-12-03T00:40:11Z",
-          "updated_at": "2026-12-03T00:40:11Z",
-          "sha": "d033cf202ddf",
-          "duration_seconds": 0
-        },
-        {
-          "id": 47004409400,
-          "attempt": 1,
-          "event": "pull_request_target",
-          "created_at": "2026-12-03T00:34:38Z",
-          "updated_at": "2026-12-03T00:34:38Z",
-          "sha": "d033cf202ddf",
-          "duration_seconds": 0
         }
       ]
     },
@@ -10831,21 +10831,21 @@
       "history_complete": false,
       "max_age_hours": null,
       "latest": {
-        "id": 51973331871,
+        "id": 52051638646,
         "attempt": 1,
         "event": "pull_request_target",
-        "created_at": "2026-12-26T16:11:30Z",
-        "updated_at": "2026-12-26T16:11:40Z",
-        "sha": "657c2ec0a8a7",
-        "duration_seconds": 10,
+        "created_at": "2026-12-27T03:37:23Z",
+        "updated_at": "2026-12-27T03:37:36Z",
+        "sha": "1b634aca43c7",
+        "duration_seconds": 13,
         "status": "passed",
         "jobs": [
           {
-            "id": 160692999363,
+            "id": 160943824747,
             "name": "format-title",
             "status": "passed",
-            "check_id": 160692999363,
-            "duration_seconds": 2,
+            "check_id": 160943824747,
+            "duration_seconds": 4,
             "steps": [
               {
                 "name": "Set up job",
@@ -10898,10 +10898,10 @@
             ]
           },
           {
-            "id": 160693059801,
+            "id": 160943894137,
             "name": "update-pr",
             "status": "skipped",
-            "check_id": 160693059801,
+            "check_id": 160943894137,
             "duration_seconds": 0,
             "steps": []
           }
@@ -10909,13 +10909,13 @@
         "jobs_complete": true
       },
       "last_success": {
-        "id": 51973331871,
+        "id": 52051638646,
         "attempt": 1,
         "event": "pull_request_target",
-        "created_at": "2026-12-26T16:11:30Z",
-        "updated_at": "2026-12-26T16:11:40Z",
-        "sha": "657c2ec0a8a7",
-        "duration_seconds": 10
+        "created_at": "2026-12-27T03:37:23Z",
+        "updated_at": "2026-12-27T03:37:36Z",
+        "sha": "1b634aca43c7",
+        "duration_seconds": 13
       },
       "active": [],
       "active_count": 0,
@@ -10941,14 +10941,14 @@
         {
           "date": "2026-12-01",
           "status": "unknown",
-          "count": 10,
+          "count": 0,
           "partial": true
         },
         {
           "date": "2026-12-02",
           "status": "failed",
-          "count": 15,
-          "partial": false
+          "count": 6,
+          "partial": true
         },
         {
           "date": "2026-12-03",
@@ -11096,8 +11096,8 @@
         },
         {
           "date": "2026-12-27",
-          "status": "skipped",
-          "count": 10,
+          "status": "passed",
+          "count": 29,
           "partial": false
         }
       ],
@@ -12001,8 +12001,18 @@
         "sha": "600d97c0b8ac",
         "duration_seconds": 384
       },
-      "active": [],
-      "active_count": 0,
+      "active": [
+        {
+          "id": 52051636159,
+          "attempt": 1,
+          "event": "dynamic",
+          "created_at": "2026-12-27T03:37:22Z",
+          "updated_at": "2026-12-27T03:37:45Z",
+          "sha": "1b634aca43c7",
+          "duration_seconds": null
+        }
+      ],
+      "active_count": 1,
       "history": [
         {
           "date": "2026-11-28",
@@ -12025,7 +12035,7 @@
         {
           "date": "2026-12-01",
           "status": "unknown",
-          "count": 43,
+          "count": 42,
           "partial": true
         },
         {
@@ -12180,8 +12190,8 @@
         },
         {
           "date": "2026-12-27",
-          "status": "no-run",
-          "count": 0,
+          "status": "running",
+          "count": 1,
           "partial": false
         }
       ],
@@ -12389,8 +12399,18 @@
         "sha": "cfd8abe50798",
         "duration_seconds": 219
       },
-      "active": [],
-      "active_count": 0,
+      "active": [
+        {
+          "id": 52051652204,
+          "attempt": 1,
+          "event": "dynamic",
+          "created_at": "2026-12-27T03:37:30Z",
+          "updated_at": "2026-12-27T03:38:12Z",
+          "sha": "1b634aca43c7",
+          "duration_seconds": null
+        }
+      ],
+      "active_count": 1,
       "history": [
         {
           "date": "2026-11-28",
@@ -12568,8 +12588,8 @@
         },
         {
           "date": "2026-12-27",
-          "status": "no-run",
-          "count": 0,
+          "status": "running",
+          "count": 1,
           "partial": false
         }
       ],
@@ -13251,16 +13271,16 @@
       "stream": "pages",
       "kind": "annotations",
       "first_seen": "2026-12-08T22:39:41+00:00",
-      "occurrences": 477,
-      "last_seen": "2026-12-27T02:39:30+00:00",
+      "occurrences": 478,
+      "last_seen": "2026-12-27T03:40:12+00:00",
       "state": "open",
       "label": "GitHub Pages deployment — warning annotations",
-      "evidence": "52039615077:1",
+      "evidence": "52045790144:1",
       "run": {
-        "id": 52039615077,
+        "id": 52045790144,
         "attempt": 1
       },
-      "run_created_at": "2026-12-27T01:42:30Z",
+      "run_created_at": "2026-12-27T02:40:57Z",
       "count": 1,
       "resolved_at": null,
       "recovery_run": null,
