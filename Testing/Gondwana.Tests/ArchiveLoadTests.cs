@@ -17,7 +17,9 @@ public sealed class ArchiveLoadTests : IDisposable
     private readonly EngineSerializers _serializers = Engine.Instance.Serializers;
 
     // A named, unsaved GAF keeps its entries in memory and supplies an origin for provenance.
-    private readonly AssetsFile _archive = AssetsFile.LoadOrCreate(
+    private readonly AssetsFile _archive = NewArchive();
+
+    private static AssetsFile NewArchive() => AssetsFile.LoadOrCreate(
         Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.gaf"), null, false, register: false);
 
     [Theory]
@@ -58,6 +60,87 @@ public sealed class ArchiveLoadTests : IDisposable
         Assert.Equal(trackProvenance ? "movement.gani" : null, machine.DefinitionProvenance?.AssetEntryName);
         Assert.Equal(trackProvenance ? "actors.gspr" : null, template.DefinitionProvenance?.AssetEntryName);
         Assert.Equal(trackProvenance ? "levels.gscn" : null, scene.DefinitionProvenance?.AssetEntryName);
+    }
+
+    [Fact]
+    public void SceneFreeArchiveSuppliesAnUnplacedTemplateAndIndependentPlacementsInTwoScenes()
+    {
+        AddActors(explicitImagePath: true);
+        Add(AssetTypes.SpriteDefinition, "reserve.gspr", """
+            { "Key": "archive.reserve", "Frame": { "Tilesheet": "archive.sheet" } }
+            """);
+        var pack = _serializers.LoadAll(_archive);
+        Assert.Empty(pack.Scenes);
+        var actor = Assert.Single(pack.SpriteTemplates, template => template.Key == "archive.actor");
+        var reserve = Assert.Single(pack.SpriteTemplates, template => template.Key == "archive.reserve");
+        Assert.Same(reserve, SpriteManager.Instance.GetTemplate("archive.reserve"));
+        Assert.DoesNotContain(SpriteManager.Instance.AllSprites, sprite => sprite.Template == reserve);
+
+        using var game = NewArchive();
+        Add(game, AssetTypes.SceneDefinition, "levels.gscn", """
+            { "Definitions": [
+              { "ID": "archive.board", "Layers": [{ "ID": "actors", "Columns": 2, "Rows": 1,
+                "Tiles": [{ "Frame": { "Tilesheet": "archive.sheet" } }],
+                "Sprites": [{ "TemplateKey": "archive.actor", "Position": { "X": 1, "Y": 0 },
+                              "Overrides": { "CurrentState": "Walking" } }] }] },
+              { "ID": "archive.menu", "Layers": [{ "ID": "actors", "Columns": 1, "Rows": 1,
+                "Sprites": [{ "TemplateKey": "archive.actor", "Overrides": { "Visible": false } }] }] }
+            ] }
+            """);
+        var levels = _serializers.LoadAll(game);
+        Assert.Empty(levels.SpriteTemplates);
+        Assert.Empty(levels.Tilesheets);
+        var sprites = SpriteManager.Instance.AllSprites;
+        var board = Assert.Single(sprites, sprite => sprite.SceneLayer.Scene == levels.Scenes["archive.board"]);
+        var menu = Assert.Single(sprites, sprite => sprite.SceneLayer.Scene == levels.Scenes["archive.menu"]);
+        Assert.Same(actor, board.Template);
+        Assert.Same(actor, menu.Template);
+        Assert.NotSame(board, menu);
+        Assert.Equal(1f, board.GetPosition().X);
+        Assert.Equal(0f, menu.GetPosition().X);
+        Assert.True(board.Visible);
+        Assert.False(menu.Visible);
+        Assert.Equal("Walking", board.CurrentState);
+        Assert.Equal("Idle", menu.CurrentState);
+        Assert.Equal(Assert.Single(pack.Tilesheets).GetFrame(1, 0), board.CurrentFrame);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FailedConsumerPreservesTheProviderAndCanRetry(bool duplicate)
+    {
+        AddActors(explicitImagePath: false);
+        var pack = _serializers.LoadAll(_archive);
+        using var game = NewArchive();
+        Add(game, AssetTypes.SceneDefinition, "levels.gscn", """
+            { "ID": "archive.board", "Layers": [{ "ID": "actors", "Columns": 1, "Rows": 1,
+              "Sprites": [{ "TemplateKey": "archive.actor" }] }] }
+            """);
+
+        if (duplicate)
+            Add(game, AssetTypes.SpriteDefinition, "conflict.gspr", """{ "Key": "ARCHIVE.ACTOR" }""");
+        else
+            Add(game, AssetTypes.SceneDefinition, "z-broken.gscn", """
+                { "ID": "archive.broken", "Layers": [{ "ID": "actors", "Columns": 1, "Rows": 1,
+                  "Sprites": [{ "TemplateKey": "archive.missing" }] }] }
+                """);
+
+        var before = SpriteManager.Instance.AllSprites.ToArray();
+        var failure = Assert.Throws<InvalidDataException>(() => _serializers.LoadAll(game));
+        Assert.Contains(duplicate ? "ARCHIVE.ACTOR" : "archive.missing", failure.Message);
+        Assert.Null(SceneManager.Instance.Get("archive.board"));
+        Assert.Equal(before, SpriteManager.Instance.AllSprites);
+        Assert.Same(Assert.Single(pack.SpriteTemplates), SpriteManager.Instance.GetTemplate("archive.actor"));
+        Assert.Same(Assert.Single(pack.Tilesheets), TilesheetRegistry.Instance.GetOrNull("archive.sheet"));
+        Assert.Same(Assert.Single(pack.StateMachines), AnimationManager.Instance.GetStateMachine("archive.movement"));
+
+        if (duplicate)
+            game.Remove(AssetTypes.SpriteDefinition, "conflict.gspr");
+        else
+            game.Remove(AssetTypes.SceneDefinition, "z-broken.gscn");
+
+        Assert.Single(_serializers.LoadAll(game).Scenes);
     }
 
     [Fact]
@@ -200,8 +283,13 @@ public sealed class ArchiveLoadTests : IDisposable
               { "ID": "archive.menu", "Layers": [] }
             ] }
             """);
+        AddActors(explicitImagePath);
+    }
+
+    private void AddActors(bool explicitImagePath)
+    {
         Add(AssetTypes.SpriteDefinition, "actors.gspr", """
-            { "Key": "archive.actor", "AnimationStateMachineKey": "archive.movement", "StartAnimation": true }
+            { "Key": "archive.actor", "AnimationStateMachineKey": "archive.movement", "StartAnimation": true, "Visible": true }
             """);
         Add(AssetTypes.AnimationDefinition, "movement.gani", """
             { "Definitions": [], "StateMachines": [{ "Key": "archive.movement", "DefaultState": "Idle",
@@ -231,10 +319,12 @@ public sealed class ArchiveLoadTests : IDisposable
             """);
     }
 
-    private void Add(AssetTypes type, string name, string json)
+    private void Add(AssetTypes type, string name, string json) => Add(_archive, type, name, json);
+
+    private static void Add(AssetsFile archive, AssetTypes type, string name, string json)
     {
         using var data = new MemoryStream(Encoding.UTF8.GetBytes(json));
-        _archive.Add(type, name, data);
+        archive.Add(type, name, data);
     }
 
     public void Dispose()
@@ -244,6 +334,7 @@ public sealed class ArchiveLoadTests : IDisposable
         SceneManager.Instance.Get("archive.broken")?.Dispose();
         SpriteManager.Instance.RemoveTemplate("archive.actor");
         SpriteManager.Instance.RemoveTemplate("archive.retained");
+        SpriteManager.Instance.RemoveTemplate("archive.reserve");
 
         foreach (var key in new[] { "archive.movement", "archive.retained" })
         {

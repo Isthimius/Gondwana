@@ -4,6 +4,10 @@ This directory contains playable games, prototypes, and interactive engine demon
 
 For Spot!, Slider and Maze Chase, see the [games catalog](../Games/) and [Gondwana.Games.sln](../Gondwana.Games.sln). Adventure and the other demos below are in [Gondwana.sln](../Gondwana.sln).
 
+## Asset packs
+
+[Harbor Watch](AssetPacks/Fortifications/) builds a reusable watchtower and signal flag. Install the pack in a disposable game to try two scenes that share one tower template.
+
 ## Cross-Platform Games
 
 | Demo | Description | Hosts |

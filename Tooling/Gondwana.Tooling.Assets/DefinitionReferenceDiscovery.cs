@@ -116,7 +116,7 @@ public sealed class DefinitionReferenceDiscovery
         internal PackDefinitionDocument? Document { get; set; }
     }
 
-    /// <summary>Gets the actual directory or single-GAF scope searched.</summary>
+    /// <summary>Gets the actual directory or single-file scope searched.</summary>
     public string Scope { get; }
 
     /// <summary>Gets all discovered references, including every logical member.</summary>
@@ -159,6 +159,11 @@ public sealed class DefinitionReferenceDiscovery
                                                                  ? StringComparison.OrdinalIgnoreCase
                                                                  : StringComparison.Ordinal);
 
+    /// <summary>Checks explicitly referenced loose media against the same exclusions used during enumeration.</summary>
+    internal bool IsDiscoverable(AssetLocation location) =>
+        IsWithinScope(location) && !Path.GetRelativePath(Scope, location.Path)
+            .Split(Path.DirectorySeparatorChar).Any(Excluded.Contains);
+
     internal static ReferenceProblemKind Classify(Exception error) => error switch
     {
         ReferenceInspectionException inspection => inspection.Kind,
@@ -168,6 +173,42 @@ public sealed class DefinitionReferenceDiscovery
         IOException when error is not InvalidDataException => ReferenceProblemKind.Inaccessible,
         _ => ReferenceProblemKind.Invalid
     };
+
+    /// <summary>Scopes a transaction to an inventory file and only the dependencies read by its planner.</summary>
+    internal DefinitionReferenceDiscovery(string inventoryFile, CancellationToken cancellation)
+    {
+        Scope = Path.GetFullPath(inventoryFile);
+        _scopeFiles = [Scope];
+        _credentials = _ => null;
+        _cancellation = cancellation;
+    }
+
+    // A snapshot is authoritative, even if the saved archive still contains a deleted entry.
+    private readonly bool _snapshotOnly;
+    private readonly HashSet<string>? _snapshotPaths;
+
+    internal DefinitionReferenceDiscovery(
+        string scope,
+        IEnumerable<Content> snapshots,
+        CancellationToken cancellation,
+        Func<string, string?>? externalCredentials = null)
+    {
+        Scope = scope;
+        _scopeFiles = [];
+        _credentials = externalCredentials ?? (_ => null);
+        _cancellation = cancellation;
+        _snapshotOnly = externalCredentials is null;
+        _snapshotPaths = new(Paths) { scope };
+
+        foreach (var content in snapshots)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            _snapshotPaths.Add(content.Location.Path);
+            var key = Key(content.Location);
+            Contents.Add(key, content);
+            Included.Add(key);
+        }
+    }
 
     private DefinitionReferenceDiscovery(
         string scope,
@@ -560,18 +601,19 @@ public sealed class DefinitionReferenceDiscovery
             return result;
 
         var bytes = Read(path);
-        var password = _credentials(path);
 
         try
         {
             using var zip = new ZipFile(new MemoryStream(bytes));
             bool encrypt = zip.Cast<ZipEntry>().Any(entry => entry.AESKeySize > 0);
+            bool encrypted = zip.Cast<ZipEntry>().Any(entry => entry.IsCrypted);
+            var password = _snapshotPaths is null || encrypted ? _credentials(path) : null;
 
             try
             {
                 AssetsFile.Validate(path, password);
             }
-            catch (Exception ex) when (zip.Cast<ZipEntry>().Any(entry => entry.IsCrypted))
+            catch (Exception ex) when (encrypted)
             {
                 throw new ReferenceInspectionException(
                     ReferenceProblemKind.Authentication,
@@ -614,8 +656,14 @@ public sealed class DefinitionReferenceDiscovery
     /// <param name="type">Required type.</param>
     /// <param name="selector">Required member identity when applicable.</param>
     /// <param name="stateMachine">Whether the selector identifies a GANI machine.</param>
+    /// <param name="archivePath">Restrict logical lookup to an already opened dependency's own archive.</param>
     /// <returns>The matching resource.</returns>
-    internal Content Resolve(AssetLocation? location, AssetTypes type, string? selector, bool stateMachine = false)
+    internal Content Resolve(
+        AssetLocation? location,
+        AssetTypes type,
+        string? selector,
+        bool stateMachine = false,
+        string? archivePath = null)
     {
         _cancellation.ThrowIfCancellationRequested();
 
@@ -625,13 +673,12 @@ public sealed class DefinitionReferenceDiscovery
                 ? StringComparer.OrdinalIgnoreCase
                 : StringComparer.Ordinal;
 
-            var matches = Included.Select(key => Contents[key]).Where(c => c.Location.AssetType == type &&
-                                                                           PackDefinitionDocument
-                                                                               .Read(
-                                                                                   type,
-                                                                                   c.Bytes,
-                                                                                   c.Location.AssetEntryName ??
-                                                                                   c.Location.Path)?.ContainsMember(selector!, comparer, stateMachine) == true).ToArray();
+            var scope = archivePath is null
+                ? Included.Select(key => Contents[key])
+                : Contents.Values.Where(c => Paths.Equals(c.Location.Path, archivePath));
+            var matches = scope.Where(c => c.Location.AssetType == type &&
+                PackDefinitionDocument.Read(type, c.Bytes, c.Location.AssetEntryName ?? c.Location.Path)
+                    ?.ContainsMember(selector!, comparer, stateMachine) == true).ToArray();
 
             if (matches.Length != 1)
                 throw new ReferenceInspectionException(
@@ -643,6 +690,11 @@ public sealed class DefinitionReferenceDiscovery
 
         if (Contents.TryGetValue(Key(location), out var found))
             return found;
+
+        if (_snapshotOnly || _snapshotPaths?.Contains(location.Path) == true)
+            throw new ReferenceInspectionException(
+                ReferenceProblemKind.Missing,
+                $"Missing packed resource {location} in the archives being validated.");
 
         if (location.AssetEntryName is not null)
         {
@@ -658,13 +710,29 @@ public sealed class DefinitionReferenceDiscovery
         if (Native(inferred) && inferred != type)
             throw new InvalidDataException($"Incompatible dependency type: {location}.");
 
-        return new(location, Read(location.Path));
+        var loose = new Content(location, Read(location.Path));
+
+        if (_snapshotPaths is not null)
+            Contents.Add(Key(location), loose);
+
+        return loose;
+    }
+
+    /// <summary>Resolve explicit destination selectors against incoming members, retaining loose origins for analysis.</summary>
+    internal void OverlayIncoming(AssetLocation destination, Content incoming)
+    {
+        // Logical lookup must see only the loose copy, even when an old entry has the same member.
+        // Files and Archives keep their original bytes for replacement review and transaction checks.
+        var key = Key(destination);
+        Included.Remove(key);
+        Contents[key] = new(destination, incoming.Bytes);
     }
 
     /// <summary>Validates and enumerates all included documents using existing format handlers.</summary>
     internal void Analyze()
     {
         Found.Clear();
+        _externalReferences.Clear();
 
         foreach (var content in Included.Select(key => Contents[key]).ToArray())
             content.Document = SemanticPackPlan.Discover(
@@ -676,7 +744,8 @@ public sealed class DefinitionReferenceDiscovery
                     return (target.Location, target.Bytes);
                 },
                 Found.Add,
-                _cancellation);
+                _cancellation,
+                external: (member, uri, field) => _externalReferences.Add((new(content.Location, member, field), uri)));
     }
 
     /// <summary>Rejects changed scope inventory, changed bytes, or newly occupied destinations.</summary>

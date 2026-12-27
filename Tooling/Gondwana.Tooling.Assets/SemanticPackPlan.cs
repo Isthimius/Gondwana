@@ -379,9 +379,11 @@ internal sealed partial class SemanticPackPlan
         return found;
     }
 
-    private static void Map(Entry owner, AssetLocation source, AssetLocation destination)
+    private void Map(Entry owner, AssetLocation source, AssetLocation destination)
     {
-        if (Same(source, destination))
+        // Discovery reports each resolved member independently. Only a physical move needs
+        // one destination for the entire source document.
+        if (_discovering || Same(source, destination))
             return;
 
         var previous = owner.Mappings.FirstOrDefault(mapping => Same(mapping.Source, source));

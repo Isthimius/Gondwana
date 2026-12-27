@@ -234,6 +234,8 @@ public sealed partial class CompositionTests
         var image = (Bitmap)Assert.Single(Descendants(preview).OfType<PictureBox>()).Image!;
         Assert.Equal(0, image.GetPixel(8, 8).A);
         Assert.False(((ToolStripComboBox)Private(preview, "_resources")).Available);
+        FinishPreview(preview.ShowAssetAsync(archive, AssetTypes.TilesheetDefinition, "multi", "multi", definitionIndex: 1));
+        Assert.Equal(1, definitions.SelectedIndex);
     });
 
     [Fact]
@@ -516,6 +518,9 @@ public sealed partial class CompositionTests
         Assert.False(resources.Available);
         Assert.Equal("theme", Source().Key);
         Assert.Null(Private(Assert.Single(Descendants(preview).OfType<AudioPreviewControl>()), "_handle"));
+
+        FinishPreview(preview.ShowAssetAsync(archive, AssetTypes.AudioDefinition, "sounds", "sounds", resourceIndex: 1));
+        Assert.Equal("second", Source().Key);
 
         AudioPreviewSource Source() => (AudioPreviewSource)Private(
             Assert.Single(Descendants(preview).OfType<AudioPreviewControl>()), "_source");

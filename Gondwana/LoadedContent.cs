@@ -1,3 +1,4 @@
+using Gondwana.Assets;
 using Gondwana.Audio;
 using Gondwana.Audio.GSND;
 using Gondwana.Drawing.Animation;
@@ -12,6 +13,34 @@ namespace Gondwana;
 public sealed class LoadedContent
 {
     internal LoadedContent() { }
+
+    // Only archives the loader opened while resolving external images, never its caller-owned input.
+    internal IReadOnlyList<AssetsFile> OpenedArchives { get; init; } = [];
+
+    // Capture the exact instances before exposing the result's collection views to the caller.
+    internal void TrackStartupCleanup(Stack<Action> cleanup)
+    {
+        foreach (var opened in OpenedArchives)
+            cleanup.Push(opened.Dispose);
+
+        foreach (var sheet in Tilesheets)
+            cleanup.Push(() => TilesheetRegistry.Instance.Remove(sheet.Name, sheet, dispose: true));
+
+        foreach (var cycle in Cycles)
+            cleanup.Push(() => AnimationManager.Instance.RollbackRegistration(cycle, previous: null));
+
+        foreach (var machine in StateMachines)
+            cleanup.Push(() => AnimationManager.Instance.UnregisterStateMachine(machine));
+
+        foreach (var template in SpriteTemplates)
+            cleanup.Push(() => SpriteManager.Instance.RemoveTemplate(template));
+
+        foreach (var scene in Scenes.Values)
+            cleanup.Push(scene.Dispose);
+
+        foreach (var resource in AudioResources)
+            cleanup.Push(resource.Dispose);
+    }
 
     /// <summary>Gets the containing directory for relative media references, or null for an unnamed stream.</summary>
     public string? BaseDirectory { get; internal init; }

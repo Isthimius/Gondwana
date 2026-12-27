@@ -453,7 +453,16 @@ The outer shell owns global tools and documents. Each editor owns its own panes.
 
 For example, the Scene editor owns panes such as Scene structure, Scene preview, source browsers, Properties, Tile properties, and Validation. Those panes stay inside the Scene document instead of becoming global Studio windows.
 
+Each GAF document owns **Assets**, **Preview** and **Validation**. In **Assets**, expand a file to see its definitions. For example, `bear.gts` can contain the tilesheet `bear`. Expand a `.gani` file to see animations and state machines, then expand a machine to see its states. Use the file row for archive operations.
+
+Choose **View → Validation** to check the GAF. The tab starts beside **Preview** and can dock elsewhere within that document. **Validate draft** is available only when there are unsaved changes. **Validate saved** checks the file on disk. Both checks leave the archive unchanged.
+
+By default, both checks follow explicit paths to loose files and entries in other GAFs. A working external reference gets an amber warning. Missing or ambiguous targets, invalid frames and key collisions are errors. Select **Require self-contained GAF** to test whether the archive has its own dependencies before distributing it. The game still needs to load any external definitions before the assets that use them.
+
+Right-click a warning to copy a resolved dependency into the active GAF. You can also drag a file row between two **Assets** grids or use **Ctrl+C** and **Ctrl+V**. Save the source first. Review which dependencies to include and which destination references to update. The copy stays in the destination draft until you save. See [Copy between GAFs](Standalone-Desktop-Tools#copy-between-gafs).
+
 The **View** menu can restore global tools and hidden panes belonging to the active editor.
+
 ## Layout persistence
 
 DockPanelSuite layouts are stored per user under:
@@ -568,7 +577,7 @@ The deprecated Avalonia Studio prototype and its duplicate editor stack have bee
 
 Open the destination archive in Studio or the standalone Assets editor. Save edits to loose files first. Both editors read the files from disk.
 
-1. Choose **Add / Import** for one or more files, or drag a loose file from Studio’s **Working Directory** or the standalone **Asset files** tree onto the open archive’s grid or **Preview**. You can drag directly from Studio to a separate standalone window. Windows File Explorer also supports dropping several files at once. Folders, archives, packed entries and individual definition members are excluded from file drops.
+1. Choose **Add / Import** for one or more files, or drag a loose file from Studio’s **Working Directory** or the standalone **Asset files** tree onto the open archive’s grid or **Preview**. You can drag directly from Studio to a separate standalone window. Windows File Explorer also supports dropping several files at once. This loose-file workflow excludes folders, archives and individual definition members. Dragging a saved entry from another **Assets** grid opens the separate copy review.
 2. Check each **Asset type** and **Destination entry**. GTS, GANI, GSCN, GSPR, GSND and GVID keep their native types. You can correct inferred media types and the `Misc` fallback for unknown files. To target an existing entry directly, start with **Replace** instead. This locks the selected type and name.
 3. Choose **Add…** or **Move…** to preview the changes. The editor warns when both the type and entry name match an existing entry. To keep both versions, change the destination name in **Add / Import**. If the preview lists replacements, the confirmation reads **Add and replace** or **Move and replace**. **Cancel** at either step leaves the archive and loose files unchanged.
 
@@ -592,6 +601,30 @@ Exact typed packed references can reuse existing members. Logical references req
 The importer follows explicit file references recursively. It does not scan neighboring folders or game code to guess missing sources. Include the relevant files in the selection or author explicit sources. Referenced external archives use the destination password when opening is required; archives requiring a different password are not supported by this workflow. URI resources are not downloaded.
 
 The shared `Gondwana.Tooling.Assets` library prepares the additions and replacements against a snapshot. If the archive changes after preview, prepare a new plan. Cancellation or an ordinary write failure rolls back attempted additions and restores replaced bytes, preserving unrelated edits. Apply the plan on the editor thread. The in-memory operation provides no concurrent-writer synchronization or crash recovery.
+
+## Pack All
+
+Use **File → Pack All** to move the saved content in the current **Working Directory** into one new or existing `.gaf`. You can start with no open documents. Pack All works with or without a scene and preserves your existing asset keys.
+
+1. Save and close your authoring documents. The destination GAF can stay open if it is saved and current. Close affected files in other applications too.
+2. Choose **File → Pack All**. Leave **Include subdirectories** unchecked to move only files directly in the Working Directory. Check it to include nested definitions and their referenced media.
+3. Select **Choose GAF…** and pick a destination. Choosing an existing file preserves unrelated entries. Studio can ask for a password when opening a protected archive or creating a new one.
+4. Check the preview. It identifies the destination, counts by type, originals to remove, exact entries to replace, references to update and skipped content. Check any dependent archives listed for updates. If the files change, review the new preview before continuing.
+5. Choose **Move files to GAF** or **Move files to GAF and replace entries**. **Cancel** keeps the files as they are. To keep the loose originals and add copies, use [Add / Import → Add](#semantic-gaf-add--import) instead.
+
+With **Include subdirectories** checked, if `levels/harbor.gscn` and `levels/main.gscn` use the same tower, both scenes can reference the same packed `actors/tower.gspr`. Studio preserves their scene IDs, template keys and individual placements. The relative folder names become part of each entry name.
+
+| Content in the Working Directory | What Pack All does |
+| --- | --- |
+| Loose `.gts`, `.gani`, `.gspr`, `.gscn` and `.gsnd` | Includes all members in the selected folders, even unplaced templates and definitions used only by game code. The normal [discovery exclusions](Reference-Relocation#scope-and-credentials) apply. |
+| Loose `.gvid` | Includes these when the Video Editor is active. Otherwise they remain loose, along with media used only by those definitions. Studio still checks shared references. |
+| Referenced local media | Moves each file in the selected folders once and adds an entry for each required asset type. Unrelated media and source code stay in place. |
+| Subdirectories when unchecked | Keeps nested files in place. If `bear.gts` references `art/bear.png`, that image stays loose and the packed definition still points to it. Studio still checks nested documents and lists any reference updates in the review. |
+| Packed dependencies and remote media | Keeps existing packed sources in their archives and preserves URIs without downloading them. |
+
+Resolve missing, ambiguous or inaccessible inputs before retrying. If a required loose file falls outside the working directory, relocate it and update its references, or choose a broader working directory and review everything that would move. **Review paths in game code and external projects separately.** Studio cannot discover arbitrary C# file references.
+
+Confirmation writes the reviewed changes directly to disk, outside Undo. Studio installs the destination and dependent updates before removing the originals, then refreshes the Working Directory and opens or reloads the destination GAF. If Studio reports that the move committed but refresh failed, reopen the saved archive and refresh the Working Directory. See [transaction recovery](Reference-Relocation#transactions-and-recovery) for interrupted writes.
 
 ## Reference-aware content moves
 

@@ -252,7 +252,15 @@ public sealed partial class MainForm : Form
 
         try
         {
-            _tabs.Open(path, OpenArchive);
+            var opened = _tabs.Open(path, OpenArchive);
+
+            // The previous archive can still own focus through its inner dock panel.
+            // Route the shell's commands to the opened document after its panes are attached.
+            if (!_session.IsRestoring && ActiveEditor != opened)
+            {
+                opened.Activate();
+                opened.Editor.Focus();
+            }
         }
         catch (OperationCanceledException) when (!_session.IsRestoring)
         {

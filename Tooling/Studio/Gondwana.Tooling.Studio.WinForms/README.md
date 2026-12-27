@@ -211,6 +211,26 @@ working directory and choose **Add New …**. **File > Open…** opens an existi
 file directly. Each document has its own editor panes; use **View** to reveal
 hidden panes.
 
+In a GAF document, expand a file in **Assets** to inspect its definitions.
+For example, a `.gani` file lists animations and state machines. Expand a
+machine to see its states. Select the file row for archive operations.
+
+Choose **View → Validation** to check the archive. The pane starts beside
+**Preview** and docks within the GAF document. **Validate draft** is available
+only while the archive has unsaved changes. **Validate saved** checks the file
+on disk.
+
+Both checks follow explicit references to loose files and other GAFs. Resolved
+external dependencies appear in amber. Missing or ambiguous references and
+duplicate keys remain errors. Select **Require self-contained GAF** for an
+isolated check before sharing the archive.
+
+Right-click an external warning to copy the dependency into the active draft.
+You can also drag a saved file row between **Assets** grids or use **Ctrl+C**
+and **Ctrl+V**. Review dependencies and matching destination references before
+copying. The source stays unchanged. Save the destination to persist the edit.
+See [Copy between archives](../Gondwana.Tooling.Studio.Assets.WinForms/README.md#copy-between-archives).
+
 **Save** writes the active document, **Save As** chooses a new destination,
 and `*` on a tab indicates unsaved changes. Closing a dirty document prompts
 you to save or discard its changes. **Save All** saves modified documents in
@@ -231,6 +251,19 @@ unchanged. Existing destinations and case-only renames are rejected. Packed entr
 nodes do not offer this physical-file command; use the archive editor's
 **Rename / Move…** for individual entries. References outside the selected scope
 and arbitrary game code are not rewritten.
+
+## Pack All
+
+**File → Pack All** moves loose native definitions and their referenced local
+media from the Working Directory into a new or existing GAF. **Include
+subdirectories** starts unchecked. Check it to move nested definitions and
+their media. Studio checks nested references in either case and shows any
+updates or loose dependencies in the review. Save and close
+other documents first. Check the files to remove, references to update and any
+exact replacements before confirming. The move commits directly to disk and
+opens or reloads the destination. Use **Add / Import → Add** to keep originals.
+See the [Pack All walkthrough](../../../docs/wiki/Gondwana-Studio.md#pack-all)
+for scope, video support and recovery.
 
 ## Editing packed definitions
 

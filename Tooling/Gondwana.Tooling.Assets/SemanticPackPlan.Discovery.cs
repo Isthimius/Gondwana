@@ -1,10 +1,12 @@
 using Gondwana.Assets;
+using Gondwana.Drawing.Animation;
 
 namespace Gondwana.Tooling.Assets;
 
 internal sealed partial class SemanticPackPlan
 {
     private Func<AssetLocation?, AssetTypes, string?, string, bool, Entry?>? _referenceResolver;
+    private bool _discovering;
     private string _referenceMember = "";
     private Action<Exception>? _discoveryProblem;
     private Action<string, string, string>? _externalReference;
@@ -17,6 +19,7 @@ internal sealed partial class SemanticPackPlan
     /// <param name="cancellation">Cancellation token.</param>
     /// <param name="failed">Optional diagnostic receiver for inspection that continues past unresolved references.</param>
     /// <param name="external">Optional observer for URI references, which are never fetched.</param>
+    /// <param name="resolvedMachine">Receives the referring member and the exact GANI machine selected for it.</param>
     /// <returns>The validated authoring document with inferred source metadata, if native.</returns>
     internal static PackDefinitionDocument? Discover(
         AssetLocation owner,
@@ -25,7 +28,8 @@ internal sealed partial class SemanticPackPlan
         Action<DefinitionReference> observe,
         CancellationToken cancellation,
         Action<DefinitionReference?, Exception>? failed = null,
-        Action<string, string, string>? external = null)
+        Action<string, string, string>? external = null,
+        Action<string, AnimationStateMachineDefinition>? resolvedMachine = null)
     {
         var plan = new SemanticPackPlan(
             Path.GetDirectoryName(owner.Path)!,
@@ -75,13 +79,16 @@ internal sealed partial class SemanticPackPlan
                         ReferenceProblemKind.Missing,
                         $"Missing logical member '{selector}' in {resolved.Location}.");
 
-                observe(
-                    new(
-                        owner,
-                        plan._referenceMember,
-                        resolved.Location,
-                        selector,
-                        label));
+                observe(reference);
+
+                // A cycle can share a key with a machine. Keep the typed match and the authored source.
+                if (stateMachine && selector is not null && resolvedMachine is not null)
+                {
+                    var machine = target.Document!.Members().Select(item => item.Member)
+                        .OfType<AnimationStateMachineDefinition>()
+                        .Single(item => string.Equals(item.Key, selector, StringComparison.OrdinalIgnoreCase));
+                    resolvedMachine(plan._referenceMember, machine);
+                }
 
                 return target;
             }
@@ -95,6 +102,7 @@ internal sealed partial class SemanticPackPlan
             }
         };
 
+        plan._discovering = true;
         plan.Analyze(entry);
         return entry.Document;
     }

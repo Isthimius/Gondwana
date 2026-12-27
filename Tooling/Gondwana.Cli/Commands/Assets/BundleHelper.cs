@@ -30,7 +30,7 @@ internal static class BundleHelper
         // Validate before loading because the runtime intentionally ignores unknown
         // entries and collapses duplicate keys for ordinary application usage.
         AssetsFile.Validate(path, password, testData);
-        var bundle = AssetsFile.LoadOrCreate(path, password);
+        var bundle = AssetsFile.LoadOrCreate(path, password, encrypt: false, register: false);
 
         try
         {

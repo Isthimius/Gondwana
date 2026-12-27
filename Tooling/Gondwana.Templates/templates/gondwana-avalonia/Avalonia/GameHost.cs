@@ -1,6 +1,7 @@
 using Gondwana.Avalonia.Hosting;
 using Gondwana.Avalonia.Rendering;
 using Gondwana.Scenes;
+using Microsoft.Extensions.Logging;
 using GameRuntime = MyGame.Shared.Game;
 using MyGame.Shared;
 
@@ -82,11 +83,45 @@ internal sealed class GameHost : AvaloniaBitmapGameHost
 
     #region Content and scene graph
 
+    public bool IsContentLoaded { get; private set; }
+
+    internal async Task InitializeAsync(LogLevel logLevel, CancellationToken cancellationToken)
+    {
+        await ReadStartupAssetsAsync(cancellationToken);
+
+        // Resume on the UI thread for registration, binding, and engine startup.
+        cancellationToken.ThrowIfCancellationRequested();
+        Initialize(logLevel: logLevel);
+    }
+
+    private Task ReadStartupAssetsAsync(CancellationToken cancellationToken)
+    {
+//-:cnd:noEmit
+#if GONDWANA_PACK_HOST
+        var directory = Path.Combine(AppContext.BaseDirectory, "assets");
+        return _game.Content.ReadAssetsAsync(
+            (path, token) => File.ReadAllBytesAsync(Path.Combine(directory, path), token),
+            cancellationToken);
+#else
+        // Older Shared projects open the archive synchronously during LoadAssets.
+        return Task.CompletedTask;
+#endif
+//+:cnd:noEmit
+    }
+
     /// <inheritdoc/>
     protected override void LoadAssets()
     {
+//-:cnd:noEmit
+#if GONDWANA_PACK_HOST
+        _game.Content.LoadAll(LoadStartupArchive);
+#else
+        // The legacy loader uses FileStream.Name to resolve references relative to the archive.
         using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "assets", GameContent.ArchiveName));
         _game.Content.LoadAssets(stream);
+#endif
+//+:cnd:noEmit
+        IsContentLoaded = true;
     }
 
     /// <inheritdoc/>
@@ -141,6 +176,7 @@ internal sealed class GameHost : AvaloniaBitmapGameHost
     /// <inheritdoc/>
     protected override void OnDisposing()
     {
+        IsContentLoaded = false;
         _game.OnDisposing();
         base.OnDisposing();
     }

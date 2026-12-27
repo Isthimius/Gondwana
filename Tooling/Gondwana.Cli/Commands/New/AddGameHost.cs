@@ -29,7 +29,11 @@ internal static class AddGameHost
         {
             var staged = new GameSolution(staging, game.Name);
             Generate(staged, platform, backbuffer, skipWorkload);
-            ConfigurePackages(new ProjectPackages(staged.ProjectPath(platform)), version);
+            var host = new ProjectPackages(staged.ProjectPath(platform));
+            ConfigurePackages(host, version);
+
+            // The installed host will import from the existing game's Shared directory.
+            host.CheckPackTargets(game.ProjectPath(platform));
             Install(game, staged, platform);
         }
         finally
