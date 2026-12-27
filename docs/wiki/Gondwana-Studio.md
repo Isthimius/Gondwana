@@ -457,6 +457,10 @@ Each GAF document owns **Assets**, **Preview** and **Validation**. In **Assets**
 
 Choose **View → Validation** to check the GAF. The tab starts beside **Preview** and can dock elsewhere within that document. **Validate draft** is available only when there are unsaved changes. **Validate saved** checks the file on disk. Both checks leave the archive unchanged.
 
+By default, both checks follow explicit paths to loose files and entries in other GAFs. A working external reference gets an amber warning. Missing or ambiguous targets, invalid frames and key collisions are errors. Select **Require self-contained GAF** to test whether the archive has its own dependencies before distributing it. The game still needs to load any external definitions before the assets that use them.
+
+Right-click a warning to copy a resolved dependency into the active GAF. You can also drag a file row between two **Assets** grids or use **Ctrl+C** and **Ctrl+V**. Save the source first. Review which dependencies to include and which destination references to update. The copy stays in the destination draft until you save. See [Copy between GAFs](Standalone-Desktop-Tools#copy-between-gafs).
+
 The **View** menu can restore global tools and hidden panes belonging to the active editor.
 
 ## Layout persistence

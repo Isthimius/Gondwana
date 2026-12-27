@@ -220,6 +220,17 @@ Choose **View → Validation** to check the archive. The pane starts beside
 only while the archive has unsaved changes. **Validate saved** checks the file
 on disk.
 
+Both checks follow explicit references to loose files and other GAFs. Resolved
+external dependencies appear in amber. Missing or ambiguous references and
+duplicate keys remain errors. Select **Require self-contained GAF** for an
+isolated check before sharing the archive.
+
+Right-click an external warning to copy the dependency into the active draft.
+You can also drag a saved file row between **Assets** grids or use **Ctrl+C**
+and **Ctrl+V**. Review dependencies and matching destination references before
+copying. The source stays unchanged. Save the destination to persist the edit.
+See [Copy between archives](../Gondwana.Tooling.Studio.Assets.WinForms/README.md#copy-between-archives).
+
 **Save** writes the active document, **Save As** chooses a new destination,
 and `*` on a tab indicates unsaved changes. Closing a dirty document prompts
 you to save or discard its changes. **Save All** saves modified documents in

@@ -69,7 +69,7 @@ internal static class AssetOperationDialog
         return preview;
     }
 
-    internal static void ConfigureReview(
+    internal static (ValidationTextBox Text, Button Commit) ConfigureReview(
         Form preview,
         string title,
         IEnumerable<string> lines,
@@ -131,5 +131,6 @@ internal static class AssetOperationDialog
 
         text.SetDiagnostics(messages);
         text.ScrollToCaret();
+        return (text, commit);
     }
 }

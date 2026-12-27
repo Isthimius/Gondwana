@@ -7,9 +7,14 @@ using Gondwana.Video.GVID;
 namespace Gondwana.Tooling.Assets;
 
 /// <summary>A pack issue with a stable category and the physical source that needs attention.</summary>
-public sealed record AssetPackDiagnostic(string Code, string Source, string Message, bool IsWarning = false);
+public sealed record AssetPackDiagnostic(string Code, string Source, string Message, bool IsWarning = false)
+{
+    /// <summary>The resolved file or typed archive entry for an external dependency warning.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public AssetLocation? ExternalLocation { get; init; }
+}
 
-/// <summary>Offline validation results. Only a successful report can be used as a load plan.</summary>
+/// <summary>Offline validation results. Authoring checks do not produce a runtime load order.</summary>
 public sealed record AssetPackReport(
     IReadOnlyList<string> LoadOrder,
     IReadOnlyList<AssetPackDiagnostic> Diagnostics)
@@ -17,7 +22,7 @@ public sealed record AssetPackReport(
     public bool IsValid => Diagnostics.All(issue => issue.IsWarning);
 }
 
-/// <summary>Inspects a bounded set of archives, independently of the authoring workspace and runtime registries.</summary>
+/// <summary>Checks archive contents and dependencies without registering any runtime assets.</summary>
 public static class AssetPackValidator
 {
     /// <summary>Checks whether a single archive has everything it needs.</summary>
@@ -29,7 +34,23 @@ public static class AssetPackValidator
 
     /// <summary>Checks the open archive in memory. The caller retains ownership.</summary>
     public static AssetPackReport Validate(AssetsFile archive, CancellationToken cancellation = default) =>
-        Inspect([archive.SourcePath ?? "draft.gaf"], archive, null, cancellation);
+        Inspect([archive.SourcePath ?? "draft.gaf"], new(archive), null, cancellation);
+
+    /// <summary>Checks a saved archive and follows explicit dependencies in loose files and other archives.</summary>
+    public static AssetPackReport ValidateAuthoring(
+        string path,
+        Func<string, string?>? credentials = null,
+        CancellationToken cancellation = default) =>
+        Inspect([path], new(null, FollowExternal: true), credentials, cancellation);
+
+    /// <summary>Checks the draft and its external dependencies without reloading the draft from disk.</summary>
+    public static AssetPackReport ValidateAuthoring(
+        AssetsFile archive,
+        Func<string, string?>? credentials = null,
+        CancellationToken cancellation = default) =>
+        Inspect([archive.SourcePath ?? "draft.gaf"], new(archive, FollowExternal: true), credentials, cancellation);
+
+    private sealed record EditorInput(AssetsFile? Draft, bool FollowExternal = false);
 
     /// <summary>Checks the selected archives in load order, followed by the game.</summary>
     public static AssetPackReport ValidateGame(
@@ -50,11 +71,13 @@ public static class AssetPackValidator
 
     private static AssetPackReport Inspect(
         IEnumerable<string> paths,
-        AssetsFile? draft,
+        EditorInput? editor,
         Func<string, string?>? credentials,
         CancellationToken cancellation,
         IReadOnlyDictionary<string, byte[]>? candidates = null)
     {
+        var draft = editor?.Draft;
+        Func<string, string?>? externalCredentials = editor?.FollowExternal is true ? credentials ?? (_ => null) : null;
         var problems = new List<AssetPackDiagnostic>();
         var order = new List<string>();
         var seen = new HashSet<string>(DefinitionReferenceDiscovery.Paths);
@@ -76,8 +99,10 @@ public static class AssetPackValidator
 
                 // LoadAll can use definitions in this archive and previously loaded archives.
                 available.AddRange(pack.Entries);
-                Check(pack, available, keys, problems, cancellation);
-                order.Add(source);
+                Check(pack, available, keys, problems, cancellation, externalCredentials);
+
+                if (externalCredentials is null)
+                    order.Add(source);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -129,13 +154,16 @@ public static class AssetPackValidator
         IEnumerable<DefinitionReferenceDiscovery.Content> allowed,
         Dictionary<(string Kind, string Key), string> keys,
         List<AssetPackDiagnostic> problems,
-        CancellationToken cancellation)
+        CancellationToken cancellation,
+        Func<string, string?>? externalCredentials)
     {
-        var scan = new DefinitionReferenceDiscovery(pack.Path, allowed, cancellation);
+        var scan = new DefinitionReferenceDiscovery(pack.Path, allowed, cancellation, externalCredentials);
         var diagnostics = new ProjectContentDiagnostics();
         var collections = new Dictionary<(string Kind, string Key), string>();
+        var pending = new Queue<DefinitionReferenceDiscovery.Content>(pack.Entries);
+        var external = new HashSet<string>(StringComparer.Ordinal);
 
-        foreach (var entry in pack.Entries)
+        while (pending.TryDequeue(out var entry))
         {
             cancellation.ThrowIfCancellationRequested();
 
@@ -143,12 +171,13 @@ public static class AssetPackValidator
                 continue;
 
             var source = entry.Location.ToString();
+            var first = scan.Found.Count;
+            var owner = externalCredentials is null ? null : entry.Location.Path;
 
             try
             {
-                var first = scan.Found.Count;
                 entry.Document = SemanticPackPlan.Discover(
-                    entry.Location, entry.Bytes, Resolve, scan.Found.Add, cancellation,
+                    entry.Location, entry.Bytes, Resolve, Observe, cancellation,
                     (reference, error) => problems.Add(new("pack.reference", reference?.ReferencePath ?? source, error.Message)),
                     (member, uri, field) => problems.Add(new("pack.uri", source, $"{member}.{field} uses external URI {uri}.", true)));
 
@@ -168,7 +197,7 @@ public static class AssetPackValidator
                             break;
                         case AnimationStateMachineDefinition machine:
                             Register("state machine", identity, ignoreCase: true);
-                            CheckTransitions(machine, scan, source, problems);
+                            CheckTransitions(machine, ResolveClip, source, problems);
                             break;
                         default:
                             var type = entry.Location.AssetType;
@@ -186,16 +215,52 @@ public static class AssetPackValidator
 
             (AssetLocation, byte[]) Resolve(AssetLocation? location, AssetTypes type, string? selector, bool machine)
             {
-                // Native paths guide the editor. Runtime lookup uses the logical key. A stale
-                // hint is recoverable only if a selected archive supplies the key.
-                var logical = selector is not null && PackDefinitionDocument.IsNative(type);
-                var dependency = scan.Resolve(logical ? null : location, type, selector, machine);
+                // Authoring follows the exact typed source. Runtime checks use registered keys.
+                var logical = owner is null && selector is not null && PackDefinitionDocument.IsNative(type);
+                var dependency = scan.Resolve(logical ? null : location, type, selector, machine, owner);
 
                 if (logical && location is not null && !DefinitionReferenceDiscovery.Same(location, dependency.Location))
                     problems.Add(new("pack.hint", source,
                         $"Stale source {location} for '{selector}'. Found {dependency.Location}.", true));
 
                 return (dependency.Location, dependency.Bytes);
+            }
+
+            void Observe(DefinitionReference reference)
+            {
+                scan.Found.Add(reference);
+                var target = reference.Target;
+
+                if (owner is null || DefinitionReferenceDiscovery.Paths.Equals(target.Path, pack.Path) ||
+                    !external.Add(DefinitionReferenceDiscovery.Key(target)))
+                {
+                    return;
+                }
+
+                // Only follow reachable documents. The other GAF may have unrelated or conflicting assets.
+                bool native = PackDefinitionDocument.IsNative(target.AssetType);
+
+                if (native)
+                    pending.Enqueue(scan.Resolve(target, target.AssetType, reference.Selector));
+
+                if (DefinitionReferenceDiscovery.Paths.Equals(target.Path, owner))
+                    return;
+
+                var advice = native
+                    ? "Load this definition before its consumers at runtime, or copy it into this GAF."
+                    : "Keep this file accessible, or copy the resource into this GAF.";
+                problems.Add(new("pack.external", reference.ReferencePath, $"External dependency {target}. {advice}", true)
+                {
+                    ExternalLocation = target
+                });
+            }
+
+            DefinitionReferenceDiscovery.Content ResolveClip(string key)
+            {
+                var target = owner is null ? null : scan.Found.Skip(first).FirstOrDefault(reference =>
+                    reference.Target.AssetType == AssetTypes.AnimationDefinition &&
+                    string.Equals(reference.Selector, key, StringComparison.OrdinalIgnoreCase))?.Target;
+                return scan.Resolve(target, AssetTypes.AnimationDefinition, key, archivePath: owner);
             }
 
             void RegisterCollection(string kind, string key)
@@ -220,7 +285,7 @@ public static class AssetPackValidator
 
     private static void CheckTransitions(
         AnimationStateMachineDefinition machine,
-        DefinitionReferenceDiscovery scan,
+        Func<string, DefinitionReferenceDiscovery.Content> resolveClip,
         string source,
         List<AssetPackDiagnostic> problems)
     {
@@ -245,9 +310,9 @@ public static class AssetPackValidator
             if (!checkedKeys.Add(key))
                 return;
 
-            var entry = scan.Resolve(null, AssetTypes.AnimationDefinition, key);
+            var entry = resolveClip(key);
             var document = entry.Document ?? PackDefinitionDocument.Read(
-                AssetTypes.AnimationDefinition, entry.Bytes, entry.Location.AssetEntryName!);
+                AssetTypes.AnimationDefinition, entry.Bytes, entry.Location.AssetEntryName ?? entry.Location.Path);
             var cycle = document!.Members().Select(item => item.Member).OfType<AnimationDefinition>()
                 .Single(item => string.Equals(item.Key, key, StringComparison.OrdinalIgnoreCase));
             var context = $"Machine '{machine.Key}', transition cycle '{key}' from {entry.Location}";

@@ -174,23 +174,27 @@ public sealed class DefinitionReferenceDiscovery
         _ => ReferenceProblemKind.Invalid
     };
 
-    // Restrict physical reads and logical lookups to the archives supplied for validation.
+    // A snapshot is authoritative, even if the saved archive still contains a deleted entry.
     private readonly bool _snapshotOnly;
+    private readonly HashSet<string>? _snapshotPaths;
 
     internal DefinitionReferenceDiscovery(
         string scope,
         IEnumerable<Content> snapshots,
-        CancellationToken cancellation)
+        CancellationToken cancellation,
+        Func<string, string?>? externalCredentials = null)
     {
         Scope = scope;
         _scopeFiles = [];
-        _credentials = _ => null;
+        _credentials = externalCredentials ?? (_ => null);
         _cancellation = cancellation;
-        _snapshotOnly = true;
+        _snapshotOnly = externalCredentials is null;
+        _snapshotPaths = new(Paths) { scope };
 
         foreach (var content in snapshots)
         {
             cancellation.ThrowIfCancellationRequested();
+            _snapshotPaths.Add(content.Location.Path);
             var key = Key(content.Location);
             Contents.Add(key, content);
             Included.Add(key);
@@ -588,18 +592,19 @@ public sealed class DefinitionReferenceDiscovery
             return result;
 
         var bytes = Read(path);
-        var password = _credentials(path);
 
         try
         {
             using var zip = new ZipFile(new MemoryStream(bytes));
             bool encrypt = zip.Cast<ZipEntry>().Any(entry => entry.AESKeySize > 0);
+            bool encrypted = zip.Cast<ZipEntry>().Any(entry => entry.IsCrypted);
+            var password = _snapshotPaths is null || encrypted ? _credentials(path) : null;
 
             try
             {
                 AssetsFile.Validate(path, password);
             }
-            catch (Exception ex) when (zip.Cast<ZipEntry>().Any(entry => entry.IsCrypted))
+            catch (Exception ex) when (encrypted)
             {
                 throw new ReferenceInspectionException(
                     ReferenceProblemKind.Authentication,
@@ -642,8 +647,14 @@ public sealed class DefinitionReferenceDiscovery
     /// <param name="type">Required type.</param>
     /// <param name="selector">Required member identity when applicable.</param>
     /// <param name="stateMachine">Whether the selector identifies a GANI machine.</param>
+    /// <param name="archivePath">Restrict logical lookup to an already opened dependency's own archive.</param>
     /// <returns>The matching resource.</returns>
-    internal Content Resolve(AssetLocation? location, AssetTypes type, string? selector, bool stateMachine = false)
+    internal Content Resolve(
+        AssetLocation? location,
+        AssetTypes type,
+        string? selector,
+        bool stateMachine = false,
+        string? archivePath = null)
     {
         _cancellation.ThrowIfCancellationRequested();
 
@@ -653,13 +664,12 @@ public sealed class DefinitionReferenceDiscovery
                 ? StringComparer.OrdinalIgnoreCase
                 : StringComparer.Ordinal;
 
-            var matches = Included.Select(key => Contents[key]).Where(c => c.Location.AssetType == type &&
-                                                                           PackDefinitionDocument
-                                                                               .Read(
-                                                                                   type,
-                                                                                   c.Bytes,
-                                                                                   c.Location.AssetEntryName ??
-                                                                                   c.Location.Path)?.ContainsMember(selector!, comparer, stateMachine) == true).ToArray();
+            var scope = archivePath is null
+                ? Included.Select(key => Contents[key])
+                : Contents.Values.Where(c => Paths.Equals(c.Location.Path, archivePath));
+            var matches = scope.Where(c => c.Location.AssetType == type &&
+                PackDefinitionDocument.Read(type, c.Bytes, c.Location.AssetEntryName ?? c.Location.Path)
+                    ?.ContainsMember(selector!, comparer, stateMachine) == true).ToArray();
 
             if (matches.Length != 1)
                 throw new ReferenceInspectionException(
@@ -672,7 +682,7 @@ public sealed class DefinitionReferenceDiscovery
         if (Contents.TryGetValue(Key(location), out var found))
             return found;
 
-        if (_snapshotOnly)
+        if (_snapshotOnly || _snapshotPaths?.Contains(location.Path) == true)
             throw new ReferenceInspectionException(
                 ReferenceProblemKind.Missing,
                 $"Missing packed resource {location} in the archives being validated.");
@@ -691,7 +701,12 @@ public sealed class DefinitionReferenceDiscovery
         if (Native(inferred) && inferred != type)
             throw new InvalidDataException($"Incompatible dependency type: {location}.");
 
-        return new(location, Read(location.Path));
+        var loose = new Content(location, Read(location.Path));
+
+        if (_snapshotPaths is not null)
+            Contents.Add(Key(location), loose);
+
+        return loose;
     }
 
     /// <summary>Resolve explicit destination selectors against incoming members, retaining loose origins for analysis.</summary>

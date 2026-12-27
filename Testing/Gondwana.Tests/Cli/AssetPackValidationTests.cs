@@ -1,6 +1,7 @@
 using System.Text;
 using Gondwana.Assets;
 using Gondwana.Tooling.Assets;
+using SkiaSharp;
 
 namespace Gondwana.Tests.Cli;
 
@@ -110,6 +111,99 @@ public sealed class AssetPackValidationTests : IDisposable
             """);
         var report = AssetPackValidator.Validate(pack);
         Assert.Contains(report.Diagnostics, issue => issue.Message.Contains("sound.wav", StringComparison.Ordinal));
+        Assert.False(report.IsValid);
+
+        var authoring = AssetPackValidator.ValidateAuthoring(pack);
+        var warning = Assert.Single(authoring.Diagnostics);
+        Assert.True(authoring.IsValid);
+        Assert.Empty(authoring.LoadOrder);
+        Assert.Equal("pack.external", warning.Code);
+        Assert.Equal(Path.Combine(_root, "sound.wav"), warning.ExternalLocation?.Path);
+        Assert.Null(warning.ExternalLocation?.AssetEntryName);
+        File.Delete(Path.Combine(_root, "sound.wav"));
+        Assert.False(AssetPackValidator.ValidateAuthoring(pack).IsValid);
+    }
+
+    [Fact]
+    public void AuthoringFollowsOnlyReferencedEntriesAndChecksTheirDependenciesOnce()
+    {
+        var art = Save("art", "bee.gts", """
+            {"Name":"bee","Image":{"AssetsFilePath":"art.gaf","AssetEntryName":"bee.png"},
+             "Regions":[{"Name":"default","Area":"0, 0, 16, 16","TileSize":"16, 16"}]}
+            """);
+
+        using (var provider = AssetsFile.LoadOrCreate(art, null, false, register: false))
+        {
+            Add(provider, "unrelated.gspr", """{"Key":"tower"}""");
+            using var bitmap = new SKBitmap(16, 16);
+            using var image = SKImage.FromBitmap(bitmap);
+            using var png = image.Encode(SKEncodedImageFormat.Png, 100);
+            using var stream = new MemoryStream(png.ToArray());
+            provider.Add(AssetTypes.Image, "bee.png", stream);
+            provider.Save();
+        }
+
+        var path = Save("game", "actor.gspr", """{"Key":"tower"}""");
+        using var game = AssetsFile.LoadOrCreate(path, null, false, register: false);
+        Add(game, "bee.gani", """
+            {"Definitions":[
+              {"Key":"bee.idle","ThrottleTime":0.1,"Frames":[{"Tilesheet":"bee","RegionName":"default","XTile":0,"YTile":0}],
+               "TilesheetSources":[{"Tilesheet":"bee","Kind":"PackedDefinitionFile","AssetsFilePath":"art.gaf","AssetEntryName":"bee.gts"}]},
+              {"Key":"bee.move","ThrottleTime":0.1,"Frames":[{"Tilesheet":"bee","RegionName":"default","XTile":0,"YTile":0}],
+               "TilesheetSources":[{"Tilesheet":"bee","Kind":"PackedDefinitionFile","AssetsFilePath":"art.gaf","AssetEntryName":"bee.gts"}]}
+            ]}
+            """);
+        Assert.Empty(AssetPackValidator.ValidateAuthoring(path).Diagnostics);
+        Assert.False(AssetPackValidator.Validate(game).IsValid);
+        var draft = AssetPackValidator.ValidateAuthoring(game, _ => throw new InvalidOperationException("Unexpected prompt"));
+        Assert.True(draft.IsValid, string.Join(Environment.NewLine, draft.Diagnostics));
+        var warning = Assert.Single(draft.Diagnostics);
+        Assert.Equal("pack.external", warning.Code);
+        Assert.Equal(art, warning.ExternalLocation?.Path);
+        Assert.Equal("bee.gts", warning.ExternalLocation?.AssetEntryName);
+        game.Save();
+        Assert.True(AssetPackValidator.ValidateAuthoring(path).IsValid);
+
+        using (var provider = AssetsFile.LoadOrCreate(art, null, false, register: false))
+        {
+            provider.Remove(AssetTypes.Image, "bee.png");
+            provider.Save();
+        }
+
+        var broken = AssetPackValidator.ValidateAuthoring(path);
+        Assert.Contains(broken.Diagnostics, issue => !issue.IsWarning && issue.Message.Contains("bee.png", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ExplicitLooseDefinitionMustContainTheSelectedMember()
+    {
+        var actor = Path.Combine(_root, "tower.gspr");
+        var path = Save("maps", "main.gscn", """
+            {"ID":"main","Layers":[{"ID":"actors","Columns":1,"Rows":1,"Sprites":[{"TemplateKey":"tower"}]}],
+             "SpriteSources":[{"TemplateKey":"tower","Kind":"LooseDefinitionFile","GsprPath":"tower.gspr"}]}
+            """);
+        File.WriteAllText(actor, """{"Key":"tower"}""");
+        var report = AssetPackValidator.ValidateAuthoring(path);
+        Assert.True(report.IsValid, string.Join(Environment.NewLine, report.Diagnostics));
+        Assert.Equal(actor, Assert.Single(report.Diagnostics).ExternalLocation?.Path);
+        File.WriteAllText(actor, """{"Key":"other"}""");
+        Assert.False(AssetPackValidator.ValidateAuthoring(path).IsValid);
+    }
+
+    [Fact]
+    public void DraftCannotUseItsOwnDeletedEntryFromDiskOrAnUnrelatedArchive()
+    {
+        Save("other", "tower.gspr", """{"Key":"tower"}""");
+        var path = Save("maps", "main.gscn", """
+            {"ID":"main","Layers":[{"ID":"actors","Columns":1,"Rows":1,"Sprites":[{"TemplateKey":"tower"}]}],
+             "SpriteSources":[{"TemplateKey":"tower","Kind":"PackedDefinitionFile","AssetsFilePath":"maps.gaf","AssetEntryName":"tower.gspr"}]}
+            """);
+        using var draft = AssetsFile.LoadOrCreate(path, null, false, register: false);
+        Add(draft, "tower.gspr", """{"Key":"tower"}""");
+        draft.Save();
+        draft.Remove(AssetTypes.SpriteDefinition, "tower.gspr");
+        Assert.Empty(AssetPackValidator.ValidateAuthoring(path).Diagnostics);
+        Assert.False(AssetPackValidator.ValidateAuthoring(draft).IsValid);
     }
 
     [Fact]
