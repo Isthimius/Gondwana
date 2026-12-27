@@ -49,7 +49,7 @@ public sealed class AssetPackAllPlan
         }
     }
 
-    /// <summary>Plans a batch without modifying files, opening editors or registering engine resources.</summary>
+    /// <summary>Plans a recursive batch without modifying files, opening editors or registering engine resources.</summary>
     /// <param name="scope">Working directory whose definitions and inbound references should be inspected.</param>
     /// <param name="archivePath">New or existing GAF. Only exact typed matches can be replaced.</param>
     /// <param name="activeDefinitionTypes">Native document types with active editor registrations.</param>
@@ -61,6 +61,26 @@ public sealed class AssetPackAllPlan
         string scope,
         string archivePath,
         IEnumerable<AssetTypes> activeDefinitionTypes,
+        Func<string, string?>? credentials = null,
+        bool? encryptEmptyArchive = null,
+        CancellationToken cancellation = default) =>
+        Create(scope, archivePath, activeDefinitionTypes, true, credentials, encryptEmptyArchive, cancellation);
+
+    /// <summary>Plans a batch without modifying files, opening editors or registering engine resources.</summary>
+    /// <param name="scope">Working directory whose definitions and inbound references should be inspected.</param>
+    /// <param name="archivePath">New or existing GAF. Only exact typed matches can be replaced.</param>
+    /// <param name="activeDefinitionTypes">Native document types with active editor registrations.</param>
+    /// <param name="includeSubdirectories">Allow nested loose definitions and media to move.
+    /// The full working directory is always checked for references to moved files.</param>
+    /// <param name="credentials">Password provider for protected archives and the new destination.</param>
+    /// <param name="encryptEmptyArchive">Known protection setting for an existing, empty destination.</param>
+    /// <param name="cancellation">Cancels the scan or plan before any files change.</param>
+    /// <returns>A reviewable plan. Resolve outside loose dependencies before retrying.</returns>
+    public static AssetPackAllPlan Create(
+        string scope,
+        string archivePath,
+        IEnumerable<AssetTypes> activeDefinitionTypes,
+        bool includeSubdirectories,
         Func<string, string?>? credentials = null,
         bool? encryptEmptyArchive = null,
         CancellationToken cancellation = default)
@@ -107,14 +127,22 @@ public sealed class AssetPackAllPlan
         if (existing)
             scan.Include(destination, archive: true);
 
+        // Limit what can be retired without hiding nested consumers from reference repair.
+        bool InRoot(string path) => DefinitionReferenceDiscovery.Paths.Equals(Path.GetDirectoryName(path), scan.Scope);
+        bool CanMove(AssetLocation location) => includeSubdirectories || InRoot(location.Path);
+
         var loose = scan.Included.Select(key => scan.Contents[key].Location)
             .Where(location => location.AssetEntryName is null && PackDefinitionDocument.IsNative(location.AssetType))
+            .Where(CanMove)
             .OrderBy(location => location.Path, StringComparer.Ordinal).ToArray();
         var selected = loose.Where(location => active.Contains(location.AssetType)).ToArray();
         var skipped = loose.Where(location => !active.Contains(location.AssetType)).ToArray();
         var preview = new List<string>
         {
             $"Destination: {destination}",
+            includeSubdirectories
+                ? "Move files from the working directory and its subdirectories."
+                : "Move files from the working directory only. Nested references are still checked.",
             $"Loose definitions: {selected.Length}. Skipped (inactive editor): {skipped.Length}."
         };
 
@@ -157,11 +185,15 @@ public sealed class AssetPackAllPlan
         foreach (var target in dependencies.Where(target => target.AssetEntryName is not null))
             preview.Add($"Keep packed dependency: {target}");
 
+        foreach (var target in dependencies.Where(target => target.AssetEntryName is null && !CanMove(target)))
+            preview.Add($"Keep loose dependency in subdirectory: {target}");
+
         foreach (var remote in scan.ExternalReferences.Where(item => item.Source.Location.AssetEntryName is null &&
                      sources.Contains(item.Source.Location.Path)))
             preview.Add($"Keep URI for {remote.Source}: {remote.Uri}");
 
         var media = dependencies.Where(target => target.AssetEntryName is null && !PackDefinitionDocument.IsNative(target.AssetType))
+            .Where(CanMove)
             .Select(target => target.Path).ToHashSet(DefinitionReferenceDiscovery.Paths);
 
         // A surviving document (including a skipped GVID) can use the same bytes under
@@ -183,6 +215,14 @@ public sealed class AssetPackAllPlan
             : AssetRelocationPlan.Create(scan, mappings, Password, cancellation);
 
         preview.Add($"Original files to remove: {relocation.RetiredFiles.Count}. Entries to replace: {relocation.ReplacementCount}.");
+
+        if (!includeSubdirectories)
+        {
+            foreach (var path in relocation.AffectedFiles)
+                if (!InRoot(path) && !DefinitionReferenceDiscovery.Paths.Equals(path, destination))
+                    preview.Add($"Update references in subdirectory: {path}");
+        }
+
         preview.AddRange(relocation.Preview);
 
         return new(scan, destination)

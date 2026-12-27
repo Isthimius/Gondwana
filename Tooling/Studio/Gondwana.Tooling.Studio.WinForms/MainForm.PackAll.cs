@@ -11,7 +11,7 @@ public sealed partial class MainForm
     private WorkingDirectoryRefreshDialog? _packAllProgress;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    internal Func<string, string?> PackAllDestination { get; set; }
+    internal Func<PackAllScopeDialog, string?> PackAllDestination { get; set; }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Func<Form, DialogResult> ReviewPackAll { get; set; }
@@ -19,12 +19,15 @@ public sealed partial class MainForm
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Func<string, Exception, bool> ConfirmPackAllRecovery { get; set; }
 
-    private string? ChoosePackAllDestination(string directory)
+    private string? ChoosePackAllDestination(PackAllScopeDialog options)
     {
+        if (options.ShowDialog(this) != DialogResult.OK)
+            return null;
+
         using var dialog = new SaveFileDialog
         {
             Title = "Pack All — choose a new or existing GAF",
-            InitialDirectory = directory,
+            InitialDirectory = options.WorkingDirectory,
             Filter = "Gondwana asset files (*.gaf)|*.gaf",
             DefaultExt = "gaf",
             CheckWriteAccess = false,
@@ -52,12 +55,19 @@ public sealed partial class MainForm
 
         try
         {
-            var selected = PackAllDestination(scope);
+            bool includeSubdirectories;
 
-            if (string.IsNullOrWhiteSpace(selected))
-                return false;
+            using (var options = new PackAllScopeDialog(scope, DeviceDpi))
+            {
+                var selected = PackAllDestination(options);
 
-            destination = Path.GetFullPath(selected);
+                if (string.IsNullOrWhiteSpace(selected))
+                    return false;
+
+                includeSubdirectories = options.IncludeSubdirectories.Checked;
+                destination = Path.GetFullPath(selected);
+            }
+
             var progress = new WorkingDirectoryRefreshDialog("Pack All");
             var deferred = Browser.DeferRefreshes(discardPendingOnDispose: true);
             var documents = _documents.Where(tab => !tab.IsDisposed)
@@ -75,7 +85,8 @@ public sealed partial class MainForm
                 Enabled = false;
                 // Like Save All, this command also runs on an STA without an ambient
                 // synchronization context. Dispatch every control access after suspension.
-                committed = await ReviewAndMoveAsync(scope, destination, progress).ConfigureAwait(false);
+                committed = await ReviewAndMoveAsync(scope, destination, includeSubdirectories, progress)
+                    .ConfigureAwait(false);
 
                 if (committed is null)
                     return false;
@@ -151,7 +162,7 @@ public sealed partial class MainForm
     }
 
     private async Task<AssetPackAllPlan?> ReviewAndMoveAsync(
-        string scope, string destination, WorkingDirectoryRefreshDialog progress)
+        string scope, string destination, bool includeSubdirectories, WorkingDirectoryRefreshDialog progress)
     {
         var credentials = new Dictionary<string, string?>(_archivePasswords, StringComparer.OrdinalIgnoreCase);
         var target = new AssetLocation(AssetTypes.Misc, destination);
@@ -172,7 +183,8 @@ public sealed partial class MainForm
             });
 
             var plan = await Browser.RunArchiveReadAsync(
-                () => Task.Run(() => AssetPackAllPlan.Create(scope, destination, formats, Password, encryptEmpty)),
+                () => Task.Run(() => AssetPackAllPlan.Create(
+                    scope, destination, formats, includeSubdirectories, Password, encryptEmpty)),
                 CancellationToken.None).ConfigureAwait(false);
 
             if (plan.Relocation is not { } relocation)
@@ -180,6 +192,10 @@ public sealed partial class MainForm
                 await RunSaveUiAsync(() =>
                 {
                     var message = $"No loose definitions to move. Skipped {plan.SkippedDefinitionCount} definitions.";
+
+                    if (!includeSubdirectories)
+                        message += " Select Include subdirectories to move nested files.";
+
                     _output.Log("Info: " + message);
                     _statusBar.Report(message, MessageSeverity.Info);
                 });

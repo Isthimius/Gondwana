@@ -107,6 +107,48 @@ public sealed partial class SemanticAssetPackTests
             Assert.Empty(loaded.Videos);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PackAllRootOnlyRebasesNestedDependenciesAndConsumersWithoutMovingThem(bool existing)
+    {
+        var art = Directory.CreateDirectory(Path.Combine(Source, "art")).FullName;
+        var nested = Path.Combine(art, "nested.gts");
+        var external = Path.Combine(art, "external.png");
+        Image("shared.png");
+        Image(Path.Combine("art", "external.png"));
+        var sheets = TilesheetDefinitionSerializer.Instance;
+        sheets.Save(Path.Combine(Source, "first.gts"), Sheet("first", "shared.png"));
+        sheets.Save(Path.Combine(Source, "second.gts"), Sheet("second", "art/external.png"));
+        sheets.Save(nested, Sheet("nested", "../shared.png"));
+
+        if (existing)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Output)!);
+            using var archive = AssetsFile.LoadOrCreate(Output, null, false, register: false);
+            archive.Save();
+        }
+
+        var plan = AssetPackAllPlan.Create(Source, Output, ActiveDefinitions, includeSubdirectories: false);
+        Assert.Equal(2, plan.DefinitionCount);
+        Assert.Equal(1, plan.MediaCount);
+        Assert.Contains(plan.Preview, line => line.Contains("Keep loose dependency") && line.Contains(external));
+        Assert.Contains(plan.Preview, line => line.Contains("Update references") && line.Contains(nested));
+        var move = Assert.IsType<AssetRelocationPlan>(plan.Relocation);
+        Assert.Equal(3, move.RetiredFiles.Count);
+        Assert.All(move.RetiredFiles, path => Assert.Equal(Source, Path.GetDirectoryName(path)));
+        move.Commit();
+
+        Assert.True(File.Exists(external));
+        var inbound = sheets.Load(nested).Image;
+        Assert.Equal(Output, Path.GetFullPath(inbound.AssetsFilePath!, art));
+        Assert.Equal("shared.png", inbound.AssetEntryName);
+        using var packed = AssetsFile.LoadOrCreate(Output, null, false, register: false);
+        Assert.Equal(3, packed.GetAllEntries().Count());
+        var outbound = sheets.Load(packed, "second.gts").Image;
+        Assert.Equal(external, Path.GetFullPath(outbound.FilePath!, Path.GetDirectoryName(Output)!));
+    }
+
     [Fact]
     public void PackAllPreservesSubdirectoriesWithoutScenesAndIgnoresUnrelatedContent()
     {
@@ -121,7 +163,8 @@ public sealed partial class SemanticAssetPackTests
         File.WriteAllText(Path.Combine(excluded.FullName, "ignored.gts"), "not a definition");
         File.WriteAllText(Path.Combine(Source, "Game.cs"), "class Game {}");
         var destination = Path.Combine(Source, "pack.gaf");
-        var plan = AssetPackAllPlan.Create(Source, destination, ActiveDefinitions);
+        Assert.Null(AssetPackAllPlan.Create(Source, destination, ActiveDefinitions, includeSubdirectories: false).Relocation);
+        var plan = AssetPackAllPlan.Create(Source, destination, ActiveDefinitions, includeSubdirectories: true);
         Assert.Equal(2, plan.DefinitionCount);
         Assert.Equal(2, plan.MediaCount);
         Assert.IsType<AssetRelocationPlan>(plan.Relocation).Commit();
