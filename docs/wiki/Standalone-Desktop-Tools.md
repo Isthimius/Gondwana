@@ -96,16 +96,18 @@ GSCN **Tile properties** and GSPR **Properties** offer image-and-text `Frame` an
 the active cell; Apply uses the selected paint source for the entire scene selection
 and is disabled when no valid paint source is selected.
 
-## Asset packs in the standalone GAF editor
+## Inspect and validate a GAF
 
-Open an archive and choose **View → Asset Pack**. The pane starts as a tab next to **Preview**. Drag the tab to dock it elsewhere within the active GAF document. **Show all asset panes** and **Reset active editor layout** work on the active archive. Older layouts keep their existing pane positions. Studio offers the same three panes when a GAF document is active.
+The standalone editor and Studio share the **Assets**, **Preview** and **Validation** panes. In **Assets**, sort files by **Type**, **Size** or **Name**. Definition files start collapsed. Click a chevron or use **Right** to expand a row and **Left** to collapse it.
 
-The pane lists the members in each definition and counts other entries by type. It updates as you edit the archive. To share usage notes, add a `README.md` as a regular `Misc` entry.
+Expand `minotaur.gani` to see animations such as `minotaur.still` and `minotaur.walk`. If the file contains state machines, expand each machine to see its states. Child rows show definitions and their icons. Select the file row for archive operations. Media files and optional `Misc` entries such as `README.md` have no children.
 
-- **Validate draft** checks the open archive, including unsaved changes.
+Choose **View → Validation** to check for duplicate keys and unresolved references without changing the archive.
+
+- **Validate draft** checks the open archive and is available only when there are unsaved changes.
 - **Validate saved** checks the file on disk. Standalone **Save As** writes a separate copy. Open that copy to validate it.
 
-Both checks report duplicate keys and unresolved references without changing the GAF.
+The **Validation** tab starts beside **Preview**. Drag it to dock elsewhere within the active GAF document. **Show all asset panes** and **Reset active editor layout** apply to the active archive. Older layouts keep their pane positions.
 
 ## Docking and layout preferences
 

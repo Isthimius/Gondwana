@@ -25,6 +25,13 @@ public sealed partial class CompositionTests
         return path;
     }
 
+    private static (ToolStripButton Draft, ToolStripButton Saved) ArchiveValidationButtons(AssetValidationPane pane)
+    {
+        var buttons = Descendants(pane).OfType<ToolStrip>().SelectMany(bar => bar.Items.OfType<ToolStripButton>()).ToArray();
+        Assert.Equal(["Validate draft", "Validate saved"], buttons.Select(button => button.Text));
+        return (buttons[0], buttons[1]);
+    }
+
     private static void SaveTwoPaneArchiveLayout()
     {
         using var form = new Form { Opacity = 0, ShowInTaskbar = false };
@@ -42,7 +49,7 @@ public sealed partial class CompositionTests
     }
 
     [Fact]
-    public void StudioPackPaneBelongsToTheActiveArchiveAndRestoresOlderLayouts() => RunSta(root =>
+    public void StudioValidationPaneBelongsToTheActiveArchiveAndRestoresOlderLayouts() => RunSta(root =>
     {
         var path = CreatePackArchive(root);
         var otherPath = CreatePackArchive(root, "other");
@@ -51,44 +58,66 @@ public sealed partial class CompositionTests
         var tab = studio.OpenDocument(path);
         var editor = Assert.IsType<AssetEditorControl>(tab.Document.Editor);
         Application.DoEvents();
-        Assert.Equal(["Assets", "Preview", "Asset Pack"], tab.Document.PaneNames);
+        Assert.Equal(["Assets", "Preview", "Validation"], tab.Document.PaneNames);
         Assert.False(editor.IsPaneVisible("Preview"));
-        Assert.True(editor.IsPaneVisible("Asset Pack"));
+        Assert.True(editor.IsPaneVisible("Validation"));
         var inner = Assert.Single(Descendants(editor).OfType<EditorDockWorkspace>());
-        var pack = inner.DockPanel.Contents.OfType<PersistentDockContent>().Single(pane => pane.PersistenceId == "gaf.pack");
-        Assert.DoesNotContain(pack, studio.Workspace.Contents.Cast<IDockContent>());
-        pack.Hide();
+        var validation = inner.DockPanel.Contents.OfType<PersistentDockContent>().Single(pane => pane.PersistenceId == "gaf.pack");
+        Assert.DoesNotContain(validation, studio.Workspace.Contents.Cast<IDockContent>());
+        validation.Hide();
 
         var view = (ToolStripMenuItem)studio.MainMenuStrip!.Items[1];
         studio.RebuildViewMenu();
-        var item = view.DropDownItems.OfType<ToolStripMenuItem>().Single(entry => entry.Text == "Asset Pack");
+        var item = view.DropDownItems.OfType<ToolStripMenuItem>().Single(entry => entry.Text == "Validation");
         Assert.False(item.Checked);
         item.PerformClick();
         Application.DoEvents();
-        Assert.True(editor.IsPaneVisible("Asset Pack"));
+        Assert.True(editor.IsPaneVisible("Validation"));
         Assert.False(editor.IsPaneVisible("Preview"));
         Assert.False(tab.Document.Dirty());
 
         var other = studio.OpenDocument(otherPath);
         var sibling = Assert.IsType<AssetEditorControl>(other.Document.Editor);
-        Assert.NotSame(editor.PackPane, sibling.PackPane);
-        Assert.True(sibling.ShowPane("Asset Pack"));
+        Assert.NotSame(editor.ValidationPane, sibling.ValidationPane);
+        Assert.True(sibling.ShowPane("Validation"));
         Application.DoEvents();
-        sibling.PackPane.ValidatePack(saved: false);
-        Assert.Equal("Draft in memory · Valid", sibling.PackPane.Validation);
-        Assert.Empty(editor.PackPane.Validation);
+        ArchiveValidationButtons(sibling.ValidationPane).Saved.PerformClick();
+        Assert.Equal("Saved archive on disk · Valid", sibling.ValidationPane.Validation);
+        Assert.Empty(editor.ValidationPane.Validation);
         Assert.False(other.Document.Dirty());
         Assert.False(tab.Document.Dirty());
 
-        studio.NewDocument("gscn").Activate();
+        var scene = studio.NewDocument("gscn");
+        scene.Activate();
         Application.DoEvents();
         studio.RebuildViewMenu();
-        Assert.DoesNotContain(view.DropDownItems.OfType<ToolStripMenuItem>(), entry => entry.Text == "Asset Pack");
+        var sceneValidation = view.DropDownItems.OfType<ToolStripMenuItem>().Single(entry => entry.Text == "Validation");
+        Assert.Equal(scene.Document.IsPaneVisible("Validation"), sceneValidation.Checked);
+        Assert.DoesNotContain(view.DropDownItems.OfType<ToolStripMenuItem>(), entry => entry.Text == "Assets");
         tab.Activate();
         Application.DoEvents();
         studio.RebuildViewMenu();
-        Assert.True(view.DropDownItems.OfType<ToolStripMenuItem>().Single(entry => entry.Text == "Asset Pack").Checked);
+        Assert.True(view.DropDownItems.OfType<ToolStripMenuItem>().Single(entry => entry.Text == "Validation").Checked);
         editor.ResetLayout();
+    });
+
+    [Fact]
+    public void StudioValidationTracksFirstSaveEvenWhileHidden() => RunSta(root =>
+    {
+        var path = Path.Combine(root, "first.gaf");
+        using var studio = Host(root);
+        var tab = studio.NewDocument("gaf", path);
+        var editor = Assert.IsType<AssetEditorControl>(tab.Document.Editor);
+        var (draft, saved) = ArchiveValidationButtons(editor.ValidationPane);
+        Assert.True(draft.Enabled);
+        Assert.False(saved.Enabled);
+        Assert.True(AwaitUi(studio.SaveDocument(tab, destination: path)));
+        Assert.False(draft.Enabled);
+        Assert.True(saved.Enabled);
+        Assert.True(editor.ShowPane("Validation"));
+        Application.DoEvents();
+        Assert.False(draft.Enabled);
+        Assert.True(saved.Enabled);
     });
 
     [Fact]
@@ -98,35 +127,34 @@ public sealed partial class CompositionTests
         using var studio = Host(root);
         var tab = studio.OpenDocument(path);
         var editor = Assert.IsType<AssetEditorControl>(tab.Document.Editor);
-        Assert.True(editor.ShowPane("Asset Pack"));
+        Assert.True(editor.ShowPane("Validation"));
         Application.DoEvents();
-        var pane = editor.PackPane;
-        var buttons = Descendants(pane).OfType<ToolStrip>().SelectMany(bar => bar.Items.OfType<ToolStripButton>()).ToArray();
-        Assert.Equal(["Validate draft", "Validate saved"], buttons.Select(button => button.Text));
-        Assert.Contains("tower.gspr", pane.Summary);
-        Assert.Contains("Misc", pane.Summary);
-        buttons[0].PerformClick();
-        Assert.Equal("Draft in memory · Valid", pane.Validation);
+        var pane = editor.ValidationPane;
+        var (draft, saved) = ArchiveValidationButtons(pane);
+        Assert.False(draft.Enabled);
+        Assert.True(saved.Enabled);
+        saved.PerformClick();
+        Assert.Equal("Saved archive on disk · Valid", pane.Validation);
         Assert.False(tab.Document.Dirty());
 
         editor.AssetsFile.Add(AssetTypes.SpriteDefinition, "other.gspr", () => new MemoryStream("""{"Key":"TOWER"}"""u8.ToArray()));
         editor.MarkChanged();
         Assert.Empty(pane.Validation);
-        Assert.Contains("other.gspr", pane.Summary);
-        buttons[0].PerformClick();
+        Assert.True(draft.Enabled);
+        draft.PerformClick();
         Assert.Contains("Draft in memory · Validation failed", pane.Validation);
-        var result = pane.Controls.OfType<ValidationTextBox>().Single(box => box.AccessibleName == "Pack validation");
+        var result = Assert.Single(pane.Controls.OfType<ValidationTextBox>());
         AssertAssetColor(result, "pack.duplicate", MessageSeverity.Error);
 
-        Assert.True(buttons[1].Enabled);
-        buttons[1].PerformClick();
+        Assert.True(saved.Enabled);
+        saved.PerformClick();
         Assert.Equal("Saved archive on disk · Valid", pane.Validation);
         Assert.DoesNotContain("pack.duplicate", pane.Validation);
         Assert.True(tab.Document.Dirty());
     });
 
     [Fact]
-    public void StandalonePackPaneRestoresOlderLayouts() => RunSta(root =>
+    public void StandaloneValidationPaneRestoresOlderLayouts() => RunSta(root =>
     {
         var path = CreatePackArchive(root);
         SaveTwoPaneArchiveLayout();
@@ -135,11 +163,11 @@ public sealed partial class CompositionTests
         var editor = Assert.IsType<AssetEditorControl>(StandaloneEditor(shell, "gaf"));
         Assert.False(editor.IsPaneVisible("Preview"));
         var inner = Descendants(editor).OfType<EditorDockWorkspace>().Single();
-        var pack = inner.DockPanel.Contents.OfType<PersistentDockContent>().Single(pane => pane.PersistenceId == "gaf.pack");
+        var validation = inner.DockPanel.Contents.OfType<PersistentDockContent>().Single(pane => pane.PersistenceId == "gaf.pack");
         var grid = inner.DockPanel.Contents.OfType<DockContent>().Single(pane => pane.Text == "Assets");
-        pack.Show(grid.Pane, DockAlignment.Bottom, .4);
-        Assert.NotSame(grid.Pane, pack.Pane);
-        pack.Hide();
+        validation.Show(grid.Pane, DockAlignment.Bottom, .4);
+        Assert.NotSame(grid.Pane, validation.Pane);
+        validation.Hide();
         var view = shell.MainMenuStrip!.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == "&View");
 
         void Click(string title)
@@ -150,56 +178,58 @@ public sealed partial class CompositionTests
             Application.DoEvents();
         }
 
-        Click("Asset Pack");
-        Assert.True(editor.IsPaneVisible("Asset Pack"));
-        pack.Hide();
+        Click("Validation");
+        Assert.True(editor.IsPaneVisible("Validation"));
+        validation.Hide();
         Click("Show all asset panes");
         Assert.True(editor.IsPaneVisible("Preview"));
-        Assert.True(editor.IsPaneVisible("Asset Pack"));
+        Assert.True(editor.IsPaneVisible("Validation"));
         Click("Reset active editor layout");
-        Assert.Same(pack.Pane, inner.DockPanel.Contents.OfType<DockContent>().Single(pane => pane.Text == "Preview").Pane);
+        Assert.Same(validation.Pane, inner.DockPanel.Contents.OfType<DockContent>().Single(pane => pane.Text == "Preview").Pane);
         Assert.False(editor.IsDirty);
     });
 
     [Fact]
-    public void StandalonePackPaneFollowsArchiveHistoryAndSave() => RunSta(root =>
+    public void StandaloneValidationPaneFollowsArchiveHistoryAndSave() => RunSta(root =>
     {
         var path = CreatePackArchive(root);
         using var host = StandaloneHost(path, "gaf");
         var editor = Assert.IsType<AssetEditorControl>(StandaloneEditor(host, "gaf"));
-        Assert.True(editor.ShowPane("Asset Pack"));
+        Assert.True(editor.ShowPane("Validation"));
         Application.DoEvents();
-        var pane = editor.PackPane;
-        Assert.Contains("tower.gspr", pane.Summary);
+        var pane = editor.ValidationPane;
+        var (draft, saved) = ArchiveValidationButtons(pane);
+        Assert.False(draft.Enabled);
+        Assert.True(saved.Enabled);
         Assert.True(editor.ReplaceAsset(AssetTypes.SpriteDefinition, "tower.gspr", """{"Key":"fortress"}"""u8.ToArray()));
-        Assert.Contains("fortress", pane.Summary);
-        pane.ValidatePack(saved: false);
+        Assert.True(draft.Enabled);
+        draft.PerformClick();
         Assert.Equal("Draft in memory · Valid", pane.Validation);
         editor.History.Undo();
         Assert.Empty(pane.Validation);
-        Assert.DoesNotContain("fortress", pane.Summary);
+        Assert.False(draft.Enabled);
         Assert.False(editor.IsDirty);
         editor.History.Redo();
-        Assert.Contains("fortress", pane.Summary);
+        Assert.True(draft.Enabled);
         editor.SaveTo(path);
-        pane.ValidatePack(saved: true);
+        Assert.False(draft.Enabled);
+        saved.PerformClick();
         Assert.Equal("Saved archive on disk · Valid", pane.Validation);
         Assert.False(editor.IsDirty);
     });
 
     [Fact]
-    public void StandalonePacksFollowTheirOwnArchiveAndDocumentHistory() => RunSta(root =>
+    public void StandaloneValidationResultsFollowTheirOwnArchiveAndDocumentHistory() => RunSta(root =>
     {
         var first = NativeArchive(root);
         var second = CreatePackArchive(root, "other");
         using var shell = StandaloneHost(first, "gaf");
         var editor = Assert.IsType<AssetEditorControl>(StandaloneEditor(shell, "gaf"));
         var tab = StandaloneTab(editor);
-        Assert.True(editor.ShowPane("Asset Pack"));
+        Assert.True(editor.ShowPane("Validation"));
         Application.DoEvents();
-        var pane = Assert.IsType<AssetPackPane>(editor.PackPane);
-        Assert.Contains("nested/same.gspr", pane.Summary);
-        pane.ValidatePack(saved: true);
+        var pane = Assert.IsType<AssetValidationPane>(editor.ValidationPane);
+        ArchiveValidationButtons(pane).Saved.PerformClick();
         Assert.NotEmpty(pane.Validation);
         var dock = shell.Controls.OfType<DockPanel>().Single();
         ActivateTestOwner(shell);
@@ -207,16 +237,15 @@ public sealed partial class CompositionTests
         Application.DoEvents();
         var active = Assert.IsType<AssetEditorDocument>(dock.ActiveDocument);
         Assert.Equal(second, active.FilePath);
-        Assert.True(active.ShowPane("Asset Pack"));
+        Assert.True(active.ShowPane("Validation"));
         Application.DoEvents();
-        Assert.Contains("tower.gspr", active.Editor.PackPane.Summary);
-        Assert.Empty(active.Editor.PackPane.Validation);
+        Assert.NotSame(pane, active.Editor.ValidationPane);
+        Assert.Empty(active.Editor.ValidationPane.Validation);
         Assert.False(active.Editor.IsDirty);
         ActivateTestOwner(shell);
         tab.Activate();
         Application.DoEvents();
         Assert.Same(tab, dock.ActiveDocument);
-        Assert.Contains("nested/same.gspr", pane.Summary);
         Assert.NotEmpty(pane.Validation);
         Assert.False(editor.IsDirty);
         Assert.False(active.Editor.History.CanUndo);
