@@ -95,6 +95,16 @@ public sealed partial class SemanticAssetPackTests
             stream.WriteByte(1);
         }
 
+        var (exitCode, output, error) = await RunAssetsCli("diagnostics", "--scope", Source, "--json");
+        Assert.Equal(1, exitCode);
+        using var json = JsonDocument.Parse(output);
+        Assert.False(json.RootElement.GetProperty("isValid").GetBoolean());
+        Assert.NotEmpty(json.RootElement.GetProperty("problems").EnumerateArray());
+        Assert.Contains("Invalid entry format", error);
+    }
+
+    private static async Task<(int ExitCode, string Output, string Error)> RunAssetsCli(params string[] arguments)
+    {
         var cliAssembly = typeof(AssetsDiagnosticsCommand).Assembly.Location;
         var testAssembly = typeof(SemanticAssetPackTests).Assembly.Location;
         var start = new ProcessStartInfo("dotnet")
@@ -109,7 +119,7 @@ public sealed partial class SemanticAssetPackTests
             "exec",
             "--runtimeconfig", Path.ChangeExtension(testAssembly, ".runtimeconfig.json"),
             "--depsfile", Path.ChangeExtension(testAssembly, ".deps.json"),
-            cliAssembly, "assets", "diagnostics", "--scope", Source, "--json"
+            cliAssembly, "assets", .. arguments
         ];
 
         foreach (var arg in args)
@@ -130,12 +140,7 @@ public sealed partial class SemanticAssetPackTests
             throw;
         }
 
-        var error = await stderr;
-        Assert.Equal(1, process.ExitCode);
-        using var json = JsonDocument.Parse(await stdout);
-        Assert.False(json.RootElement.GetProperty("isValid").GetBoolean());
-        Assert.NotEmpty(json.RootElement.GetProperty("problems").EnumerateArray());
-        Assert.Contains("Invalid entry format", error);
+        return (process.ExitCode, await stdout, await stderr);
     }
 
     /// <summary>Checks only the selected document and reachable definitions while retaining the scope inventory.</summary>

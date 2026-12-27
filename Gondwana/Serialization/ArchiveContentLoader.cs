@@ -178,6 +178,7 @@ internal sealed class ArchiveContentLoader(EngineSerializers serializers, Assets
 
             return new LoadedContent
             {
+                OpenedArchives = openedArchives,
                 Scenes = byId,
                 Tilesheets = sheets,
                 Cycles = cycles,

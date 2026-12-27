@@ -232,6 +232,116 @@ public sealed class ProjectDevelopmentTests : IDisposable
         return game;
     }
 
+    private const string PackImport = """<Import Project="../Shared/AssetPacks.targets" Condition="Exists('../Shared/AssetPacks.targets')" />""";
+
+    private GameSolution CreatePackGame(params string[] hosts)
+    {
+        var game = CreateGame(hosts);
+
+        foreach (var path in game.Hosts)
+        {
+            var document = XDocument.Load(path);
+            document.Root!.Element("ItemGroup")!.Add(
+                new XElement("ProjectReference", new XAttribute("Include", @"..\Shared\My.Game.Shared.csproj")));
+            document.Root.Add(XElement.Parse(PackImport));
+            document.Save(path);
+        }
+
+        using var source = typeof(ProjectPackages).Assembly.GetManifestResourceStream("Gondwana.Cli.AssetPacks.targets");
+        using var reader = new StreamReader(source!);
+        File.WriteAllText(PackTargetsPath, reader.ReadToEnd().ReplaceLineEndings("\r\n"), new UTF8Encoding(true));
+        return game;
+    }
+
+    private string PackTargetsPath => Path.Combine(root, "Shared", "AssetPacks.targets");
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void GameRoot_AddHostAndUpgradeAllowOnlyTheGuardedTemplateImport(bool sharedSupportsPacks)
+    {
+        var game = CreatePackGame("Blazor", "Avalonia", "WinForms");
+
+        if (!sharedSupportsPacks)
+            File.Delete(PackTargetsPath);
+
+        var original = sharedSupportsPacks ? File.ReadAllBytes(PackTargetsPath) : null;
+        Assert.Equal("2.7.0", AddGameHost.GetGameVersion(game));
+        AddGameHost.ConfigurePackages(new ProjectPackages(game.ProjectPath("Avalonia")), "2.7.1");
+        Assert.Equal(0, Run("upgrade", "-p", root, "--version", "2.8.0"));
+        Assert.All(game.Projects, path => Assert.Equal("[2.8.0]", new ProjectPackages(path).AlignedVersion()));
+        Assert.All(game.Hosts, path => Assert.True(XNode.DeepEquals(
+            XElement.Parse(PackImport), XDocument.Load(path).Root!.Element("Import"))));
+        Assert.Equal(sharedSupportsPacks, File.Exists(PackTargetsPath));
+
+        if (sharedSupportsPacks)
+            Assert.Equal(original, File.ReadAllBytes(PackTargetsPath));
+    }
+
+    [Theory]
+    [InlineData("modified")]
+    [InlineData("extra")]
+    [InlineData("condition")]
+    [InlineData("sdk")]
+    [InlineData("group")]
+    [InlineData("props")]
+    [InlineData("duplicate")]
+    public void GameRoot_CustomTargetsAndUntrustedImportsStillRequireReview(string change)
+    {
+        var game = CreatePackGame("Blazor");
+        var path = game.ProjectPath("Blazor");
+        var document = XDocument.Load(path);
+        var import = document.Root!.Element("Import")!;
+
+        switch (change)
+        {
+            case "modified":
+                File.WriteAllText(PackTargetsPath, """
+                    <Project><ItemGroup><PackageReference Include="Gondwana.Widgets" Version="1.0.0" /></ItemGroup></Project>
+                    """);
+                break;
+            case "extra":
+                document.Root.Add(new XElement("Import", new XAttribute("Project", "custom.targets")));
+                break;
+            case "condition":
+                import.SetAttributeValue("Condition", "true");
+                break;
+            case "sdk":
+                import.SetAttributeValue("Sdk", "Other.Sdk");
+                break;
+            case "group":
+                import.ReplaceWith(new XElement("ImportGroup", import));
+                break;
+            case "props":
+                import.Remove();
+                File.WriteAllText(Path.Combine(root, "Directory.Build.props"), $"<Project>{PackImport}</Project>");
+                break;
+            case "duplicate":
+                document.Root.Add(new XElement(import));
+                break;
+        }
+
+        document.Save(path);
+        var original = game.Projects.Append(PackTargetsPath).ToDictionary(file => file, File.ReadAllBytes);
+        var error = Assert.Throws<InvalidOperationException>(() => AddGameHost.GetGameVersion(game));
+        Assert.Contains("Explicit MSBuild imports", error.Message);
+        Assert.Equal(1, Run("upgrade", "-p", root, "--version", "2.8.0"));
+        Assert.All(original, entry => Assert.Equal(entry.Value, File.ReadAllBytes(entry.Key)));
+    }
+
+    [Fact]
+    public void GameRoot_RejectsChangedPackTargetsBeforeSavingOrMovingAHost()
+    {
+        var game = CreatePackGame("Blazor");
+        var host = new ProjectPackages(game.ProjectPath("Blazor"));
+        var original = File.ReadAllBytes(host.Path);
+        host.Upgrade("2.9.0");
+        File.AppendAllText(PackTargetsPath, "<!-- changed -->");
+        Assert.Throws<InvalidOperationException>(host.Save);
+        Assert.Throws<InvalidOperationException>(() => host.CheckPackTargets(game.ProjectPath("Avalonia")));
+        Assert.Equal(original, File.ReadAllBytes(host.Path));
+    }
+
     /// <summary>Bracket syntax affects pinning, not the numeric version used by a new host.</summary>
     [Fact]
     public void GameRoot_AddHostAcceptsEquivalentVersionSpecifications()

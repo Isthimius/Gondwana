@@ -10,7 +10,7 @@ internal sealed class AssetsListCommand : Command<AssetsListCommand.Settings>
     /// <summary>
     /// Defines command-line settings for AssetsListCommand.
     /// </summary>
-    public sealed class Settings : CommandSettings
+    public class Settings : CommandSettings
     {
         /// <summary>
         /// Gets or sets the file.

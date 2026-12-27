@@ -102,7 +102,9 @@ internal sealed class AssetPreviewControl : UserControl
         AssetTypes type,
         string name,
         string metadata,
-        bool requestCredentials = false)
+        bool requestCredentials = false,
+        int definitionIndex = 0,
+        int resourceIndex = 0)
     {
         Clear();
         _header = metadata;
@@ -112,7 +114,9 @@ internal sealed class AssetPreviewControl : UserControl
             type,
             name,
             metadata,
-            requestCredentials: true);
+            requestCredentials: true,
+            definitionIndex: definitionIndex,
+            resourceIndex: resourceIndex);
         _retry.Enabled = true;
         _cancellation = new();
         var cancellation = _cancellation.Token;
@@ -154,9 +158,9 @@ internal sealed class AssetPreviewControl : UserControl
                     _definitions.Items.Add(new Choice(member.Identity, member.Member));
 
                 _definitions.Available = members.Length > 1;
-                _definitions.SelectedIndex = members.Length > 0 ? 0 : -1;
+                _definitions.SelectedIndex = members.Length > 0 ? Math.Clamp(definitionIndex, 0, members.Length - 1) : -1;
                 _binding = false;
-                await SelectDefinitionAsync();
+                await SelectDefinitionAsync(resourceIndex);
             }
             else
                 await LoadContentAsync();
@@ -171,7 +175,7 @@ internal sealed class AssetPreviewControl : UserControl
         }
     }
 
-    private async Task SelectDefinitionAsync()
+    private async Task SelectDefinitionAsync(int resourceIndex = 0)
     {
         _binding = true;
         _resources.Items.Clear();
@@ -190,7 +194,7 @@ internal sealed class AssetPreviewControl : UserControl
         }
 
         _resources.Available = _resources.Items.Count > 1;
-        _resources.SelectedIndex = _resources.Items.Count > 0 ? 0 : -1;
+        _resources.SelectedIndex = _resources.Items.Count > 0 ? Math.Clamp(resourceIndex, 0, _resources.Items.Count - 1) : -1;
         _binding = false;
         await LoadContentAsync();
     }

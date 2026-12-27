@@ -1,0 +1,10 @@
+{
+  "Key": "siege.fortifications.damage",
+  "ThrottleTime": 0.2,
+  "CycleType": "Simple",
+  "Frames": [
+    { "Tilesheet": "siege.fortifications.stone", "RegionName": "tower", "XTile": 0 },
+    { "Tilesheet": "siege.fortifications.stone", "RegionName": "tower", "XTile": 1 },
+    { "Tilesheet": "siege.fortifications.stone", "RegionName": "tower", "XTile": 2 }
+  ]
+}

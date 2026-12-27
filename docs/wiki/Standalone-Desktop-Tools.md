@@ -96,6 +96,30 @@ GSCN **Tile properties** and GSPR **Properties** offer image-and-text `Frame` an
 the active cell; Apply uses the selected paint source for the entire scene selection
 and is disabled when no valid paint source is selected.
 
+## Inspect and validate a GAF
+
+The standalone editor and Studio share the **Assets**, **Preview** and **Validation** panes. In **Assets**, sort files by **Type**, **Size** or **Name**. Definition files start collapsed. Click a chevron or use **Right** to expand a row and **Left** to collapse it.
+
+Expand `minotaur.gani` to see animations such as `minotaur.still` and `minotaur.walk`. If the file contains state machines, expand each machine to see its states. Child rows show definitions and their icons. Select the file row for archive operations. Media files and optional `Misc` entries such as `README.md` have no children.
+
+Choose **View → Validation** to check for duplicate keys and unresolved references without changing the archive.
+
+- **Validate draft** checks the open archive and is available only when there are unsaved changes.
+- **Validate saved** checks the file on disk. Standalone **Save As** writes a separate copy. Open that copy to validate it.
+
+The **Validation** tab starts beside **Preview**. Drag it to dock elsewhere within the active GAF document. **Show all asset panes** and **Reset active editor layout** apply to the active archive. Older layouts keep their pane positions.
+
+Both checks follow explicit references to loose files and other GAFs. A resolved external dependency produces an amber warning. Missing or ambiguous references and duplicate keys produce errors. Select **Require self-contained GAF** to validate the archive in isolation. A successful authoring check does not load assets into the game. External definitions must be registered before the game loads the assets that use them.
+
+### Copy between GAFs
+
+Suppose `game.gaf` contains four bee animations that use `bee.gts` from `art.gaf`. In `game.gaf`, right-click the external dependency warning for `bee.gts` to review a copy. Alternatively, select the `bee.gts` file row in the saved source GAF, press **Ctrl+C**, then press **Ctrl+V** in the destination **Assets** grid. With both grids visible, you can drag the row between them.
+
+- **Include dependencies** brings along the image that the tilesheet uses.
+- **Update matching references in the destination** points all four animations at the new local tilesheet. References to a different source with the same filename stay untouched.
+
+Both options start checked. Review the changes and choose **Copy**. Identical content can be reused and conflicting content blocks the copy. The source stays unchanged. You can undo the entire edit, use **Validate draft**, and save when ready.
+
 ## Docking and layout preferences
 
 The newer standalone editors use an outer application workspace plus an inner editor-owned docking workspace.

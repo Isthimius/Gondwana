@@ -640,7 +640,7 @@ public sealed partial class CompositionTests
         Assert.Equal(StudioFileTypeIcons.Categories.Length, panel.Tree.Nodes[0].Nodes.Count);
     });
 
-    internal static void ActivateTestOwner(MainForm studio)
+    internal static void ActivateTestOwner(Form studio)
     {
         // A hidden progress window can post its final deactivation after the startup task
         // completes. Pump those messages before activating the invisible test owner.

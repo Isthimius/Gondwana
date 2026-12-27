@@ -35,6 +35,11 @@ internal sealed class HelpCommand : Command
             "[cyan]gondwana add winforms|avalonia|blazor[/]",
             "Add a platform host to the existing game solution, reusing Shared and its GAF.");
 
+        table.AddRow("[cyan]gondwana packs find <directory>[/]", "Find local GAF files.");
+        table.AddRow("[cyan]gondwana packs list[/]", "Show startup order and local edits to CLI installs.");
+        table.AddRow("[cyan]gondwana packs install|update <file>[/]", "Preview a project change. Add --commit to apply.");
+        table.AddRow("[cyan]gondwana packs remove <filename>[/]", "Preview a removal. Add --commit to apply.");
+
         table.AddRow("[cyan]gondwana serve[/]", "Serve a published browser build with WASM isolation headers.");
 
         table.AddRow(
@@ -59,6 +64,10 @@ internal sealed class HelpCommand : Command
         table.AddRow(
             "[cyan]gondwana assets validate <file>[/]",
             "Validate archive integrity, paths, and tilesheet contents.");
+
+        table.AddRow(
+            "[cyan]gondwana assets validate <file> --pack --json[/]",
+            "Check for missing assets and key collisions in a self-contained pack.");
 
         table.AddRow(
             "[cyan]gondwana assets unpack <file> <output>[/]",

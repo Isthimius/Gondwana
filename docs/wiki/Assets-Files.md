@@ -119,7 +119,7 @@ The current `AssetTypes` categories are:
 | `Audio` | Audio resources |
 | `Video` | Native desktop playback through optional `Gondwana.Video` |
 | `Font` | Font resources |
-| `Misc` | General miscellaneous data; currently not directly interpreted by the engine |
+| `Misc` | General data such as README.txt or a license |
 | `Svg` | Scalable vector graphics |
 | `TilesheetDefinition` | Gondwana `.gts` tilesheet definitions |
 | `SceneDefinition` | Gondwana `.gscn` scene definitions |
@@ -499,6 +499,12 @@ Applications explicitly open their archives and manage credentials. Native seria
 can load typed definition entries; they do not package generated content automatically.
 GTS runtime saving can export source-less bitmaps, and GSND runtime saving exports audio
 from anonymous archives into loose media beside the definition.
+
+## Reusing a GAF as an asset pack
+
+An asset pack is an ordinary GAF. For example, put a bear’s image, tilesheet, animations and sprite template together in `bear.gaf`. Different games can use the same bear without sharing a scene. You can include a README or license as a `Misc` entry. The engine leaves those files alone.
+
+Keep the asset keys you authored. Keys in the same runtime registry must be unique across the archives you load together. Keep the archives open and [call LoadAll](Native-Content-Serialization#load-a-complete-archive) on each one when you need it. Load the bear before a scene that uses its template.
 
 ## Multiple asset files
 

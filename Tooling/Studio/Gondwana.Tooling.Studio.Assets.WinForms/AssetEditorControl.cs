@@ -18,15 +18,15 @@ namespace Gondwana.Tooling.Studio.Assets.WinForms;
 public sealed partial class AssetEditorControl : UserControl, IEditorStatusSource, IArchiveEntrySelection, IArchiveSaveTarget
 {
     string IEditorStatusSource.StatusContext => GetSelectedRecord() is { } record
-        ? $"{_records.Count} asset(s)  |  {record.DisplaySize}"
-        : $"{_records.Count} asset(s)";
+        ? $"{_files.Length} asset(s)  |  {record.DisplaySize}"
+        : $"{_files.Length} asset(s)";
 
     string? IEditorStatusSource.StatusMessage => _statusMessage;
     MessageSeverity IEditorStatusSource.StatusSeverity => _statusSeverity;
 
     /// <summary>Gets the pane titles accepted by the pane visibility methods.</summary>
     public static IReadOnlyList<string> PaneNames { get; } =
-        Array.AsReadOnly(["Assets", "Preview"]);
+        Array.AsReadOnly(["Assets", "Preview", AssetValidationPane.Title]);
 
     private const string AssetFileFilter = "Asset Files (*.gaf;*.zip)|*.gaf;*.zip|All Files (*.*)|*.*";
 
@@ -59,6 +59,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
     public bool IsDirty => History.IsDirty;
 
     private readonly AssetEditSession _edits;
+    internal AssetValidationPane ValidationPane { get; }
 
     /// <summary>Document-local entry history.</summary>
     public EditHistory History => _edits.History;
@@ -233,10 +234,11 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
 
         _grid.CellDoubleClick += (_, e) =>
         {
-            if (e.RowIndex < 0 || _grid.Rows[e.RowIndex].DataBoundItem is not AssetRecord record)
+            if (e.RowIndex < 0 || _grid.Rows[e.RowIndex].DataBoundItem is not AssetRecord { Parent: null } record ||
+                (e.ColumnIndex == 0 && record.CanExpand))
                 return;
 
-            // Document plugins currently edit loose files. Export their packed metadata for editing.
+            // Only a physical entry can be opened or exported.
             if (OpenDefinitionRequested is { } open && record.AssetType != AssetTypes.VideoDefinition &&
                 PackDefinitionDocument.IsNative(record.AssetType))
             {
@@ -252,10 +254,15 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
                 ExportSelectedAsset();
         };
 
-        _grid.SelectionChanged += (_, _) =>
+        _grid.CurrentCellChanged += (_, _) =>
         {
+            if (_bindingAssets)
+                return;
+
             UpdateUiState();
-            QueuePreview();
+
+            if (!ReferenceEquals(SelectedRow, _previewRow))
+                QueuePreview();
         };
 
         _workspace = new EditorDockWorkspace("gaf");
@@ -272,6 +279,22 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         var preview = _workspace.AddPane("preview", "Preview", _assetPreview);
         _workspace.Place(entries, () => entries.Show(dock, DockState.Document));
         _workspace.Place(preview, () => preview.Show(entries.Pane, DockAlignment.Right, .30));
+
+        ValidationPane = new AssetValidationPane(_edits);
+        ValidationPane.CopyRequested += location => ReviewCopy(location);
+        // Keep the original layout ID so saved positions and visibility survive the pane rename.
+        var validation = _workspace.AddPane("pack", AssetValidationPane.Title, ValidationPane);
+        _workspace.Place(validation, () =>
+        {
+            // A saved two-pane layout may have hidden Preview or grouped it with Assets.
+            // Add only the missing tab. Do not show hidden siblings or change the selected tab.
+            var active = preview.Pane.ActiveContent;
+            validation.Show(preview.Pane, null);
+
+            if (active is not null && !active.DockHandler.IsHidden)
+                active.DockHandler.Activate();
+        });
+
         _workspace.InitializeLayout();
 
         ToolingAppearance.Apply(this);
@@ -292,6 +315,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
 
     private void HistoryChanged(object? sender, EventArgs e)
     {
+        ValidationPane.RefreshArchive();
         RefreshEntries();
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -950,7 +974,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
     /// <summary>Rebuilds the entry list from the in-memory archive using the current type and search filters; does not reload the file from disk.</summary>
     public void RefreshEntries()
     {
-        var selected = GetSelectedRecord();
+        var selected = SelectedRow;
         int oldRow = _grid.CurrentRow?.Index ?? 0;
         int scroll = _grid.FirstDisplayedScrollingRowIndex;
         var records = new List<AssetRecord>();
@@ -1001,11 +1025,14 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
             ShowError("Failed to load asset entries.", ex);
         }
 
-        BindSortedRecords(records, selected, oldRow, scroll);
+        _files = records.ToArray();
+        SortAndBindFiles(selected, oldRow, scroll);
     }
 
-    private AssetRecord? GetSelectedRecord() =>
-        _grid.CurrentRow?.DataBoundItem as AssetRecord;
+    private AssetRecord? SelectedRow => RecordAt(_grid.CurrentCellAddress.Y);
+
+    // File commands must never treat a logical member as its containing entry.
+    private AssetRecord? GetSelectedRecord() => SelectedRow is { Parent: null } file ? file : null;
 
     AssetsFileEntry? IArchiveEntrySelection.SelectedEntry => GetSelectedRecord() is { } record
         ? new() { AssetType = record.AssetType, AssetName = record.AssetName }
@@ -1016,7 +1043,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         if (entry is null)
             return;
 
-        var index = _records.ToList().FindIndex(r => r.AssetType == entry.AssetType &&
+        var index = _records.ToList().FindIndex(r => r.Parent is null && r.AssetType == entry.AssetType &&
                                                      string.Equals(
                                                          r.AssetName,
                                                          entry.AssetName,

@@ -306,3 +306,15 @@ are retained. The report distinguishes inventoried and checked documents. The CL
 exposes this via `--target` and optional packed `--entry` / `--type`.
 The Studio plugin's existing diagnostics UI
 and scanner remain unchanged.
+
+## Reusable GAFs
+
+Use `AssetPackValidator.Validate(path)` to check a saved GAF by itself or pass
+an open `AssetsFile` to inspect its current contents. Checks stay within that
+archive even when other GAFs or loose assets exist beside it.
+
+`ValidateGame(gamePath, packPaths)` checks the selected archives in the supplied
+order, then the game. Each archive can use its own assets and earlier ones.
+Duplicate runtime keys, missing references and invalid frames fail validation.
+Stale source hints with a resolvable key and external media URLs produce
+warnings. The validator never downloads remote media or changes asset keys.

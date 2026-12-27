@@ -5,8 +5,9 @@ import { spawn } from 'node:child_process';
 import { join, resolve, extname, sep } from 'node:path';
 import { chromium } from 'playwright';
 
-const [root, version] = process.argv.slice(2);
-assert(root && version, 'Usage: node browser.mjs WORK_ROOT PACKAGE_VERSION');
+const [root, version, phase] = process.argv.slice(2);
+assert(root && version && ['development', 'development-packs', 'published'].includes(phase),
+    'Usage: node browser.mjs WORK_ROOT PACKAGE_VERSION development|development-packs|published');
 // Cover browser-process/context startup too, which may hang before a page timeout exists.
 const watchdog = setTimeout(() => {
     console.error('Browser consumer test exceeded its six-minute deadline');
@@ -37,7 +38,7 @@ console.log('Launching Chromium with SwiftShader');
 const browser = await chromium.launch({ headless: true, args: [
     '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
 ] });
-async function verify(url, label) {
+async function verify(url, label, hasPack) {
     console.log(`${label}: creating browser context`);
     const context = await browser.newContext();
     await context.tracing.start({ screenshots: true, snapshots: true });
@@ -87,8 +88,12 @@ async function verify(url, label) {
                 !document.querySelector('.startup-loader') && window.__gpu.draws >= 3 && window.__gpu.textures > 0;
         }, null, { timeout: 120_000 });
         // Program awaits the JSHost audio import before rendering App. Also verify the asset URL itself.
-        const archiveUrl = new URL('assets/Consumer.gaf', url).href;
-        assert(responses.some(r => r.url === archiveUrl && r.status === 200), 'Shared starter archive was not downloaded');
+        const expectedAssets = [new URL('assets/packs.json', url).href];
+        if (hasPack) expectedAssets.push(new URL('assets/packs/Keep2.gaf', url).href);
+        expectedAssets.push(new URL('assets/Consumer.gaf', url).href);
+        const assetRequests = responses.filter(r => /\.gaf$|\/packs\.json$/.test(new URL(r.url).pathname));
+        assert.deepEqual(assetRequests, expectedAssets.map(url => ({ url, status: 200 })),
+            'Fetch packs.json first, then exactly the listed GAFs once each in startup order');
         assert(responses.some(r => r.url.endsWith('/gondwana-audio.js') && r.status === 200), 'Startup audio import missing');
         assert(responses.some(r => /\.wasm(?:\?|$)/.test(r.url) && r.status === 200), 'WASM never loaded');
         const first = await page.evaluate(() => window.__gpu.draws);
@@ -124,39 +129,48 @@ const server = createServer(async (req, res) => {
         res.writeHead(200, { 'Content-Type': mime[extname(file)] ?? 'application/octet-stream' }).end(data);
     } catch { res.writeHead(404).end(); }
 });
-let dev;
-try {
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    await verify(`http://127.0.0.1:${server.address().port}/game/`, 'published');
+async function verifyDevelopment(configuration, label, hasPack) {
     // Reserve an available port, then hand it to the DevServer.
     const reservation = createServer();
     await new Promise(resolve => reservation.listen(0, '127.0.0.1', resolve));
     const port = reservation.address().port;
     await new Promise(resolve => reservation.close(resolve));
     const url = `http://127.0.0.1:${port}/`;
-    dev = spawn('dotnet', ['run', '--project', 'app/Blazor/Consumer.Blazor.csproj', '-c', 'Debug', '--no-build', '--no-launch-profile', '--urls', url],
+    const dev = spawn('dotnet', ['run', '--project', 'app/Blazor/Consumer.Blazor.csproj', '-c', configuration, '--no-build', '--no-launch-profile', '--urls', url],
         { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     let devLog = '';
     dev.stdout.on('data', data => { devLog += data; });
     dev.stderr.on('data', data => { devLog += data; });
-    let ready = false;
-    for (let attempt = 0; attempt < 120; attempt++) {
-        if (dev.exitCode !== null) throw new Error(`DevServer exited: ${devLog}`);
-        try { ready = (await fetch(url)).ok; } catch { /* server still starting */ }
-        if (ready) break;
-        await new Promise(resolve => setTimeout(resolve, 500));
-    }
-    assert(ready, `DevServer did not start: ${devLog}`);
-    try { await verify(url, 'development'); }
-    finally { await writeFile(join(root, 'browser-results/devserver.log'), devLog); }
-} finally {
-    if (dev) {
+    try {
+        let ready = false;
+        for (let attempt = 0; attempt < 120; attempt++) {
+            if (dev.exitCode !== null) throw new Error(`DevServer exited: ${devLog}`);
+            try { ready = (await fetch(url)).ok; } catch { /* server still starting */ }
+            if (ready) break;
+            await new Promise(resolve => setTimeout(resolve, 500));
+        }
+        assert(ready, `DevServer did not start: ${devLog}`);
+        await verify(url, label, hasPack);
+    } finally {
         if (process.platform === 'win32') {
             const kill = spawn('taskkill', ['/pid', String(dev.pid), '/T', '/F'], { windowsHide: true });
             await new Promise(resolve => kill.on('exit', resolve));
         } else dev.kill('SIGTERM');
+        await writeFile(join(root, `browser-results/${label}-devserver.log`), devLog);
     }
+}
+
+try {
+    if (phase === 'development') {
+        await verifyDevelopment('Debug', phase, false);
+    } else if (phase === 'development-packs') {
+        await verifyDevelopment('Release', phase, true);
+    } else {
+        await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+        await verify(`http://127.0.0.1:${server.address().port}/game/`, 'published', true);
+    }
+} finally {
     await browser.close();
-    await new Promise(resolve => server.close(resolve));
+    if (server.listening) await new Promise(resolve => server.close(resolve));
     clearTimeout(watchdog);
 }

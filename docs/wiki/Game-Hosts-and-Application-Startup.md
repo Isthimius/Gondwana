@@ -131,23 +131,65 @@ Each current [project template](https://github.com/Isthimius/Gondwana/blob/maste
 |---|---|
 | Initialize, update and shut down the game | `Shared/Game.cs` |
 | Handle input and release event handlers | `Shared/GameInput.cs` |
-| Open the GAF and load additional assets | `Shared/GameContent.cs` |
-| Load packed definitions and choose the initial scene | `Shared/GameScene.cs` |
+| Load additional assets and dispose the archives | `Shared/GameContent.cs` |
+| Specify the startup archives and their order | `Shared/assets/packs.json` |
+| Read the archives and register packed definitions | `Shared/GameContent.AssetPacks.cs` |
+| Choose the initial scene | `Shared/GameScene.cs` |
 | Create sprites and direct drawings | `Shared/GameObjects.cs` |
 
-For a game named `MyGame`, the first scene comes from `Main.gscn` in `Shared/assets/MyGame.gaf`. Desktop hosts read the archive from the build output. Blazor downloads a staged copy before initialization. All three share the same scene and game code. Keep platform-specific controls, key codes and browser interop in the host.
+For a game named `MyGame`, the first scene comes from `Main.gscn` in `Shared/assets/MyGame.gaf`. Desktop hosts read the archive from the build output. Blazor downloads the linked archive before initialization. All three share the same scene and game code. Keep platform-specific controls, key codes and browser interop in the host.
 
-In all three templates, `GameContent.LoadAssets` opens the archive. Later, `GameScene.CreateInitialScene` loads the packed definitions once and selects the scene by its ID.
+WinForms and Avalonia windows await `GameHost.InitializeAsync`. The Blazor component awaits `GameHost.DownloadAssetsAsync` before calling `Initialize`. Both paths await `GameContent.ReadAssetsAsync(read, cancellationToken)` before initialization. All three hosts register the definitions on the host thread during `LoadAssets`. The host sets `IsContentLoaded` to `true` after `_game.Content.LoadAll(LoadStartupArchive)` succeeds. Scene binding and engine startup follow.
+
+`GameScene.CreateInitialScene` selects a scene by ID from `GameContent.Scenes`, which includes scenes from every loaded GAF. Use `GameContent.Archives` to access the open files in startup order.
 
 ```csharp
-var loaded = Engine.Instance.Serializers.LoadAll(content.Archive);
-Current = loaded.Scenes["Main"];
+Current = content.Scenes["Main"];
 return Current;
 ```
 
-Leave the earlier `LoadTilesheets` and `LoadAnimationCycles` hooks empty unless you need to add content outside those definitions. For example, [[Make Your First Game in 30 Minutes]] uses a raw PNG from the archive to create an additional tilesheet.
+Leave the `LoadTilesheets` and `LoadAnimationCycles` hooks empty unless you need to add content outside those definitions. For example, [[Make Your First Game in 30 Minutes]] uses a raw PNG from the archive to create an additional tilesheet.
 
 From the generated game directory, `gondwana add avalonia`, `gondwana add winforms` or `gondwana add blazor` adds another host to the solution. See the [[Gondwana CLI Cheatsheet]] for project selection.
+
+## Using installed asset packs
+
+WinForms, Avalonia and Blazor templates generate `Shared/assets/packs.json`. A new game named `MyGame` starts with this list.
+
+```json
+{
+  "packs": [
+    { "fileName": "MyGame.gaf" }
+  ]
+}
+```
+
+All three hosts read the list first. They read the GAFs in the order shown, and `GameContent.LoadAll` registers them in that same order. Each entry names a GAF in `Shared/assets/` or its `packs/` subdirectory. Removing a line skips that archive at startup, even if it contains the game's original scene. Make sure one of the listed archives supplies the starting scene. You can load other archives later in game code.
+
+To add a GAF, run `gondwana packs install ../Packs/Towers.gaf` from the game directory. Review the proposed changes, then repeat with `--commit`. The [[Gondwana CLI Cheatsheet|CLI]] copies the file unchanged into `Shared/assets/packs/` and inserts `packs/Towers.gaf` before `MyGame.gaf`, or at the end if that entry is absent. Only CLI installs get a `sha256` field. The CLI uses it to guard against overwriting local edits. A manual entry needs only `fileName`.
+
+For a Blazor game served at `/game/`, the resulting requests are `/game/assets/packs.json`, `/game/assets/packs/Towers.gaf`, then `/game/assets/MyGame.gaf`. This lets the game use sprites from `Towers.gaf`. Leave sample scenes out of reusable GAFs because the loader creates every packed scene.
+
+Each host imports `Shared/AssetPacks.targets` to copy the loose startup list on every build (Copy Always) and stage the listed archives. Keep the JSON and GAFs together in source control. Build after editing the sources so the output reflects your changes. A change made directly to the desktop output list takes effect on restart if the listed files are present. The next build replaces that list.
+
+| Host | Where the startup files are available |
+|---|---|
+| WinForms and Avalonia | `assets/` beside the executable |
+| Blazor development server | App-relative `assets/` URLs linked to the files in `Shared/assets/` |
+| Published Blazor app | `wwwroot/assets/` inside the publish directory |
+
+If a load fails, startup stops before binding a scene. Only the failed call rolls back immediately. Generated hosts pass `LoadStartupArchive` to `GameContent.LoadAll` so the host can track earlier registrations until engine initialization succeeds. Dispose a failed host before creating another. This releases those registrations in reverse order before `Game.OnDisposed` closes the archives. After successful initialization, normal engine teardown owns cleanup.
+
+### Adopting packs in an existing game
+
+Generate a separate sample with the current templates and matching Gondwana packages. Compare the following files and merge the changes into your project, preserving your own startup code.
+
+1. Copy `Shared/AssetPacks.targets` and `Shared/GameContent.AssetPacks.cs`. Use your game's namespace. Create or update `Shared/assets/packs.json` to list every startup GAF, including your game's own GAF. Use `packs/` in the paths of installed files. Remove any earlier `EmbeddedResource` entry for `packs.json`.
+2. Merge the `GameContent.cs` changes for archive ownership and disposal. In `GameScene.CreateInitialScene`, select your starting scene from `content.Scenes` and remove any earlier `LoadAll` call.
+3. In each platform project, replace any separate game archive staging step with the shared targets import. Merge the startup and `LoadAssets` changes from `GameHost.cs`. Update `GameWindow.cs` to await `InitializeAsync` on desktop or `GameRenderSurface.razor` to await `DownloadAssetsAsync` on Blazor.
+4. Build and run with your game archive listed, then try installing another GAF. Verify the published list and archives on every platform you ship.
+
+Installing templates, adding a host or installing a pack never rewrites your existing game code.
 
 ## A typical WinForms host
 
@@ -235,7 +277,7 @@ Do not create scene objects here; the scene does not exist yet.
 
 ### `LoadAssets()`
 
-Load non-tilesheet resources such as audio, fonts, data files, or game-owned definitions.
+The templates call `LoadAll` here to register the downloaded or locally read archives. You can also load audio, fonts, data files, or game-owned definitions.
 
 Platform services have already been configured before this hook runs.
 
