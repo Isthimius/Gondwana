@@ -45,19 +45,88 @@ public sealed class AssetPackProjectTests : IDisposable
         using (var stream = File.OpenRead(Inventory))
         {
             var inventory = AssetPackInventory.Read(stream);
-            Assert.Equal(["Keep2.gaf", "art.gaf"], inventory.Packs.Select(p => p.FileName));
+            Assert.Equal(["packs/Keep2.gaf", "packs/art.gaf", "Game.gaf"], inventory.Packs.Select(p => p.RelativePath));
+            Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)), inventory.Packs[0].Sha256);
+            Assert.Null(inventory.Packs[2].Sha256);
         }
 
         Add(source, "tower.gspr", """{"Key":"tower"}""");
         Open().Install(source, update: true).Commit();
-        Assert.Equal(["packs/Keep2.gaf", "packs/art.gaf"], Open().List());
+        Assert.Equal(["packs/Keep2.gaf", "packs/art.gaf", "Game.gaf"], Open().List());
         Assert.Equal(File.ReadAllBytes(source), File.ReadAllBytes(Destination("Keep2")));
         Open().Remove("keep2.gaf").Commit();
         Assert.True(File.Exists(Destination("art")));
         Open().Remove("art").Commit();
-        Assert.False(File.Exists(Inventory));
+        Assert.Equal("Game.gaf", Assert.Single(Open().List()));
+        Assert.DoesNotContain("sha256", File.ReadAllText(Inventory));
         Assert.True(File.Exists(source));
         Assert.Equal(original, File.ReadAllBytes(Game));
+    }
+
+    [Fact]
+    public void InstallsBeforeTheGameAndKeepsManualEntriesInOrder()
+    {
+        var art = Save("art");
+        Add(art, "tower.gspr", """{"Key":"tower"}""");
+        Add(Game, "main.gscn", """
+            {"ID":"Main","Layers":[{"ID":"actors","Columns":1,"Rows":1,"Sprites":[{"TemplateKey":"tower"}]}]}
+            """);
+        Directory.CreateDirectory(Path.GetDirectoryName(Destination("manual"))!);
+        File.Copy(Save("manual"), Destination("manual"));
+        File.Copy(Save("extra"), Path.Combine(Assets, "extra.gaf"));
+        File.WriteAllText(Inventory, """
+            {"packs":[{"fileName":"packs/manual.gaf"},{"fileName":"Game.gaf"},{"fileName":"extra.gaf"}]}
+            """);
+
+        Open().Install(art).Commit();
+
+        Assert.Equal(["packs/manual.gaf", "packs/art.gaf", "Game.gaf", "extra.gaf"], Open().List());
+        using var stream = File.OpenRead(Inventory);
+        var entries = AssetPackInventory.Read(stream).Packs;
+        Assert.Equal("packs/art.gaf", Assert.Single(entries, item => item.Sha256 is not null).RelativePath);
+        Assert.Throws<InvalidOperationException>(() => Open().Remove("manual"));
+        Assert.Throws<InvalidOperationException>(() => Open().Install(Save("manual"), update: true));
+        Assert.Throws<InvalidOperationException>(() => Open().Remove("Game"));
+        Assert.Throws<InvalidOperationException>(() => Open().Install(Save("Game")));
+        Assert.True(File.Exists(Game));
+        Assert.True(File.Exists(Destination("manual")));
+    }
+
+    [Fact]
+    public void ExplicitListCanReplaceTheDefaultArchive()
+    {
+        File.Move(Game, Path.Combine(Assets, "Board.gaf"));
+        File.WriteAllText(Inventory, """{"packs":[{"fileName":"Board.gaf"}]}""");
+        Open().Install(Save("art")).Commit();
+        Assert.Equal(["Board.gaf", "packs/art.gaf"], Open().List());
+        Assert.False(File.Exists(Game));
+    }
+
+    [Fact]
+    public void ValidatesTheExactStartupOrderWithoutAppendingTheGame()
+    {
+        Add(Game, "tower.gspr", """{"Key":"tower"}""");
+        var level = Save("level");
+        Add(level, "level.gscn", """
+            {"ID":"Level","Layers":[{"ID":"actors","Columns":1,"Rows":1,"Sprites":[{"TemplateKey":"tower"}]}]}
+            """);
+        File.Copy(level, Path.Combine(Assets, "level.gaf"));
+        File.WriteAllText(Inventory, """{"packs":[{"fileName":"level.gaf"},{"fileName":"Game.gaf"}]}""");
+        var other = Save("other");
+        Assert.Throws<InvalidDataException>(() => Open().Install(other));
+
+        File.WriteAllText(Inventory, """{"packs":[{"fileName":"Game.gaf"},{"fileName":"level.gaf"}]}""");
+        Open().Install(other).Commit();
+        Assert.Equal(["packs/other.gaf", "Game.gaf", "level.gaf"], Open().List());
+    }
+
+    [Fact]
+    public void OnlyCliInstallsCanHaveAnEditHash()
+    {
+        var invalid = new AssetPackInventory { Packs = [new("Game.gaf", new string('0', 64))] };
+        Assert.Throws<InvalidDataException>(() => invalid.ToBytes());
+        var malformed = new AssetPackInventory { Packs = [new("packs/art.gaf", "broken")] };
+        Assert.Throws<InvalidDataException>(() => malformed.ToBytes());
     }
 
     [Fact]
@@ -92,7 +161,7 @@ public sealed class AssetPackProjectTests : IDisposable
         Open().Install(map).Commit();
         Assert.Contains("tower", Assert.Throws<InvalidDataException>(() => Open().Remove("art")).Message);
         Open().Remove("map").Commit();
-        Assert.Single(Open().List());
+        Assert.Equal(["packs/art.gaf", "Game.gaf"], Open().List());
     }
 
     [Fact]
@@ -152,9 +221,9 @@ public sealed class AssetPackProjectTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => Open().Install(renamed));
         Assert.Throws<InvalidOperationException>(() => Open().Install(renamed, update: true));
         var hash = new string('0', 64);
-        var inventory = new AssetPackInventory { Packs = [new("Keep2.gaf", hash), new("keep2.gaf", hash)] };
+        var inventory = new AssetPackInventory { Packs = [new("packs/Keep2.gaf", hash), new("packs/keep2.gaf", hash)] };
         Assert.Throws<InvalidDataException>(() => inventory.ToBytes());
-        Assert.Equal("packs/Keep2.gaf", Assert.Single(Open().List()));
+        Assert.Equal(["packs/Keep2.gaf", "Game.gaf"], Open().List());
     }
 
     [Fact]
@@ -197,10 +266,15 @@ public sealed class AssetPackProjectTests : IDisposable
     [InlineData("C:other.gaf")]
     [InlineData("foo;bar.gaf")]
     [InlineData("*.gaf")]
+    [InlineData("packs/../evil.gaf")]
+    [InlineData("packs/con.gaf")]
+    [InlineData("packs/subdir/valid.gaf")]
+    [InlineData("elsewhere/valid.gaf")]
+    [InlineData(@"packs\\evil.gaf")]
     [InlineData("not-a-gaf.zip")]
     public void InventoryCannotRedirectPackPaths(string fileName)
     {
-        var inventory = new AssetPackInventory { Packs = [new(fileName, new string('0', 64))] };
+        var inventory = new AssetPackInventory { Packs = [new(fileName)] };
         Assert.Throws<InvalidDataException>(() => inventory.ToBytes());
     }
 
@@ -215,7 +289,8 @@ public sealed class AssetPackProjectTests : IDisposable
         Assert.True(File.Exists(Inventory));
         Assert.Equal(0, Run("packs", "list", "--project", Path.Combine(_root, "Shared", "Game.Shared.csproj")));
         Assert.Equal(0, Run("packs", "remove", "art", "--project", _root, "--commit"));
-        Assert.False(File.Exists(Inventory));
+        Assert.True(File.Exists(Inventory));
+        Assert.Equal("Game.gaf", Assert.Single(Open().List()));
     }
 
     private static int Run(params string[] args)
@@ -267,7 +342,7 @@ public sealed partial class SemanticAssetPackTests
         File.Delete(download);
         Directory.Delete(Source, recursive: true);
 
-        Assert.Equal("packs/Keep2.gaf", Assert.Single(new AssetPackProject(Output).List()));
+        Assert.Equal(new[] { "packs/Keep2.gaf", Path.GetFileName(Output) }, new AssetPackProject(Output).List());
         Assert.True(AssetPackValidator.Validate(installed).IsValid);
         using var copy = AssetsFile.LoadOrCreate(installed, null, false, register: false);
         var image = sheets.Load(copy, "stone.gts").Image;

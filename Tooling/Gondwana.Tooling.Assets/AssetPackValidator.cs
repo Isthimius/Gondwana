@@ -41,10 +41,9 @@ public static class AssetPackValidator
 
     // Inspect candidate bytes under their final paths before writing any files.
     internal static AssetPackReport ValidateInstallation(
-        string gamePath,
         IReadOnlyDictionary<string, byte[]> providers,
         CancellationToken cancellation) =>
-        Inspect(providers.Keys.Append(gamePath), null, null, cancellation, providers);
+        Inspect(providers.Keys, null, null, cancellation, providers);
 
     private sealed record Snapshot(string Path, DefinitionReferenceDiscovery.Content[] Entries);
 

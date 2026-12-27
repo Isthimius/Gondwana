@@ -63,12 +63,17 @@ public sealed partial class SemanticAssetPackTests
             var game = Path.Combine(assets, name + ".gaf");
             File.Copy(Path.Combine(repository, "Tooling", "Gondwana.Templates", "templates", "Shared", "assets", "MyGame.gaf"), game);
             var starter = File.ReadAllBytes(game);
+            var list = Path.Combine(assets, AssetPackInventory.FileName);
+            var original = new AssetPackInventory { Packs = [new(name + ".gaf")] }.ToBytes();
+            File.WriteAllBytes(list, original);
             var installed = Path.Combine(assets, "packs", fileName);
             Command("packs", "install", sourcePack, "--project", project);
             Assert.False(File.Exists(installed));
+            Assert.Equal(original, File.ReadAllBytes(list));
             Command("packs", "install", sourcePack, "--project", project, "--commit");
             Assert.Equal(starter, File.ReadAllBytes(game));
             Assert.Equal(published, File.ReadAllBytes(installed));
+            Assert.Equal(new[] { "packs/" + fileName, name + ".gaf" }, new AssetPackProject(game).List());
             var scenes = Path.Combine(demo, "Consumer", "ports.gscn");
             Command("assets", "replace", scenes, game, "--entry", "Main.gscn", "--type", "SceneDefinition", "--raw", "--commit");
             return (game, installed);
