@@ -31,6 +31,12 @@ function Test-StagedArchive([string] $Path) {
     }
 }
 function Test-StarterInventory([string] $Directory, [string] $Name) {
+    # The CLI permits the standard import only when the file matches its embedded copy.
+    $expected = Get-FileHash -LiteralPath "$repo/Tooling/Gondwana.Templates/templates/Shared/AssetPacks.targets"
+    $generated = Get-FileHash -LiteralPath "$Directory/Shared/AssetPacks.targets"
+    if ($expected.Hash -ne $generated.Hash) {
+        throw "Template processing changed Shared/AssetPacks.targets in $Directory."
+    }
     $inventory = Get-Content -LiteralPath "$Directory/Shared/assets/packs.json" -Raw | ConvertFrom-Json
     if ($inventory.packs -isnot [array] -or $inventory.packs.Count -ne 1 -or
         $inventory.packs[0].fileName -cne "$Name.gaf" -or $inventory.packs[0].PSObject.Properties['sha256']) {
