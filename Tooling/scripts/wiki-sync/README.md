@@ -23,6 +23,14 @@ It is shared by the event-driven and weekly GitHub Actions workflows.
   changes to the same file fail with a conflict rather than silently overwriting
   either version. No Wiki import writes directly to `master`.
 
+If a published commit on `master` is reworded, synchronization checks the
+original Git tree and ordered parents against the first-parent history of
+`master`. It reads the original commit metadata from GitHub if the clone
+lacks that commit. An exact match restores the comparison point and keeps
+Wiki-only edits visible. If verification fails, sync stops for review.
+The next publication records the current commit. A retry of a failed push
+uses the latest script on `master` and keeps normal conflict checks enabled.
+
 For routine use, edit the Wiki or `docs/wiki/` and let GitHub Actions handle
 synchronization. To explicitly recover a divergent copy, use **Actions → Wiki
 sync → Run workflow** and select `repo-to-wiki` or `wiki-to-repo`.

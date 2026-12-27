@@ -96,7 +96,44 @@ def write_tree(repo, prefix, before, after):
             git(repo, "update-index", "--add", "--cacheinfo", mode, sha, target)
 
 
-def common_snapshot(repo, wiki, revision, wiki_head):
+def publication_source(repo, repository, source):
+    """Resolve a bot publication to a verified commit on master."""
+    if ancestor(repo, source, "origin/master"):
+        return source
+
+    # A reworded commit may be absent from a fresh clone. Read only its Git
+    # metadata, then take the actual files from the protected branch.
+    error = f"Cannot verify Wiki publication {source} against master. Review the repository history."
+    original = run("git", "-C", str(repo), "log", "-1", "--no-show-signature",
+                   "--format=%T %P", source + "^{commit}", "--", check=False)
+    if original.returncode == 0:
+        tree, *parents = original.stdout.decode().split()
+    else:
+        try:
+            metadata = api(f"repos/{repository}/git/commits/{source}")
+        except RuntimeError as exc:
+            raise RuntimeError(f"{error} GitHub could not return the original commit.") from exc
+
+        if metadata["sha"] != source:
+            raise RuntimeError(error)
+
+        tree = metadata["tree"]["sha"]
+        parents = [parent["sha"] for parent in metadata["parents"]]
+
+    # Match the whole repository and the ordered parents. A later revert or
+    # a similar Wiki snapshot alone cannot establish a shared base.
+    history = git(repo, "log", "--first-parent", "--no-show-signature",
+                  "--format=%H %T %P", "origin/master")
+    for line in history.decode().splitlines():
+        candidate, candidate_tree, *candidate_parents = line.split()
+        if candidate_tree == tree and candidate_parents == parents:
+            print(f"Verified rewritten Wiki source {source} as {candidate} on master.")
+            return candidate
+
+    raise RuntimeError(error)
+
+
+def common_snapshot(repo, wiki, revision, wiki_head, repository):
     """Choose the latest import or publish anchor on the current Wiki history.
 
     Import anchors refer to a Wiki tree. Publish anchors refer to the protected
@@ -113,12 +150,12 @@ def common_snapshot(repo, wiki, revision, wiki_head):
         message = git(wiki, "show", "-s", "--format=%B", commit).decode()
         match = re.search(r"^Gondwana-Source: ([0-9a-f]{40})$", message, re.M)
         if (match
-                and ancestor(repo, match[1], "origin/master")
                 and git(wiki, "show", "-s", "--format=%s", commit).decode().strip()
                 == f"docs(wiki): publish Gondwana {match[1]}"
                 and git(wiki, "show", "-s", "--format=%ae%n%ce", commit).decode().splitlines()
                 == [BOT_EMAIL, BOT_EMAIL]):
-            return snapshot(repo, match[1], PREFIX)
+            source = publication_source(repo, repository, match[1])
+            return snapshot(repo, source, PREFIX)
     return snapshot(wiki, imported)
 
 
@@ -179,7 +216,7 @@ def synchronize(repo, wiki, direction, authoritative, repository):
             print("Wiki already current; no commit.")
             return
         target = repo_tree if authoritative else combine(
-            common_snapshot(repo, wiki, master, wiki_head), remote_tree, repo_tree)
+            common_snapshot(repo, wiki, master, wiki_head, repository), remote_tree, repo_tree)
         if target == remote_tree:
             print("Wiki already current; no commit.")
             return
@@ -213,7 +250,7 @@ def synchronize(repo, wiki, direction, authoritative, repository):
 
     repo_tree = snapshot(repo, "HEAD", PREFIX)
     target = remote_tree if authoritative or repo_tree == remote_tree else combine(
-        common_snapshot(repo, wiki, "HEAD", wiki_head), repo_tree, remote_tree)
+        common_snapshot(repo, wiki, "HEAD", wiki_head, repository), repo_tree, remote_tree)
     if target == repo_tree:
         # Do not push a locally created master-merge commit merely to refresh
         # the automation branch when no Wiki content needs importing.
