@@ -102,6 +102,47 @@ public sealed class AssetPackProjectTests : IDisposable
         Assert.False(File.Exists(Game));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EmptyListIgnoresMissingOrCorruptGameEvenAfterRemovingTheLastPack(bool missing)
+    {
+        File.WriteAllText(Inventory, """{"packs":[]}""");
+
+        if (missing)
+            File.Delete(Game);
+        else
+            File.WriteAllText(Game, "not an archive");
+
+        Assert.Empty(Open().List());
+        var art = Save("art");
+        Open().Install(art).Commit();
+        Assert.Equal("packs/art.gaf", Assert.Single(Open().List()));
+        Open().Remove("art").Commit();
+        Assert.False(File.Exists(Destination("art")));
+        Assert.Empty(Open().List());
+        Open().Install(art).Commit();
+        Assert.Equal("packs/art.gaf", Assert.Single(Open().List()));
+
+        if (missing)
+            Assert.False(File.Exists(Game));
+        else
+            Assert.Equal("not an archive", File.ReadAllText(Game));
+    }
+
+    [Fact]
+    public void EditingAnEmptyInventoryAfterPreviewCancelsInstallation()
+    {
+        File.WriteAllText(Inventory, """{"packs":[]}""");
+        var plan = Open().Install(Save("art"));
+        const string edited = """{"packs":[{"fileName":"Game.gaf"}]}""";
+        File.WriteAllText(Inventory, edited);
+
+        Assert.Throws<IOException>(() => plan.Commit());
+        Assert.Equal(edited, File.ReadAllText(Inventory));
+        Assert.False(File.Exists(Destination("art")));
+    }
+
     [Fact]
     public void ValidatesTheExactStartupOrderWithoutAppendingTheGame()
     {

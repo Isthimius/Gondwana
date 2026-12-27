@@ -116,7 +116,7 @@ public sealed class DefinitionReferenceDiscovery
         internal PackDefinitionDocument? Document { get; set; }
     }
 
-    /// <summary>Gets the actual directory or single-GAF scope searched.</summary>
+    /// <summary>Gets the actual directory or single-file scope searched.</summary>
     public string Scope { get; }
 
     /// <summary>Gets all discovered references, including every logical member.</summary>
@@ -173,6 +173,15 @@ public sealed class DefinitionReferenceDiscovery
         IOException when error is not InvalidDataException => ReferenceProblemKind.Inaccessible,
         _ => ReferenceProblemKind.Invalid
     };
+
+    /// <summary>Scopes a transaction to an inventory file and only the dependencies read by its planner.</summary>
+    internal DefinitionReferenceDiscovery(string inventoryFile, CancellationToken cancellation)
+    {
+        Scope = Path.GetFullPath(inventoryFile);
+        _scopeFiles = [Scope];
+        _credentials = _ => null;
+        _cancellation = cancellation;
+    }
 
     // A snapshot is authoritative, even if the saved archive still contains a deleted entry.
     private readonly bool _snapshotOnly;

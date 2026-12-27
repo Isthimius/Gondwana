@@ -32,13 +32,10 @@ public sealed class AssetPackProject
             return;
         }
 
-        // Scope the transaction to listed archives. The game may have been renamed or omitted.
-        var bytes = File.ReadAllBytes(_inventory);
-        using var stream = new MemoryStream(bytes, writable: false);
+        // The inventory is authoritative even when empty. Never open an unlisted game archive.
+        _scan = new DefinitionReferenceDiscovery(_inventory, cancellation);
+        using var stream = new MemoryStream(_scan.Read(_inventory), writable: false);
         _installed = AssetPackInventory.Read(stream);
-        var first = _installed.Packs.FirstOrDefault();
-        _scan = DefinitionReferenceDiscovery.Inventory(first is null ? GameArchive : Destination(first), null, cancellation);
-        _scan.Files.Add(_inventory, bytes);
 
         foreach (var item in _installed.Packs)
             ReadArchive(Destination(item));
