@@ -109,6 +109,17 @@ Choose **View → Validation** to check for duplicate keys and unresolved refere
 
 The **Validation** tab starts beside **Preview**. Drag it to dock elsewhere within the active GAF document. **Show all asset panes** and **Reset active editor layout** apply to the active archive. Older layouts keep their pane positions.
 
+Both checks follow explicit references to loose files and other GAFs. A resolved external dependency produces an amber warning. Missing or ambiguous references and duplicate keys produce errors. Select **Require self-contained GAF** to validate the archive in isolation. A successful authoring check does not load assets into the game. External definitions must be registered before the game loads the assets that use them.
+
+### Copy between GAFs
+
+Suppose `game.gaf` contains four bee animations that use `bee.gts` from `art.gaf`. In `game.gaf`, right-click the external dependency warning for `bee.gts` to review a copy. Alternatively, select the `bee.gts` file row in the saved source GAF, press **Ctrl+C**, then press **Ctrl+V** in the destination **Assets** grid. With both grids visible, you can drag the row between them.
+
+- **Include dependencies** brings along the image that the tilesheet uses.
+- **Update matching references in the destination** points all four animations at the new local tilesheet. References to a different source with the same filename stay untouched.
+
+Both options start checked. Review the changes and choose **Copy**. Identical content can be reused and conflicting content blocks the copy. The source stays unchanged. You can undo the entire edit, use **Validate draft**, and save when ready.
+
 ## Docking and layout preferences
 
 The newer standalone editors use an outer application workspace plus an inner editor-owned docking workspace.

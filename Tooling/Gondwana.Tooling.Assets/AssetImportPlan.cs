@@ -81,6 +81,79 @@ public sealed class AssetImportPlan
         CancellationToken cancellation = default) =>
         Prepare(destination, sources, importDependencies, allowReplacements: true, cancellation);
 
+    /// <summary>Copies complete typed entries from a borrowed GAF, including its unsaved edits.</summary>
+    /// <param name="destination">Destination draft, which remains unchanged until Apply.</param>
+    /// <param name="source">Source draft. Neither archive is saved or disposed.</param>
+    /// <param name="entries">Whole entries to copy under their existing names.</param>
+    /// <param name="includeDependencies">Also copy recursively referenced files and entries.</param>
+    /// <param name="updateReferences">Redirect matching references within the destination.</param>
+    /// <param name="credentials">Passwords for other referenced archives.</param>
+    /// <param name="cancellation">Cancellation token.</param>
+    public static AssetImportPlan CreateCopy(
+        AssetsFile destination,
+        AssetsFile source,
+        IEnumerable<AssetsFileEntry> entries,
+        bool includeDependencies,
+        bool updateReferences,
+        Func<string, string?>? credentials = null,
+        CancellationToken cancellation = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(entries);
+        ArgumentException.ThrowIfNullOrWhiteSpace(source.SourcePath);
+        var path = Path.GetFullPath(source.SourcePath);
+        var selected = entries.Select(entry => new AssetLocation(entry.AssetType, path, entry.AssetName)).ToArray();
+
+        return PrepareCopy(destination, source, selected, includeDependencies, updateReferences, credentials, cancellation);
+    }
+
+    /// <summary>Copies a referenced loose resource under its filename, preserving the original.</summary>
+    /// <param name="destination">Destination draft, which remains unchanged until Apply.</param>
+    /// <param name="looseSource">A typed physical loose file identified by validation.</param>
+    /// <param name="includeDependencies">Also copy recursively referenced files and entries.</param>
+    /// <param name="updateReferences">Redirect matching references within the destination.</param>
+    /// <param name="credentials">Passwords for other referenced archives.</param>
+    /// <param name="cancellation">Cancellation token.</param>
+    public static AssetImportPlan CreateCopy(
+        AssetsFile destination,
+        AssetLocation looseSource,
+        bool includeDependencies,
+        bool updateReferences,
+        Func<string, string?>? credentials = null,
+        CancellationToken cancellation = default)
+    {
+        ArgumentNullException.ThrowIfNull(looseSource);
+
+        if (looseSource.AssetEntryName is not null || AssetArchiveFormat.IsArchive(looseSource.Path))
+            throw new ArgumentException("Select a loose file or open the source archive.", nameof(looseSource));
+
+        return PrepareCopy(destination, null, [looseSource], includeDependencies, updateReferences, credentials, cancellation);
+    }
+
+    private static AssetImportPlan PrepareCopy(
+        AssetsFile destination,
+        AssetsFile? source,
+        AssetLocation[] selected,
+        bool includeDependencies,
+        bool updateReferences,
+        Func<string, string?>? credentials,
+        CancellationToken cancellation)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentException.ThrowIfNullOrWhiteSpace(destination.SourcePath);
+        cancellation.ThrowIfCancellationRequested();
+        var path = Path.GetFullPath(destination.SourcePath);
+
+        if (selected.Length == 0 || DefinitionReferenceDiscovery.Paths.Equals(path, selected[0].Path))
+            throw new InvalidDataException("Select entries from a different source.");
+
+        var before = Snapshot(destination);
+        var (writes, preview) = SemanticPackPlan.PrepareCopy(
+            path, before, source, selected, includeDependencies, updateReferences, credentials, cancellation);
+
+        return new(destination, before, writes, preview);
+    }
+
     private static AssetImportPlan Prepare(
         AssetsFile destination,
         IEnumerable<AssetImportSource> sources,

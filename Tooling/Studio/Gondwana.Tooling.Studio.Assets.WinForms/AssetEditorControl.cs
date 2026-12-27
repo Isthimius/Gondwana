@@ -278,6 +278,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         _workspace.Place(preview, () => preview.Show(entries.Pane, DockAlignment.Right, .30));
 
         ValidationPane = new AssetValidationPane(_edits);
+        ValidationPane.CopyRequested += location => ReviewCopy(location);
         // Keep the original layout ID so saved positions and visibility survive the pane rename.
         var validation = _workspace.AddPane("pack", AssetValidationPane.Title, ValidationPane);
         _workspace.Place(validation, () =>

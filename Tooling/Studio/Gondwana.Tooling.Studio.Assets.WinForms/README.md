@@ -52,6 +52,26 @@ opens as a tab beside **Preview**. Drag it to dock elsewhere in the GAF document
 **Validate saved** checks the file on disk. Both checks report duplicate keys
 and unresolved references without changing the GAF.
 
+Both checks follow explicit references to other GAFs and loose files. An amber
+warning identifies each external dependency. Missing files, missing members,
+ambiguous references and duplicate keys are errors. Select **Require self-contained
+GAF** to check the archive in isolation. At runtime, load any external definitions
+before their consumers. Validation leaves the runtime registries unchanged.
+
+### Copy between archives
+
+Right-click an external warning to review copying that dependency. You can also
+select a file row in a saved GAF and drag it to another GAF's **Assets** pane,
+or press **Ctrl+C** and then **Ctrl+V** in the destination grid. Save pending
+source changes first. To drag between tabs, dock the two documents side by side.
+
+**Include dependencies** and **Update matching references in the destination**
+start checked. For example, copying `bee.gts` also copies its atlas and points
+the destination's animations at the local tilesheet. The review lists the
+affected entries. Identical entries can be reused. Conflicting content blocks
+the copy. The source stays unchanged. Undo or redo the copy as one edit and
+save the destination when ready.
+
 To include usage notes, add a `README.md` as an ordinary `Misc` entry.
 Standalone **Save As** keeps the original document open. Studio switches to the new path.
 
