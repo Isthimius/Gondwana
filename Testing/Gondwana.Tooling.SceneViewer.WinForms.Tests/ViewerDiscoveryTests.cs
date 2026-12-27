@@ -518,6 +518,180 @@ public sealed partial class ViewerTests
         Assert.Contains(path, error.Message);
     }
 
+    /// <summary>An exact packed address selects the intended sheet even after Studio rebases a snapshot.</summary>
+    [Theory]
+    [InlineData("scene")]
+    [InlineData("animation")]
+    [InlineData("sprite")]
+    public void PackedTilesheetAddressResolvesDuplicateClaims(string owner)
+    {
+        WriteContent();
+        const string archive = "world.gaf";
+        const string entry = "arbitrary-sheet-entry";
+        var sheets = TilesheetDefinitionSerializer.Instance;
+        var other = sheets.Load(Path.Combine(_directory, "sheet.gts"));
+        other.Image.FilePath = "wrong-source.png";
+        Pack("another.gaf", AssetTypes.TilesheetDefinition, entry, sheets.ToJson(other));
+        Pack(archive, AssetTypes.TilesheetDefinition, "another-entry", sheets.ToJson(other));
+        PackSheet(archive: archive);
+
+        var animations = AnimationDefinitionSerializer.Instance;
+        var path = Path.Combine(_directory, "animation.gani");
+        var animation = animations.Load(path);
+        animation.TilesheetSources.Clear();
+
+        if (owner == "animation")
+            animation.TilesheetSources.Add(AnimationTilesheetSourceDefinition.Packed("sheet", archive, entry));
+
+        animations.Save(path, animation);
+        var scenes = SceneDefinitionSerializer.Instance;
+        var definition = scenes.Load(ScenePath);
+        definition.TilesheetSources.Clear();
+
+        if (owner == "scene")
+            definition.TilesheetSources.Add(SceneTilesheetSourceDefinition.Packed("sheet", archive, entry));
+        else if (owner == "sprite")
+        {
+            var template = Template("actor");
+            template.TilesheetSources = [SpriteTilesheetSourceDefinition.Packed("sheet", archive, entry)];
+            WriteTemplates("actor.gspr", false, template);
+            definition.Layers[0].Sprites.Add(new() { TemplateKey = "actor" });
+        }
+
+        var snapshot = Path.Combine(Directory.CreateDirectory(Path.Combine(_directory, "snapshots")).FullName, "view.gscn");
+        scenes.SaveAll(snapshot, [definition]);
+        using var scene = new ViewerSceneLoader().Load(snapshot, definition.ID, _directory);
+        Assert.Equal(32, TilesheetRegistry.Instance.GetOrNull("sheet")!.SkBitmap.Width);
+        Assert.True(scene[0]![0, 0]!.TileAnimator.IsCycling);
+    }
+
+    /// <summary>A unique catalog match does not require resolving an unusable authoring hint.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UniqueTilesheetIgnoresMalformedPackedHint(bool packed)
+    {
+        WriteContent();
+
+        if (packed)
+            PackSheet();
+
+        var scenes = SceneDefinitionSerializer.Instance;
+        var definition = scenes.Load(ScenePath);
+        definition.TilesheetSources = [SceneTilesheetSourceDefinition.Packed("sheet", "stale\0path.gaf", "sheet.gts")];
+
+        // Save rebases paths. Serialize directly to retain the invalid archive path on disk.
+        File.WriteAllText(ScenePath, scenes.ToJson(definition));
+        using var scene = new ViewerSceneLoader().Load(ScenePath);
+        Assert.True(scene[0]![0, 0]!.TileAnimator.IsCycling);
+        Assert.Equal(32, TilesheetRegistry.Instance.GetOrNull("sheet")!.SkBitmap.Width);
+    }
+
+    private void PackCompetingSheets()
+    {
+        var sheets = TilesheetDefinitionSerializer.Instance;
+        var other = sheets.Load(Path.Combine(_directory, "sheet.gts"));
+        other.Image.FilePath = "wrong-source.png";
+        Pack("another.gaf", AssetTypes.TilesheetDefinition, "arbitrary-sheet-entry", sheets.ToJson(other));
+        PackSheet();
+    }
+
+    /// <summary>Either the scene or the animation can disambiguate the other document's stale loose reference.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SceneAndAnimationShareTheExactPackedTilesheet(bool sceneHasAddress)
+    {
+        WriteContent();
+        PackCompetingSheets();
+
+        if (sceneHasAddress)
+        {
+            var scene = SceneDefinitionSerializer.Instance.Load(ScenePath);
+            scene.TilesheetSources = [SceneTilesheetSourceDefinition.Packed("sheet", "sheets.gaf", "arbitrary-sheet-entry")];
+            SceneDefinitionSerializer.Instance.Save(ScenePath, scene);
+        }
+        else
+        {
+            var path = Path.Combine(_directory, "animation.gani");
+            var animation = AnimationDefinitionSerializer.Instance.Load(path);
+            animation.TilesheetSources = [AnimationTilesheetSourceDefinition.Packed("sheet", "sheets.gaf", "arbitrary-sheet-entry")];
+            AnimationDefinitionSerializer.Instance.Save(path, animation);
+        }
+
+        using var loaded = new ViewerSceneLoader().Load(ScenePath);
+        Assert.True(loaded[0]![0, 0]!.TileAnimator.IsCycling);
+        Assert.Equal(32, TilesheetRegistry.Instance.GetOrNull("sheet")!.SkBitmap.Width);
+    }
+
+    /// <summary>A frame without a source can use another placed template's exact address in either order.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TemplateFramesShareTheExactPackedTilesheetRegardlessOfPlacementOrder(bool addressedFirst)
+    {
+        WriteContent();
+        PackCompetingSheets();
+        File.Delete(Path.Combine(_directory, "animation.gani"));
+        var definition = SceneDefinitionSerializer.Instance.Load(ScenePath);
+        definition.TilesheetSources.Clear();
+        definition.AnimationSources.Clear();
+
+        foreach (var layer in definition.Layers)
+            layer.Tiles.Clear();
+
+        SceneDefinitionSerializer.Instance.Save(ScenePath, definition);
+        var addressed = Template("Addressed");
+        addressed.TilesheetSources = [SpriteTilesheetSourceDefinition.Packed("sheet", "sheets.gaf", "arbitrary-sheet-entry")];
+        var implicitFrame = Template("Implicit");
+        implicitFrame.TilesheetSources.Clear();
+        WriteTemplates("actors.gspr", false, addressed, implicitFrame);
+        Place(addressedFirst ? "Addressed" : "Implicit");
+        Place(addressedFirst ? "Implicit" : "Addressed");
+
+        using var scene = new ViewerSceneLoader().Load(ScenePath);
+        var sheet = TilesheetRegistry.Instance.GetOrNull("sheet");
+        Assert.NotNull(sheet);
+        Assert.Equal(2, SpriteManager.Instance.AllSprites.Count);
+        Assert.All(SpriteManager.Instance.AllSprites, sprite => Assert.Same(sheet, sprite.CurrentFrame.Tilesheet));
+    }
+
+    /// <summary>An unmatched address cannot silently select another packed entry with the same logical name.</summary>
+    [Fact]
+    public void MissingPackedTilesheetEntryKeepsBothCandidatesInDiagnostics()
+    {
+        WriteContent();
+        PackSheet(false, "a.gaf");
+        PackSheet(true, "z.gaf");
+        var scene = SceneDefinitionSerializer.Instance.Load(ScenePath);
+        scene.TilesheetSources = [SceneTilesheetSourceDefinition.Packed("sheet", "a.gaf", "missing.gts")];
+        SceneDefinitionSerializer.Instance.Save(ScenePath, scene);
+        var error = Assert.Throws<InvalidDataException>(() => new ViewerSceneLoader().Load(ScenePath));
+        Assert.Contains("Multiple packed GTS", error.Message);
+        Assert.Contains("a.gaf :: arbitrary-sheet-entry", error.Message);
+        Assert.Contains("z.gaf :: arbitrary-sheet-entry", error.Message);
+    }
+
+    /// <summary>Two different addresses for one runtime sheet are still a conflict.</summary>
+    [Fact]
+    public void ConflictingPackedTilesheetDeclarationsIdentifyBothSources()
+    {
+        WriteContent();
+        PackSheet(false, "a.gaf");
+        PackSheet(true, "z.gaf");
+        var scene = SceneDefinitionSerializer.Instance.Load(ScenePath);
+        scene.TilesheetSources = [SceneTilesheetSourceDefinition.Packed("sheet", "a.gaf", "arbitrary-sheet-entry")];
+        SceneDefinitionSerializer.Instance.Save(ScenePath, scene);
+        var path = Path.Combine(_directory, "animation.gani");
+        var animation = AnimationDefinitionSerializer.Instance.Load(path);
+        animation.TilesheetSources = [AnimationTilesheetSourceDefinition.Packed("sheet", "z.gaf", "arbitrary-sheet-entry")];
+        AnimationDefinitionSerializer.Instance.Save(path, animation);
+        var error = Assert.Throws<InvalidDataException>(() => new ViewerSceneLoader().Load(ScenePath));
+        Assert.Contains("Conflicting sources for tilesheet 'sheet'", error.Message);
+        Assert.Contains("a.gaf :: arbitrary-sheet-entry", error.Message);
+        Assert.Contains("z.gaf :: arbitrary-sheet-entry", error.Message);
+    }
+
     /// <summary>
     /// Verifies gani tilesheet ambiguity uses shared diagnostics.
     /// </summary>
