@@ -189,6 +189,27 @@ try {
             }
         }
 
+        # Use the disposable AllHosts project to compile both desktop compatibility paths.
+        # The old Shared loader depends on FileStream.Name to resolve nearby files.
+        Remove-Item -LiteralPath AllHosts/Shared/AssetPacks.targets
+        @'
+namespace AllHosts.Shared;
+public sealed partial class GameContent
+{
+    public const string ArchiveName = "AllHosts.gaf";
+    public void LoadAssets(System.IO.FileStream stream) { }
+}
+'@ | Set-Content -LiteralPath AllHosts/Shared/LegacyLoader.cs
+        foreach ($platform in 'Avalonia', 'WinForms') {
+            $hostSource = Get-Content -LiteralPath "AllHosts/$platform/GameHost.cs" -Raw
+            if (!$hostSource.Contains('File.OpenRead(Path.Combine(AppContext.BaseDirectory, "assets", GameContent.ArchiveName))')) {
+                throw "$platform must open the legacy GAF relative to the application directory."
+            }
+            Run dotnet @('build', "AllHosts/$platform/AllHosts.$platform.csproj", '-c', 'Release',
+                '-p:EnableWindowsTargeting=true', '-o', "legacy-$platform")
+            Test-StagedArchive "legacy-$platform/assets/AllHosts.gaf"
+        }
+
         # Test the distributed projects as generated. Editing them here would hide missing pins.
         foreach ($role in 'Shared', 'Blazor', 'Avalonia', 'WinForms') {
             [xml] $xml = Get-Content "app/$role/Consumer.$role.csproj" -Raw

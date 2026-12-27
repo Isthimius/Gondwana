@@ -85,29 +85,28 @@ internal sealed class GameHost : AvaloniaBitmapGameHost
 
     public bool IsContentLoaded { get; private set; }
 
-//-:cnd:noEmit
-#if !GONDWANA_PACK_HOST
-    private byte[]? _gameBytes;
-#endif
-//+:cnd:noEmit
-
     internal async Task InitializeAsync(LogLevel logLevel, CancellationToken cancellationToken)
     {
-        var directory = Path.Combine(AppContext.BaseDirectory, "assets");
-//-:cnd:noEmit
-#if GONDWANA_PACK_HOST
-        await _game.Content.ReadAssetsAsync(
-            (path, token) => File.ReadAllBytesAsync(Path.Combine(directory, path), token),
-            cancellationToken);
-#else
-        // Older Shared projects still load the game in GameScene.
-        _gameBytes = await File.ReadAllBytesAsync(Path.Combine(directory, GameContent.ArchiveName), cancellationToken);
-#endif
-//+:cnd:noEmit
+        await ReadStartupAssetsAsync(cancellationToken);
 
         // Resume on the UI thread for registration, binding, and engine startup.
         cancellationToken.ThrowIfCancellationRequested();
         Initialize(logLevel: logLevel);
+    }
+
+    private Task ReadStartupAssetsAsync(CancellationToken cancellationToken)
+    {
+//-:cnd:noEmit
+#if GONDWANA_PACK_HOST
+        var directory = Path.Combine(AppContext.BaseDirectory, "assets");
+        return _game.Content.ReadAssetsAsync(
+            (path, token) => File.ReadAllBytesAsync(Path.Combine(directory, path), token),
+            cancellationToken);
+#else
+        // Older Shared projects open the archive synchronously during LoadAssets.
+        return Task.CompletedTask;
+#endif
+//+:cnd:noEmit
     }
 
     /// <inheritdoc/>
@@ -117,8 +116,8 @@ internal sealed class GameHost : AvaloniaBitmapGameHost
 #if GONDWANA_PACK_HOST
         _game.Content.LoadAll(LoadStartupArchive);
 #else
-        using var stream = new MemoryStream(_gameBytes!, writable: false);
-        _gameBytes = null;
+        // The legacy loader uses FileStream.Name to resolve references relative to the archive.
+        using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "assets", GameContent.ArchiveName));
         _game.Content.LoadAssets(stream);
 #endif
 //+:cnd:noEmit
