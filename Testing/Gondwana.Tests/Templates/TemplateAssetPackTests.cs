@@ -15,27 +15,37 @@ public sealed class TemplateAssetPackTests : IDisposable
     private readonly GameContent _content = new();
 
     [Fact]
-    public void CorruptGameArchiveReportsTheGameName()
+    public async Task WithoutInventoryOnlyTheGameIsReadAndLoaded()
     {
-        using var input = new MemoryStream([1, 2, 3]);
-        var error = Assert.Throws<InvalidDataException>(() => _content.LoadAssets(input));
-        Assert.Contains(GameContent.ArchiveName, error.Message);
+        using var host = new StartupHost();
+        await host.ReadAssetsAsync(hasInventory: false);
+        Assert.False(host.IsContentLoaded);
+        Assert.Null(host.Scene);
+
+        host.StartContent();
+
+        Assert.True(host.IsContentLoaded);
+        Assert.Equal("Main", host.Scene!.ID);
+        Assert.Null(SpriteManager.Instance.GetTemplate("support"));
     }
 
     [Fact]
-    public void DownloadedPacksSupplyTemplatesBeforeTheGameSelectsMain()
+    public async Task LooseInventorySuppliesTemplatesBeforeTheGameSelectsMain()
     {
-        Assert.Equal([Support, Towers], GameContent.PackPaths);
         var before = AssetManager.Instance.Count;
-        OpenGame();
+        await _content.ReadAssetsAsync(ReadAssetAsync, hasInventory: true, CancellationToken.None);
+        Assert.Equal(before, AssetManager.Instance.Count);
+        Assert.Null(SpriteManager.Instance.GetTemplate("tower"));
+        Assert.Throws<InvalidOperationException>(() => new GameScene(_content).CreateInitialScene());
+
         var loaded = new List<string?>();
-        _content.OpenPacks(path => Pack(path), archive =>
+        _content.LoadAll(archive =>
         {
             loaded.Add(Path.GetFileName(archive.SourcePath));
-            return Engine.Instance.Serializers.LoadAll(archive);
+            return Load(archive);
         });
-        Assert.Null(SpriteManager.Instance.GetTemplate("tower"));
 
+        Assert.NotNull(SpriteManager.Instance.GetTemplate("tower"));
         var scene = new GameScene(_content).CreateInitialScene();
 
         Assert.Equal(["Keep2.gaf", "Bear.gaf", GameContent.ArchiveName], loaded);
@@ -45,38 +55,59 @@ public sealed class TemplateAssetPackTests : IDisposable
         Assert.NotNull(SpriteManager.Instance.GetTemplate("support"));
         Assert.Equal(before + 3, AssetManager.Instance.Count);
         Assert.Contains(AssetManager.Instance.GetAll(), archive =>
-            archive.SourcePath == Path.GetFullPath(Path.Combine("assets", Towers)));
+            archive.SourcePath == Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "assets", Towers)));
         scene.Dispose();
         _content.Dispose();
         Assert.Equal(before, AssetManager.Instance.Count);
     }
 
     [Fact]
-    public void MissingSecondFileClosesTheFirstBeforeLoadingDefinitions()
+    public async Task MissingSecondFileCanBeRetriedWithoutStalePacks()
     {
-        OpenGame();
         var before = AssetManager.Instance.Count;
-        var error = Assert.Throws<InvalidDataException>(() =>
-            _content.OpenPacks(path => path == Towers ? throw new FileNotFoundException() : Pack(path)));
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() =>
+            _content.ReadAssetsAsync((path, token) =>
+                path == Towers ? throw new FileNotFoundException() : ReadAssetAsync(path, token),
+                hasInventory: true, CancellationToken.None));
 
         Assert.Contains(Towers, error.Message);
         Assert.Equal(before, AssetManager.Instance.Count);
-        Assert.Throws<InvalidOperationException>(() => _content.LoadAll());
+        Assert.Throws<InvalidOperationException>(() => _content.LoadAll(Load));
+
+        await _content.ReadAssetsAsync(ReadAssetAsync, hasInventory: true, CancellationToken.None);
+        _content.LoadAll(Load);
+        Assert.Equal(before + 3, AssetManager.Instance.Count);
+    }
+
+    [Theory]
+    [InlineData(GameContent.ArchiveName)]
+    [InlineData(Towers)]
+    public async Task CorruptArchiveClosesAlreadyOpenedFilesBeforeLoadingDefinitions(string corrupt)
+    {
+        var before = AssetManager.Instance.Count;
+        await _content.ReadAssetsAsync((path, token) =>
+            path == corrupt ? Task.FromResult<byte[]>([1, 2, 3]) : ReadAssetAsync(path, token),
+            hasInventory: true, CancellationToken.None);
+
+        var error = Assert.Throws<InvalidDataException>(() => _content.LoadAll(Load));
+
+        Assert.Contains(corrupt, error.Message);
+        Assert.Equal(before, AssetManager.Instance.Count);
         Assert.Null(SpriteManager.Instance.GetTemplate("support"));
         Assert.Null(SceneManager.Instance.Get("Main"));
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void AFailedLoadNamesTheArchiveAndKeepsEarlierPacksAliveUntilShutdown(bool breakGame)
+    [InlineData(GameContent.ArchiveName)]
+    [InlineData(Towers)]
+    public async Task AFailedLoadNamesTheArchiveAndKeepsEarlierPacksAliveUntilShutdown(string broken)
     {
-        OpenGame(breakGame);
-        _content.OpenPacks(path => Pack(path, broken: !breakGame && path == Towers));
+        await _content.ReadAssetsAsync((path, token) => ReadAssetAsync(path, token, broken),
+            hasInventory: true, CancellationToken.None);
         var gameScene = new GameScene(_content);
-        var error = Assert.Throws<InvalidDataException>(() => gameScene.CreateInitialScene());
+        var error = Assert.Throws<InvalidDataException>(() => _content.LoadAll(Load));
 
-        Assert.Contains(breakGame ? GameContent.ArchiveName : Path.GetFileName(Towers), error.Message);
+        Assert.Contains(Path.GetFileName(broken), error.Message);
         Assert.Same(Scene.Empty, gameScene.Current);
         Assert.NotNull(SpriteManager.Instance.GetTemplate("support"));
         Assert.Contains(AssetManager.Instance.GetAll(), archive => Path.GetFileName(archive.SourcePath) == Path.GetFileName(Support));
@@ -84,13 +115,15 @@ public sealed class TemplateAssetPackTests : IDisposable
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void DisposingFailedHostAllowsFreshHostToLoadSamePacks(bool breakGame)
+    [InlineData(GameContent.ArchiveName)]
+    [InlineData(Towers)]
+    public async Task DisposingFailedHostAllowsFreshHostToLoadSamePacks(string broken)
     {
         var archives = AssetManager.Instance.Count;
-        using var failed = new StartupHost(breakGame, !breakGame);
+        using var failed = new StartupHost();
+        await failed.ReadAssetsAsync(broken: broken);
         Assert.Throws<InvalidDataException>(() => failed.Initialize());
+        Assert.False(failed.IsContentLoaded);
         Assert.Null(failed.Scene);
         Assert.NotNull(SpriteManager.Instance.GetTemplate("support"));
 
@@ -101,20 +134,24 @@ public sealed class TemplateAssetPackTests : IDisposable
         Assert.Null(SpriteManager.Instance.GetTemplate("tower"));
 
         using var next = new StartupHost();
+        await next.ReadAssetsAsync();
+        Assert.False(next.IsContentLoaded);
         next.StartContent();
+        Assert.True(next.IsContentLoaded);
         Assert.Equal("Main", next.Scene!.ID);
         Assert.NotNull(SpriteManager.Instance.GetTemplate("tower"));
     }
 
     [Fact]
-    public void FailedHostLeavesUnrelatedAndReplacementRegistrationsAlone()
+    public async Task FailedHostLeavesUnrelatedAndReplacementRegistrationsAlone()
     {
         var sprites = SpriteManager.Instance;
         var unrelated = sprites.CreateTemplate("other.tower");
 
         try
         {
-            using var failed = new StartupHost(breakGame: true);
+            using var failed = new StartupHost();
+            await failed.ReadAssetsAsync(broken: GameContent.ArchiveName);
             Assert.Throws<InvalidDataException>(() => failed.Initialize());
             Assert.True(sprites.RemoveTemplate("support"));
             var replacement = sprites.CreateTemplate("support");
@@ -130,10 +167,16 @@ public sealed class TemplateAssetPackTests : IDisposable
         }
     }
 
-    private sealed class StartupHost(bool breakGame = false, bool breakPack = false) : GameHostBase
+    private sealed class StartupHost : GameHostBase
     {
         private readonly GameContent _content = new();
+        internal bool IsContentLoaded { get; private set; }
         internal bool ReleasedBeforeClosingArchives { get; private set; }
+
+        internal Task ReadAssetsAsync(bool hasInventory = true, string? broken = null) =>
+            _content.ReadAssetsAsync((path, token) => hasInventory
+                ? ReadAssetAsync(path, token, broken)
+                : ReadGameOnlyAsync(path), hasInventory, CancellationToken.None);
 
         // Exercise a fresh host through scene binding without starting the process-wide engine loop.
         internal void StartContent() => InitializeGameContent();
@@ -142,11 +185,15 @@ public sealed class TemplateAssetPackTests : IDisposable
 
         protected override void LoadAssets()
         {
-            OpenGame(_content, breakGame);
-            _content.OpenPacks(path => Pack(path, broken: breakPack && path == Towers), LoadStartupArchive);
+            _content.LoadAll(LoadStartupArchive);
+            IsContentLoaded = true;
         }
 
-        protected override Scene CreateInitialScene() => new GameScene(_content).CreateInitialScene();
+        protected override Scene CreateInitialScene()
+        {
+            Assert.True(IsContentLoaded);
+            return new GameScene(_content).CreateInitialScene();
+        }
 
         protected override void OnDisposed()
         {
@@ -156,26 +203,41 @@ public sealed class TemplateAssetPackTests : IDisposable
         }
     }
 
-    private void OpenGame(bool broken = false) => OpenGame(_content, broken);
+    private static LoadedContent Load(AssetsFile archive) => Engine.Instance.Serializers.LoadAll(archive);
 
-    private static void OpenGame(GameContent content, bool broken)
+    private static Task<byte[]> ReadGameOnlyAsync(string path)
     {
-        using var game = Archive(("SceneDefinition_Main.gscn", broken ? "malformed" : """
-            { "ID": "Main", "Layers": [{ "ID": "actors", "Columns": 1, "Rows": 1,
-              "Sprites": [{ "TemplateKey": "tower" }] }] }
-            """));
-        content.LoadAssets(game);
+        Assert.Equal(GameContent.ArchiveName, path);
+        return Task.FromResult(Archive(("SceneDefinition_Main.gscn", """
+            { "ID": "Main", "Layers": [{ "ID": "actors", "Columns": 1, "Rows": 1 }] }
+            """)));
     }
 
-    private static MemoryStream Pack(string path, bool broken = false)
+    private static Task<byte[]> ReadAssetAsync(string path, CancellationToken token) =>
+        ReadAssetAsync(path, token, broken: null);
+
+    private static Task<byte[]> ReadAssetAsync(string path, CancellationToken token, string? broken)
     {
+        if (path == AssetPackInventory.FileName)
+            return File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "assets", path), token);
+
+        if (path == GameContent.ArchiveName)
+        {
+            return Task.FromResult(Archive(("SceneDefinition_Main.gscn", path == broken ? "malformed" : """
+                { "ID": "Main", "Layers": [{ "ID": "actors", "Columns": 1, "Rows": 1,
+                  "Sprites": [{ "TemplateKey": "tower" }] }] }
+                """)));
+        }
+
+        Assert.True(path is Support or Towers);
         var key = path == Support ? "support" : "tower";
-        return Archive(("SpriteDefinition_units.gspr", broken ? "malformed" : $$"""{"Key":"{{key}}"}"""));
+        var json = path == broken ? "malformed" : $$"""{"Key":"{{key}}"}""";
+        return Task.FromResult(Archive(("SpriteDefinition_units.gspr", json)));
     }
 
-    private static MemoryStream Archive(params (string Entry, string Json)[] files)
+    private static byte[] Archive(params (string Entry, string Json)[] files)
     {
-        var stream = new MemoryStream();
+        using var stream = new MemoryStream();
 
         using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
         {
@@ -186,8 +248,7 @@ public sealed class TemplateAssetPackTests : IDisposable
             }
         }
 
-        stream.Position = 0;
-        return stream;
+        return stream.ToArray();
     }
 
     public void Dispose()

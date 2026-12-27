@@ -47,9 +47,11 @@ public sealed partial class CompositionTests
         Assert.IsType<ToolStripSeparator>(file.DropDownItems[index + 1]);
         Assert.Equal("Reload document from disk", file.DropDownItems[index + 2].Text);
         string? selected = null;
-        studio.PackAllDestination = scope =>
+        studio.PackAllDestination = options =>
         {
-            selected = scope;
+            selected = options.WorkingDirectory;
+            Assert.Equal("Include subdirectories", options.IncludeSubdirectories.Text);
+            Assert.False(options.IncludeSubdirectories.Checked);
             return null;
         };
 
@@ -78,6 +80,34 @@ public sealed partial class CompositionTests
         Assert.Equal(original, File.ReadAllBytes(source));
         Assert.False(File.Exists(destination));
         Assert.Empty(studio.Documents);
+    });
+
+    [Fact]
+    public void PackAllLeavesNestedDefinitionsAloneByDefault() => RunSta(root =>
+    {
+        var destination = Path.Combine(root, "game.gaf");
+        var source = Path.Combine(root, "tower.gspr");
+        var nested = Path.Combine(Directory.CreateDirectory(Path.Combine(root, "actors")).FullName, "guard.gspr");
+        SpriteDefinitionSerializer.Instance.Save(source, new SpriteDefinition { Key = "tower" });
+        SpriteDefinitionSerializer.Instance.Save(nested, new SpriteDefinition { Key = "guard" });
+        var original = File.ReadAllBytes(nested);
+        using var studio = PackAllHost(root);
+        studio.PackAllDestination = _ => destination;
+        studio.NewArchiveProtection = () => (false, null);
+        studio.ReviewPackAll = preview =>
+        {
+            var text = Assert.Single(preview.Controls.OfType<ValidationTextBox>()).Text;
+            Assert.Contains("working directory only", text);
+            Assert.Contains(source, text);
+            Assert.DoesNotContain(nested, text);
+            return DialogResult.OK;
+        };
+
+        Assert.True(AwaitUi(studio.PackAllAsync()));
+        Assert.False(File.Exists(source));
+        Assert.Equal(original, File.ReadAllBytes(nested));
+        using var saved = StudioArchiveSnapshot.Open(destination, null);
+        Assert.Equal("tower.gspr", Assert.Single(saved.Archive.GetAllEntries()).AssetName);
     });
 
     [Fact]
@@ -315,7 +345,12 @@ public sealed partial class CompositionTests
 
         using (var studio = PackAllHost(root, video))
         {
-            studio.PackAllDestination = _ => destination;
+            studio.PackAllDestination = options =>
+            {
+                options.IncludeSubdirectories.Checked = true;
+                return destination;
+            };
+
             var ownerThread = Environment.CurrentManagedThreadId;
             studio.NewArchiveProtection = () =>
             {

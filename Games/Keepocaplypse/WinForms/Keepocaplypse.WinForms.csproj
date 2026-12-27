@@ -29,4 +29,5 @@
   <ItemGroup>
     <Content Include="../Shared/assets/Keepocaplypse.gaf" Link="assets/Keepocaplypse.gaf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <Import Project="../Shared/AssetPacks.targets" Condition="Exists('../Shared/AssetPacks.targets')" />
 </Project>

@@ -1,18 +1,16 @@
-using Gondwana;
 using Gondwana.Scenes;
 
 namespace Keepocaplypse.Shared;
 
-/// <summary>Loads the archive's definitions and selects the scene to bind.</summary>
+/// <summary>Selects the initial scene from the content loaded by GameHost.</summary>
 public sealed class GameScene(GameContent content)
 {
     public Scene Current { get; private set; } = Scene.Empty;
 
     public Scene CreateInitialScene()
     {
-        // Load the packed definitions once. Choose the starting scene by its ID in Studio.
-        var loaded = Engine.Instance.Serializers.LoadAll(content.Archive);
-        Current = loaded.Scenes["Main"];
+        // Choose the starting scene by its ID in Studio.
+        Current = content.Loaded.Scenes["Main"];
         return Current;
     }
 

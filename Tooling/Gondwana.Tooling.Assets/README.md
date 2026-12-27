@@ -261,8 +261,14 @@ documents of the supplied native types and prepares a single `AssetRelocationPla
 No scene or open editor is required. Pass the active editor registrations so
 that optional formats such as GVID become roots only when available.
 
+The original overload includes subdirectories. Pass `includeSubdirectories: false`
+to move only definitions and referenced media directly in the working directory.
+Nested dependencies stay loose. The review lists these dependencies and any
+nested consumers whose references must be updated in place.
+
 ```csharp
-var plan = AssetPackAllPlan.Create(directory, destination, activeDefinitionTypes, credentials);
+var plan = AssetPackAllPlan.Create(directory, destination, activeDefinitionTypes,
+    includeSubdirectories: false, credentials: credentials);
 if (plan.Relocation is { } move && ConfirmMove(plan.Preview))
 {
     // The host checks move.AffectedFiles for open or unsaved documents before committing.

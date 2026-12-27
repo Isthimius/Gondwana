@@ -89,11 +89,12 @@ async function verify(url, label, hasPack) {
         }, null, { timeout: 120_000 });
         // Program awaits the JSHost audio import before rendering App. Also verify the asset URL itself.
         const archiveUrl = new URL('assets/Consumer.gaf', url).href;
-        const expectedArchives = [archiveUrl];
-        if (hasPack) expectedArchives.push(new URL('assets/packs/Keep2.gaf', url).href);
-        const archiveRequests = responses.filter(r => /\.gaf$|\/packs\.json$/.test(new URL(r.url).pathname));
-        assert.deepEqual(archiveRequests, expectedArchives.map(url => ({ url, status: 200 })),
-            'Fetch just the game and installed GAFs once each, in order');
+        const expectedAssets = hasPack
+            ? [new URL('assets/packs.json', url).href, archiveUrl, new URL('assets/packs/Keep2.gaf', url).href]
+            : [archiveUrl];
+        const assetRequests = responses.filter(r => /\.gaf$|\/packs\.json$/.test(new URL(r.url).pathname));
+        assert.deepEqual(assetRequests, expectedAssets.map(url => ({ url, status: 200 })),
+            'Fetch the optional inventory first, then the game and only the installed GAFs once each');
         assert(responses.some(r => r.url.endsWith('/gondwana-audio.js') && r.status === 200), 'Startup audio import missing');
         assert(responses.some(r => /\.wasm(?:\?|$)/.test(r.url) && r.status === 200), 'WASM never loaded');
         const first = await page.evaluate(() => window.__gpu.draws);

@@ -1,7 +1,6 @@
 @using Microsoft.Extensions.Logging
 @using Microsoft.JSInterop
 @using Gondwana.Blazor.Rendering
-@using Keepocaplypse.Shared
 @implements IDisposable
 @inject ILogger<GameRenderSurface> Logger
 @inject IJSRuntime JsRuntime
@@ -65,11 +64,12 @@
 
         try
         {
-            var assets = await DownloadAssetsAsync(_startupCancellation.Token);
+            _host = new GameHost(_renderSurface, JsRuntime);
+            await _host.DownloadAssetsAsync(Http, _startupCancellation.Token);
+
             if (_disposed)
                 return;
 
-            _host = new GameHost(_renderSurface, JsRuntime, assets);
             _host.Initialize(logLevel: LogLevel.Warning);
             _host.ConfigureLogicalResolution(LogicalWidth, LogicalHeight);
         }
@@ -101,27 +101,6 @@
             if (!_disposed)
                 StateHasChanged();
         }
-    }
-
-    private async Task<IReadOnlyDictionary<string, byte[]>> DownloadAssetsAsync(CancellationToken cancellationToken)
-    {
-        // Paths are relative to the app base URL (Program.cs configures HttpClient).
-        // Put files under wwwroot/assets; use forward slashes and exact filename case.
-        // Uncomment either or both examples, then the matching LoadTilesheets example.
-        string[] paths =
-        [
-            "assets/" + GameContent.ArchiveName,
-            // PNG example: wwwroot/assets/spot_defaults.png
-            // "assets/spot_defaults.png",
-            // GAF example: wwwroot/assets/game.gaf, containing Image:spot_defaults.png
-            // "assets/game.gaf",
-        ];
-
-        var assets = new Dictionary<string, byte[]>(StringComparer.Ordinal);
-        foreach (var path in paths)
-            assets.Add(path, await Http.GetByteArrayAsync(path, cancellationToken));
-
-        return assets;
     }
 
     public void Dispose()
