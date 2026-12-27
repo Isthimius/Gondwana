@@ -2,6 +2,7 @@ using Gondwana.Assets;
 using Gondwana.Audio.GSND;
 using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Animation.GANI;
+using Gondwana.Drawing.Sprites.GSPR;
 using Gondwana.Video.GVID;
 
 namespace Gondwana.Tooling.Assets;
@@ -172,13 +173,15 @@ public static class AssetPackValidator
             var source = entry.Location.ToString();
             var first = scan.Found.Count;
             var owner = externalCredentials is null ? null : entry.Location.Path;
+            Dictionary<(string Member, string Key), AnimationStateMachineDefinition>? machines = null;
 
             try
             {
                 entry.Document = SemanticPackPlan.Discover(
                     entry.Location, entry.Bytes, Resolve, Observe, cancellation,
                     (reference, error) => problems.Add(new("pack.reference", reference?.ReferencePath ?? source, error.Message)),
-                    (member, uri, field) => problems.Add(new("pack.uri", source, $"{member}.{field} uses external URI {uri}.", true)));
+                    (member, uri, field) => problems.Add(new("pack.uri", source, $"{member}.{field} uses external URI {uri}.", true)),
+                    resolvedMachine: entry.Location.AssetType == AssetTypes.SpriteDefinition ? RememberMachine : null);
 
                 foreach (var (identity, member) in entry.Document!.Members())
                 {
@@ -198,9 +201,21 @@ public static class AssetPackValidator
                             Register("state machine", identity, ignoreCase: true);
                             CheckTransitions(machine, ResolveClip, source, problems);
                             break;
+                        case SpriteDefinition sprite:
+                            Register(AssetTypes.SpriteDefinition.ToString(), identity, ignoreCase: true);
+
+                            if (sprite.AnimationStateMachineKey is { } key && sprite.CurrentState is { } state &&
+                                machines is not null && machines.TryGetValue((identity, key.ToUpperInvariant()), out var selected) &&
+                                !selected.States.Any(item => string.Equals(item.Name, state, StringComparison.OrdinalIgnoreCase)))
+                            {
+                                problems.Add(new("pack.state", source,
+                                    $"Sprite '{identity}' references state '{state}' which does not exist in machine '{key}'."));
+                            }
+
+                            break;
                         default:
                             var type = entry.Location.AssetType;
-                            Register(type.ToString(), identity, type is AssetTypes.AnimationDefinition or AssetTypes.SpriteDefinition);
+                            Register(type.ToString(), identity, type == AssetTypes.AnimationDefinition);
                             break;
                     }
                 }
@@ -260,6 +275,12 @@ public static class AssetPackValidator
                     reference.Target.AssetType == AssetTypes.AnimationDefinition &&
                     string.Equals(reference.Selector, key, StringComparison.OrdinalIgnoreCase))?.Target;
                 return scan.Resolve(target, AssetTypes.AnimationDefinition, key, archivePath: owner);
+            }
+
+            void RememberMachine(string member, AnimationStateMachineDefinition machine)
+            {
+                machines ??= [];
+                machines[(member, machine.Key.ToUpperInvariant())] = machine;
             }
 
             void RegisterCollection(string kind, string key)

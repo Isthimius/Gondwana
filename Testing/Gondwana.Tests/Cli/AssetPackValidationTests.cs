@@ -9,6 +9,70 @@ public sealed class AssetPackValidationTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("asset-pack-").FullName;
 
+    private const string Movement = """
+        { "Definitions": [], "StateMachines": [
+          { "Key":"movement", "DefaultState":"Idle", "States":[{"Name":"Idle"}] }
+        ] }
+        """;
+
+    [Fact]
+    public void MissingInitialStateBlocksTheDraftSavedGameAndInstallation()
+    {
+        var path = Save("art", "movement.gani", Movement);
+
+        using (var draft = AssetsFile.LoadOrCreate(path, null, false, register: false))
+        {
+            Add(draft, "actors.gspr", """
+                { "Definitions":[
+                  {"Key":"guard","AnimationStateMachineKey":"movement","CurrentState":"iDLe"},
+                  {"Key":"archer","AnimationStateMachineKey":"MOVEMENT","CurrentState":"Missing"},
+                  {"Key":"rider","AnimationStateMachineKey":"movement"}
+                ] }
+                """);
+            AssertMissingState(AssetPackValidator.Validate(draft));
+            draft.Save();
+        }
+
+        AssertMissingState(AssetPackValidator.Validate(path));
+        var game = Save("game", "tower.gspr", """{"Key":"tower"}""");
+        var error = Assert.Throws<InvalidDataException>(() => new AssetPackProject(game).Install(path));
+        Assert.Contains("Missing", error.Message);
+        Assert.False(File.Exists(Path.Combine(_root, "packs", "art.gaf")));
+
+        static void AssertMissingState(AssetPackReport report)
+        {
+            var problem = Assert.Single(report.Diagnostics);
+            Assert.False(report.IsValid);
+            Assert.Equal("pack.state", problem.Code);
+            Assert.Contains("actors.gspr", problem.Source);
+            Assert.Contains("archer", problem.Message);
+            Assert.Contains("Missing", problem.Message);
+            Assert.Contains("movement", problem.Message, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Theory]
+    [InlineData("iDLe", true)]
+    [InlineData("Moving", false)]
+    public void SpriteStateUsesTheRuntimeProviderOrTheExactAuthoredMachine(string state, bool validAtRuntime)
+    {
+        var provider = Save("art", "machine.gani", Movement);
+        File.WriteAllText(Path.Combine(_root, "authored.gani"), Movement.Replace("Idle", "Moving", StringComparison.Ordinal));
+        var game = Save("game", "actor.gspr", $$"""
+            { "Key":"guard","AnimationStateMachineKey":"movement","CurrentState":"{{state}}",
+              "AnimationSources":[{"AnimationKey":"MOVEMENT","IsStateMachine":true,
+                "Kind":"LooseDefinitionFile","GaniPath":"authored.gani"}] }
+            """);
+
+        var runtime = AssetPackValidator.ValidateGame(game, [provider]);
+        var editor = AssetPackValidator.ValidateAuthoring(game);
+
+        Assert.Equal(validAtRuntime, runtime.IsValid);
+        Assert.Equal(!validAtRuntime, editor.IsValid);
+        var rejected = validAtRuntime ? editor : runtime;
+        Assert.Contains(rejected.Diagnostics, issue => issue.Code == "pack.state" && !issue.IsWarning);
+    }
+
     [Fact]
     public void PlainGafWithOptionalReadmeWorksInMemoryAndOnDisk()
     {
