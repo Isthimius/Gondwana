@@ -453,7 +453,16 @@ The outer shell owns global tools and documents. Each editor owns its own panes.
 
 For example, the Scene editor owns panes such as Scene structure, Scene preview, source browsers, Properties, Tile properties, and Validation. Those panes stay inside the Scene document instead of becoming global Studio windows.
 
+Each GAF document owns **Assets**, **Preview** and **Validation**. In **Assets**, expand a file to see its definitions. For example, `bear.gts` can contain the tilesheet `bear`. Expand a `.gani` file to see animations and state machines, then expand a machine to see its states. Use the file row for archive operations.
+
+Choose **View → Validation** to check the GAF. The tab starts beside **Preview** and can dock elsewhere within that document. **Validate draft** is available only when there are unsaved changes. **Validate saved** checks the file on disk. Both checks leave the archive unchanged.
+
+By default, both checks follow explicit paths to loose files and entries in other GAFs. A working external reference gets an amber warning. Missing or ambiguous targets, invalid frames and key collisions are errors. Select **Require self-contained GAF** to test whether the archive has its own dependencies before distributing it. The game still needs to load any external definitions before the assets that use them.
+
+Right-click a warning to copy a resolved dependency into the active GAF. You can also drag a file row between two **Assets** grids or use **Ctrl+C** and **Ctrl+V**. Save the source first. Review which dependencies to include and which destination references to update. The copy stays in the destination draft until you save. See [Copy between GAFs](Standalone-Desktop-Tools#copy-between-gafs).
+
 The **View** menu can restore global tools and hidden panes belonging to the active editor.
+
 ## Layout persistence
 
 DockPanelSuite layouts are stored per user under:
@@ -568,7 +577,7 @@ The deprecated Avalonia Studio prototype and its duplicate editor stack have bee
 
 Open the destination archive in Studio or the standalone Assets editor. Save edits to loose files first. Both editors read the files from disk.
 
-1. Choose **Add / Import** for one or more files, or drag a loose file from Studio’s **Working Directory** or the standalone **Asset files** tree onto the open archive’s grid or **Preview**. You can drag directly from Studio to a separate standalone window. Windows File Explorer also supports dropping several files at once. Folders, archives, packed entries and individual definition members are excluded from file drops.
+1. Choose **Add / Import** for one or more files, or drag a loose file from Studio’s **Working Directory** or the standalone **Asset files** tree onto the open archive’s grid or **Preview**. You can drag directly from Studio to a separate standalone window. Windows File Explorer also supports dropping several files at once. This loose-file workflow excludes folders, archives and individual definition members. Dragging a saved entry from another **Assets** grid opens the separate copy review.
 2. Check each **Asset type** and **Destination entry**. GTS, GANI, GSCN, GSPR, GSND and GVID keep their native types. You can correct inferred media types and the `Misc` fallback for unknown files. To target an existing entry directly, start with **Replace** instead. This locks the selected type and name.
 3. Choose **Add…** or **Move…** to preview the changes. The editor warns when both the type and entry name match an existing entry. To keep both versions, change the destination name in **Add / Import**. If the preview lists replacements, the confirmation reads **Add and replace** or **Move and replace**. **Cancel** at either step leaves the archive and loose files unchanged.
 

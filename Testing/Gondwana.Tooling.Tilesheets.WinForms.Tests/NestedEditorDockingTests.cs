@@ -46,7 +46,7 @@ public sealed class NestedEditorDockingTests
             string[] expected = kind switch
             {
                 "GTS" => ["Image", "Preview", "Definition", "Region", "Frame", "Validation"],
-                "GAF" => ["Assets", "Preview"],
+                "GAF" => ["Assets", "Preview", "Validation"],
                 _ => ["Tilesheets", "Animations", "State machines", "Preview", "Animation frames", "Animation", "Frame", "Validation"]
             };
 
@@ -118,6 +118,13 @@ public sealed class NestedEditorDockingTests
                     Assert.Same(animations.Pane, machines.Pane);
                     machines.Show(tilesheets.Pane, DockAlignment.Right, .4);
                     animations.Show(tilesheets.Pane, DockAlignment.Bottom, .4);
+                }
+                else if (kind == "GAF")
+                {
+                    var preview = panes.Single(pane => pane.Text == "Preview");
+                    var validation = panes.Single(pane => pane.Text == "Validation");
+                    Assert.Same(preview.Pane, validation.Pane);
+                    validation.Show(preview.Pane, DockAlignment.Bottom, .4);
                 }
 
                 var children = panes.SelectMany(pane => Descendants(pane)).ToArray();
@@ -277,7 +284,7 @@ public sealed class NestedEditorDockingTests
                 var search = Assert.Single(items.OfType<ToolStripTextBox>());
                 Assert.Equal(2, grid.Rows.Count);
                 var dock = InnerDock(editor);
-                Assert.Equal(new[] { "Assets", "Preview" }, dock.Contents.Cast<DockContent>().Select(pane => pane.Text).Order().ToArray());
+                Assert.Equal(new[] { "Assets", "Preview", "Validation" }, dock.Contents.Cast<DockContent>().Select(pane => pane.Text).Order(StringComparer.Ordinal).ToArray());
                 Assert.Empty(editor.Controls.OfType<StatusStrip>());
                 Assert.Equal(DockStyle.Bottom, status.Dock);
                 Assert.False(status.SizingGrip);
@@ -370,12 +377,13 @@ public sealed class NestedEditorDockingTests
             Assert.Equal("tile-3.png", Names()[0]);
             Assert.Equal("tile-3.png", grid.CurrentRow!.Cells["Name"].Value);
 
+            var previewPane = InnerDock(editor).Contents.OfType<DockContent>().Single(pane => pane.Text == "Preview");
             Assert.True(SpinWait.SpinUntil(() =>
             {
                 Application.DoEvents();
-                return Descendants(editor).OfType<PictureBox>().Any(preview => preview.Image is not null);
+                return Descendants(previewPane).OfType<PictureBox>().Any(preview => preview.Image is not null);
             }, TimeSpan.FromSeconds(3)));
-            var preview = Assert.Single(Descendants(editor).OfType<PictureBox>());
+            var preview = Assert.Single(Descendants(previewPane).OfType<PictureBox>());
             Assert.Equal(new Size(8, 6), preview.Image!.Size);
         }
         finally

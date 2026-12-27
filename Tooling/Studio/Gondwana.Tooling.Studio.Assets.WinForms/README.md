@@ -32,10 +32,50 @@ The editor follows the same WinForms workspace model as the Gondwana Tilesheets 
   and in-memory `AssetsFile` instance.
 - Documents and the **Asset files** workspace can be docked, floated, resized, and
   rearranged. **View → Asset files** restores the outer workspace if it is hidden.
-  The same **View** menu restores **Assets** or **Preview** in the active GAF editor.
+  The same **View** menu restores **Assets**, **Preview** or **Validation** in the active GAF editor.
   The shared application status bar follows the active document.
 - The editor surfaces use the same VS2015-style dark docking theme as the Tilesheets
   tool. Native Windows file dialogs and window chrome continue to follow Windows.
+
+## Inspect and validate a GAF
+
+In **Assets**, native definition files start collapsed. Click the chevron or
+press **Right** to expand a row and **Left** to collapse it. For example,
+expand `minotaur.gani` to see `minotaur.still`, `minotaur.walk` and any state
+machines. Expand a machine to see its states. Icons identify each kind of
+definition. Child rows are for inspection. Select the file row for archive
+operations. Media and README files have no child rows.
+
+In Studio or the standalone editor, choose **View → Validation**. The pane
+opens as a tab beside **Preview**. Drag it to dock elsewhere in the GAF document.
+**Validate draft** is available only when the archive has unsaved changes.
+**Validate saved** checks the file on disk. Both checks report duplicate keys
+and unresolved references without changing the GAF.
+
+Both checks follow explicit references to other GAFs and loose files. An amber
+warning identifies each external dependency. Missing files, missing members,
+ambiguous references and duplicate keys are errors. Select **Require self-contained
+GAF** to check the archive in isolation. At runtime, load any external definitions
+before their consumers. Validation leaves the runtime registries unchanged.
+
+### Copy between archives
+
+Right-click an external warning to review copying that dependency. You can also
+select a file row in a saved GAF and drag it to another GAF's **Assets** pane,
+or press **Ctrl+C** and then **Ctrl+V** in the destination grid. Save pending
+source changes first. To drag between tabs, dock the two documents side by side.
+
+**Include dependencies** and **Update matching references in the destination**
+start checked. For example, copying `bee.gts` also copies its atlas and points
+the destination's animations at the local tilesheet. The review lists the
+affected entries. Identical entries can be reused. Conflicting content blocks
+the copy. The source stays unchanged. Undo or redo the copy as one edit and
+save the destination when ready.
+
+To include usage notes, add a `README.md` as an ordinary `Misc` entry.
+Standalone **Save As** keeps the original document open. Studio switches to the new path.
+
+See [the standalone GAF editor](https://github.com/Isthimius/Gondwana/wiki/Standalone-Desktop-Tools#inspect-and-validate-a-gaf).
 
 ## Reusable controls and Studio integration
 
@@ -69,14 +109,14 @@ as callbacks instead of being hard-wired to `MainForm`.
   either unencrypted or password-protected and open immediately in their own document.
 - **Open** loads one or more existing asset files. If the initial open fails, the editor
   prompts for a password and retries the file as an encrypted asset container.
-- The document grid lists an asset-type icon, **Type**, uncompressed **Size**, and **Name**. Click a column header to sort; filenames use natural numeric order and sizes sort by bytes.
+- The **Assets** grid lists an asset-type icon, **Type**, uncompressed **Size**, and **Name**. Click a column header to sort the files. Filenames use natural numeric order and sizes sort by bytes. Expanded definitions stay with their file.
 - The dockable **Preview** shows selection metadata, raw images/icons, GTS images, audio/GSND and video playback, GANI animation, static GSCN scenes, and representative GSPR frames. Text is bounded; unsupported formats retain metadata. See asset previews below.
 - Use the **Type** selector to show all entries or only one `AssetTypes` value.
   The **Search** box filters the current list by asset name as you type.
 - **Add / Import** reviews file types and entry names. Choose **Add…** to keep the loose files or **Move…** to remove them after the archive and reference updates succeed.
 - **Replace** fixes the destination to the selected type and name and offers the same choice. **Add…** here copies raw bytes without updating references.
 - **Rename / Move…** reviews the search scope and inbound/outbound reference updates, then commits a recoverable disk transaction.
-- **Export** writes one complete entry to a loose file. Native documents are rebased through the shared semantic export planner; omitted dependencies stay packed. Save a dirty archive before exporting native definitions. Double-clicking a GVID exports it for editing in the Video plugin. Double-clicking a built-in definition in Studio opens its packed editor after the archive is saved; other rows and standalone double-clicks perform the same export. The source archive and dirty state are unchanged.
+- **Export** writes one complete entry to a loose file. Native documents are rebased through the shared semantic export planner. Omitted dependencies stay packed. Save a dirty archive before exporting native definitions. In Studio, double-click a built-in definition file to open its packed editor after saving the archive. Double-clicking other file rows, including GVID, or any file row in the standalone editor exports the entry. The source archive and dirty state are unchanged.
 - **Delete** reviews inbound references before committing removal; surviving references block deletion unless explicitly authorized.
 - **Refresh** rebuilds that document's grid from its currently loaded asset file and
   reapplies the current type and search filters.
@@ -176,16 +216,16 @@ MIT
 ## Editor-local docking
 
 AssetEditorControl remains a reusable WinForms UserControl. Each instance owns an
-inner DockPanelSuite surface with Assets (entry grid, filters, and commands) and Preview panes.
+inner DockPanelSuite surface with **Assets**, **Preview** and **Validation** panes.
 The host application has one conventional status bar below its docking surface; it reports active-document operation results.
 The standalone application still hosts the entire editor as **one outer document**;
 the working-directory browser and other documents belong to the outer DockPanel.
 An embedding host does not need to create or manage the internal panes.
 
-The Assets and Preview panes use document-style groups with tabs at the top.
-Floating and auto-hide are disabled for the inner pane. The status bar is not dockable.
+All three panes use document-style groups with tabs at the top.
+Floating and auto-hide are disabled for the inner panes. The status bar is not dockable.
 Closing a pane using its close button hides it without closing the document.
-Use **View** to restore either pane in the active GAF document, or choose
+Use **View** to restore any pane in the active GAF document, or choose
 **Show all asset panes**. The application status bar remains visible independently of pane visibility.
 Layouts, including hidden panes, persist per editor type and entry application.
 
@@ -236,7 +276,7 @@ Changes are saved after a short settling interval and flushed on disposal.
 
 Open the destination archive in Studio or the standalone Assets editor. Save edits to loose files first. Both editors read the files from disk.
 
-1. Choose **Add / Import** for one or more files, or drag a loose file from Studio’s **Working Directory** or the standalone **Asset files** tree onto the open archive’s grid or **Preview**. You can drag directly from Studio to a separate standalone window. Windows File Explorer also supports dropping several files at once. Folders, archives, packed entries and individual definition members are excluded from file drops.
+1. Choose **Add / Import** for one or more files, or drag a loose file from Studio’s **Working Directory** or the standalone **Asset files** tree onto the open archive’s grid or **Preview**. You can drag directly from Studio to a separate standalone window. Windows File Explorer also supports dropping several files at once. This loose-file workflow excludes folders, archives and individual definition members. Dragging a saved entry from another **Assets** grid opens the separate copy review.
 2. Check each **Asset type** and **Destination entry**. GTS, GANI, GSCN, GSPR, GSND and GVID keep their native types. You can correct inferred media types and the `Misc` fallback for unknown files. To target an existing entry directly, start with **Replace** instead. This locks the selected type and name.
 3. Choose **Add…** or **Move…** to preview the changes. The editor warns when both the type and entry name match an existing entry. To keep both versions, change the destination name in **Add / Import**. If the preview lists replacements, the confirmation reads **Add and replace** or **Move and replace**. **Cancel** at either step leaves the archive and loose files unchanged.
 
