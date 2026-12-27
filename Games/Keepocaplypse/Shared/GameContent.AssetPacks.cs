@@ -7,6 +7,7 @@ public sealed partial class GameContent
 {
     private readonly List<AssetsFile> _packs = [];
     private readonly List<(string Path, byte[] Data)> _pendingPacks = [];
+    private string _gamePath = ArchiveName;
     private byte[]? _gameBytes;
     private LoadedContent? _loaded;
     private bool _loadStarted;
@@ -18,6 +19,8 @@ public sealed partial class GameContent
     //   gondwana packs install ../Packs/Towers.gaf --commit
     // Repeat for each additional GAF. Rebuild to copy Shared/assets/packs.json
     // and the selected archives. Packs load in inventory order before the game.
+    // In this preview the installed Keepocaplypse.gaf supplies Main.
+    // Removing its entry restores the original game archive beside packs.json.
     public async Task ReadAssetsAsync(
         Func<string, CancellationToken, Task<byte[]>> read,
         bool hasInventory,
@@ -38,11 +41,18 @@ public sealed partial class GameContent
                 inventory = AssetPackInventory.Read(stream);
             }
 
-            path = ArchiveName;
+            // Use the installed copy as the game, never as a second provider of its own keys.
+            var gamePack = inventory.Packs.Find(pack =>
+                pack.FileName.Equals(ArchiveName, StringComparison.OrdinalIgnoreCase));
+            _gamePath = gamePack?.RelativePath ?? ArchiveName;
+            path = _gamePath;
             var game = await read(path, cancellationToken);
 
             foreach (var pack in inventory.Packs)
             {
+                if (pack == gamePack)
+                    continue;
+
                 path = pack.RelativePath;
                 _pendingPacks.Add((path, await read(path, cancellationToken)));
             }
@@ -86,7 +96,7 @@ public sealed partial class GameContent
 
         try
         {
-            _archive = OpenArchive(_gameBytes, ArchiveName);
+            _archive = OpenArchive(_gameBytes, _gamePath);
 
             foreach (var (path, data) in _pendingPacks)
                 _packs.Add(OpenArchive(data, path));
