@@ -2,6 +2,7 @@ var namespaceGondwana_1_1Assets =
 [
     [ "AssetLocation", "classGondwana_1_1Assets_1_1AssetLocation.html", "classGondwana_1_1Assets_1_1AssetLocation" ],
     [ "AssetManager", "classGondwana_1_1Assets_1_1AssetManager.html", "classGondwana_1_1Assets_1_1AssetManager" ],
+    [ "AssetPackInventory", "classGondwana_1_1Assets_1_1AssetPackInventory.html", "classGondwana_1_1Assets_1_1AssetPackInventory" ],
     [ "AssetsFile", "classGondwana_1_1Assets_1_1AssetsFile.html", "classGondwana_1_1Assets_1_1AssetsFile" ],
     [ "AssetsFileEntry", "classGondwana_1_1Assets_1_1AssetsFileEntry.html", "classGondwana_1_1Assets_1_1AssetsFileEntry" ],
     [ "AssetsFileIdentifier", "classGondwana_1_1Assets_1_1AssetsFileIdentifier.html", "classGondwana_1_1Assets_1_1AssetsFileIdentifier" ],
@@ -20,5 +21,6 @@ var namespaceGondwana_1_1Assets =
       [ "SpriteDefinition", "namespaceGondwana_1_1Assets.html#ad9ccdf6978e9837ddaa40da0e669cdb1a16a8098599916ee5dbf52c4972f241d3", null ],
       [ "VideoDefinition", "namespaceGondwana_1_1Assets.html#ad9ccdf6978e9837ddaa40da0e669cdb1ae301fd753df78f471415d20325a845d7", null ]
     ] ],
-    [ "AssetsFileReadLimits", "namespaceGondwana_1_1Assets.html#a0aa50377d69e4b468f07c1e117c5a6c5", null ]
+    [ "AssetsFileReadLimits", "namespaceGondwana_1_1Assets.html#a0aa50377d69e4b468f07c1e117c5a6c5", null ],
+    [ "InstalledAssetPack", "namespaceGondwana_1_1Assets.html#a277d2c3517d6333a1132bede5bf1a012", null ]
 ];

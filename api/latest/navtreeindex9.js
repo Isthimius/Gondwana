@@ -1,5 +1,11 @@
 var NAVTREEINDEX9 =
 {
+"classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#a9049e0a9534595d86de572e1f87d3bf1":[1,0,0,6,3,0,1,5],
+"classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#ab0ecb4166203d78da7c36931b446688f":[0,0,0,6,4,0,1,10],
+"classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#ab0ecb4166203d78da7c36931b446688f":[1,0,0,6,3,0,1,10],
+"classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#ab691607b5fdf970652fd253472912dd1":[0,0,0,6,4,0,1,21],
+"classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#ab691607b5fdf970652fd253472912dd1":[1,0,0,6,3,0,1,21],
+"classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#abbbe2fc11c25b57db5433cea3e86ed1e":[0,0,0,6,4,0,1,0],
 "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#abbbe2fc11c25b57db5433cea3e86ed1e":[1,0,0,6,3,0,1,0],
 "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#ad81f0951edff08028d4457503309047d":[0,0,0,6,4,0,1,2],
 "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#ad81f0951edff08028d4457503309047d":[1,0,0,6,3,0,1,2],
@@ -243,11 +249,5 @@ var NAVTREEINDEX9 =
 "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#aecb27b5190b87273097228a1aa4b5806":[1,0,0,6,3,2,7],
 "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#aeefc8c586c7c04785832030c137172ca":[0,0,0,6,4,2,47],
 "classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#aeefc8c586c7c04785832030c137172ca":[1,0,0,6,3,2,47],
-"classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#af319b8bb9389e1e1ec6891264e125e81":[0,0,0,6,4,2,21],
-"classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#af319b8bb9389e1e1ec6891264e125e81":[1,0,0,6,3,2,21],
-"classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#af86cda257f1816701516db876fc64453":[0,0,0,6,4,2,45],
-"classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#af86cda257f1816701516db876fc64453":[1,0,0,6,3,2,45],
-"classGondwana_1_1Drawing_1_1Sprites_1_1SpriteManager.html":[0,0,0,6,4,3],
-"classGondwana_1_1Drawing_1_1Sprites_1_1SpriteManager.html":[1,0,0,6,3,3],
-"classGondwana_1_1Drawing_1_1Sprites_1_1SpriteManager.html#a0defa489406ca25400815d4449df97ad":[0,0,0,6,4,3,11]
+"classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#af319b8bb9389e1e1ec6891264e125e81":[0,0,0,6,4,2,21]
 };

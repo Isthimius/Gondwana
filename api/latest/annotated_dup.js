@@ -4,6 +4,7 @@ var annotated_dup =
       [ "Assets", "namespaceGondwana_1_1Assets.html", [
         [ "AssetLocation", "classGondwana_1_1Assets_1_1AssetLocation.html", "classGondwana_1_1Assets_1_1AssetLocation" ],
         [ "AssetManager", "classGondwana_1_1Assets_1_1AssetManager.html", "classGondwana_1_1Assets_1_1AssetManager" ],
+        [ "AssetPackInventory", "classGondwana_1_1Assets_1_1AssetPackInventory.html", "classGondwana_1_1Assets_1_1AssetPackInventory" ],
         [ "AssetsFile", "classGondwana_1_1Assets_1_1AssetsFile.html", "classGondwana_1_1Assets_1_1AssetsFile" ],
         [ "AssetsFileEntry", "classGondwana_1_1Assets_1_1AssetsFileEntry.html", "classGondwana_1_1Assets_1_1AssetsFileEntry" ],
         [ "AssetsFileIdentifier", "classGondwana_1_1Assets_1_1AssetsFileIdentifier.html", "classGondwana_1_1Assets_1_1AssetsFileIdentifier" ],

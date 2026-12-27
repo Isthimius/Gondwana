@@ -28,6 +28,7 @@ var classGondwana_1_1Hosting_1_1GameHostBase =
     [ "LoadAnimationCycles", "classGondwana_1_1Hosting_1_1GameHostBase.html#a5a49535618c4d95073d1fb6b63090162", null ],
     [ "LoadAssets", "classGondwana_1_1Hosting_1_1GameHostBase.html#a0930bbe034b663e96202b5e1c8fca903", null ],
     [ "LoadContent", "classGondwana_1_1Hosting_1_1GameHostBase.html#a1681f962a355b6e2849e2dbd74e18188", null ],
+    [ "LoadStartupArchive", "classGondwana_1_1Hosting_1_1GameHostBase.html#a622008a06b1201bdb766f4fa812e28c5", null ],
     [ "LoadTilesheets", "classGondwana_1_1Hosting_1_1GameHostBase.html#a73ce72820113559e703727c9374fa595", null ],
     [ "OnDisposed", "classGondwana_1_1Hosting_1_1GameHostBase.html#a5455d7dbc4323016f0139d406436b0c6", null ],
     [ "OnDisposing", "classGondwana_1_1Hosting_1_1GameHostBase.html#a3f34005c50744e316edad63029186c3c", null ],

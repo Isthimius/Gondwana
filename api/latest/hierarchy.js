@@ -17,6 +17,7 @@ var hierarchy =
     [ "Gondwana.Drawing.Animation.AnimationTransitionDefinition", "classGondwana_1_1Drawing_1_1Animation_1_1AnimationTransitionDefinition.html", null ],
     [ "Gondwana.Assets.AssetLocation", "classGondwana_1_1Assets_1_1AssetLocation.html", null ],
     [ "Gondwana.Assets.AssetManager", "classGondwana_1_1Assets_1_1AssetManager.html", null ],
+    [ "Gondwana.Assets.AssetPackInventory", "classGondwana_1_1Assets_1_1AssetPackInventory.html", null ],
     [ "Gondwana.Assets.AssetsFileIdentifier", "classGondwana_1_1Assets_1_1AssetsFileIdentifier.html", null ],
     [ "Gondwana.Audio.GSND.AudioDefinition", "classGondwana_1_1Audio_1_1GSND_1_1AudioDefinition.html", null ],
     [ "Gondwana.Audio.GSND.AudioDefinitionDocument", "classGondwana_1_1Audio_1_1GSND_1_1AudioDefinitionDocument.html", null ],

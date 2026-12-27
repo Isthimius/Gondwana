@@ -105,6 +105,8 @@ Classes</h2></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A physical endpoint for reference transformation, without opening files or archives. Definition member identities remain in the existing format-specific source models.  <a href="classGondwana_1_1Assets_1_1AssetLocation.html#details">More...</a><br /></td></tr>
 <tr class="memitem:AssetManager" id="r_AssetManager"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Assets_1_1AssetManager.html">AssetManager</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Owns registered asset archives independently of engine initialization.  <a href="classGondwana_1_1Assets_1_1AssetManager.html#details">More...</a><br /></td></tr>
+<tr class="memitem:AssetPackInventory" id="r_AssetPackInventory"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Assets_1_1AssetPackInventory.html">AssetPackInventory</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">The ordered list of GAFs to load at startup, including the game's own GAF.  <a href="classGondwana_1_1Assets_1_1AssetPackInventory.html#details">More...</a><br /></td></tr>
 <tr class="memitem:AssetsFile" id="r_AssetsFile"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Assets_1_1AssetsFile.html">AssetsFile</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Represents an asset file used by the engine, providing functionality to load, manage, and save assets.  <a href="classGondwana_1_1Assets_1_1AssetsFile.html#details">More...</a><br /></td></tr>
 <tr class="memitem:AssetsFileEntry" id="r_AssetsFileEntry"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classGondwana_1_1Assets_1_1AssetsFileEntry.html">AssetsFileEntry</a></td></tr>
@@ -137,6 +139,8 @@ Enumerations</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
+<tr class="memitem:a277d2c3517d6333a1132bede5bf1a012" id="r_a277d2c3517d6333a1132bede5bf1a012"><td class="memItemLeft" align="right" valign="top">record&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a277d2c3517d6333a1132bede5bf1a012">InstalledAssetPack</a> ([property:JsonPropertyName(&quot;fileName&quot;)] string RelativePath, [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? Sha256=null)</td></tr>
+<tr class="memdesc:a277d2c3517d6333a1132bede5bf1a012"><td class="mdescLeft">&#160;</td><td class="mdescRight">A startup archive relative to assets/. Only CLI installs carry an edit check.  <br /></td></tr>
 <tr class="memitem:a0aa50377d69e4b468f07c1e117c5a6c5" id="r_a0aa50377d69e4b468f07c1e117c5a6c5"><td class="memItemLeft" align="right" valign="top">record&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0aa50377d69e4b468f07c1e117c5a6c5">AssetsFileReadLimits</a> (long MaximumEntryBytes, long MaximumTotalBytes, int MaximumEntries=10_000)</td></tr>
 <tr class="memdesc:a0aa50377d69e4b468f07c1e117c5a6c5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Optional bounds for buffering untrusted archives. Normal runtime loads remain unrestricted.  <br /></td></tr>
 </table>
@@ -230,6 +234,39 @@ Functions</h2></td></tr>
 </dl>
 
 <p class="definition">Definition at line <a class="el" href="AssetsFileReadLimits_8cs_source.html#l00009">9</a> of file <a class="el" href="AssetsFileReadLimits_8cs_source.html">AssetsFileReadLimits.cs</a>.</p>
+
+</div>
+</div>
+<a id="a277d2c3517d6333a1132bede5bf1a012" name="a277d2c3517d6333a1132bede5bf1a012"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a277d2c3517d6333a1132bede5bf1a012">&#9670;&#160;</a></span>InstalledAssetPack()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">record Gondwana.Assets.InstalledAssetPack </td>
+          <td>(</td>
+          <td class="paramtype">[property: JsonPropertyName(&quot;fileName&quot;)] string</td>          <td class="paramname"><span class="paramname"><em>RelativePath</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">[property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string?</td>          <td class="paramname"><span class="paramname"><em>Sha256</em></span><span class="paramdefsep"> = </span><span class="paramdefval">null</span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel sealed">sealed</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>A startup archive relative to assets/. Only CLI installs carry an edit check. </p>
+
+<p class="definition">Definition at line <a class="el" href="AssetPackInventory_8cs_source.html#l00008">8</a> of file <a class="el" href="AssetPackInventory_8cs_source.html">AssetPackInventory.cs</a>.</p>
 
 </div>
 </div>

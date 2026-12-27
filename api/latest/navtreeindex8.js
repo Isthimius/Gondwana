@@ -1,5 +1,11 @@
 var NAVTREEINDEX8 =
 {
+"classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleSurface.html#a107de8a9168c91d203b3de67f4d34c43":[1,0,0,6,2,1,2,1],
+"classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleSurface.html#a20056eedc80de1146bb183ce93af0179":[0,0,0,6,3,1,2,5],
+"classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleSurface.html#a20056eedc80de1146bb183ce93af0179":[1,0,0,6,2,1,2,5],
+"classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleSurface.html#a3014d74e9496c42565d7a977ef6a9d90":[0,0,0,6,3,1,2,0],
+"classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleSurface.html#a3014d74e9496c42565d7a977ef6a9d90":[1,0,0,6,2,1,2,0],
+"classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleSurface.html#a47d4eed4bc338e884bacd36843cad999":[0,0,0,6,3,1,2,3],
 "classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleSurface.html#a47d4eed4bc338e884bacd36843cad999":[1,0,0,6,2,1,2,3],
 "classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleSurface.html#a53d57b6aac168cdc9d29050ebd6b832f":[0,0,0,6,3,1,2,9],
 "classGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1ParticleSurface.html#a53d57b6aac168cdc9d29050ebd6b832f":[1,0,0,6,2,1,2,9],
@@ -243,11 +249,5 @@ var NAVTREEINDEX8 =
 "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#a8e411a1a7cc72ab4ba266399f6edd10b":[1,0,0,6,3,0,1,20],
 "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#a8fcc9a06991a6e061d064e551ca4a3bb":[0,0,0,6,4,0,1,8],
 "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#a8fcc9a06991a6e061d064e551ca4a3bb":[1,0,0,6,3,0,1,8],
-"classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#a9049e0a9534595d86de572e1f87d3bf1":[0,0,0,6,4,0,1,5],
-"classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#a9049e0a9534595d86de572e1f87d3bf1":[1,0,0,6,3,0,1,5],
-"classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#ab0ecb4166203d78da7c36931b446688f":[0,0,0,6,4,0,1,10],
-"classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#ab0ecb4166203d78da7c36931b446688f":[1,0,0,6,3,0,1,10],
-"classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#ab691607b5fdf970652fd253472912dd1":[0,0,0,6,4,0,1,21],
-"classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#ab691607b5fdf970652fd253472912dd1":[1,0,0,6,3,0,1,21],
-"classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#abbbe2fc11c25b57db5433cea3e86ed1e":[0,0,0,6,4,0,1,0]
+"classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#a9049e0a9534595d86de572e1f87d3bf1":[0,0,0,6,4,0,1,5]
 };

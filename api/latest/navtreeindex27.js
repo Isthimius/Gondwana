@@ -1,5 +1,13 @@
 var NAVTREEINDEX27 =
 {
+"classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#a3e683f8450a58b949deafd3ba85c953e":[1,0,0,18,1,2,0,1],
+"classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#ac2734536da49a4d7031ee5a091fed073":[0,0,0,21,1,2,0,0],
+"classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#ac2734536da49a4d7031ee5a091fed073":[1,0,0,18,1,2,0,0],
+"classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#ac9358f4a6b7de2be6cf9b3c844b6219e":[0,0,0,21,1,2,0,4],
+"classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#ac9358f4a6b7de2be6cf9b3c844b6219e":[1,0,0,18,1,2,0,4],
+"classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#ad07e64d4425919574f2acedfd76d881c":[0,0,0,21,1,2,0,2],
+"classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#ad07e64d4425919574f2acedfd76d881c":[1,0,0,18,1,2,0,2],
+"classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#afb8294972bb334f2068dd74fe5bd2c4b":[0,0,0,21,1,2,0,3],
 "classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#afb8294972bb334f2068dd74fe5bd2c4b":[1,0,0,18,1,2,0,3],
 "classGondwana_1_1WinForms_1_1Input_1_1Touch_1_1WinFormsTouchAdapter.html":[0,0,0,21,1,3,0],
 "classGondwana_1_1WinForms_1_1Input_1_1Touch_1_1WinFormsTouchAdapter.html":[1,0,0,18,1,3,0],
@@ -241,13 +249,5 @@ var NAVTREEINDEX27 =
 "interfaceGondwana_1_1Drawing_1_1Direct_1_1IDirectDrawable.html#ab802bd3152d036e9bf183858e8330d6f":[1,0,0,6,2,24,4],
 "interfaceGondwana_1_1Drawing_1_1Direct_1_1IDirectDrawable.html#af6121c7773fe8333043c8f4c74f8e97b":[0,0,0,6,3,24,5],
 "interfaceGondwana_1_1Drawing_1_1Direct_1_1IDirectDrawable.html#af6121c7773fe8333043c8f4c74f8e97b":[1,0,0,6,2,24,5],
-"interfaceGondwana_1_1Drawing_1_1IDrawable.html":[0,0,0,6,7],
-"interfaceGondwana_1_1Drawing_1_1IDrawable.html":[1,0,0,6,6],
-"interfaceGondwana_1_1Drawing_1_1IDrawable.html#a40510f10e51009f80d0d3c9957337973":[0,0,0,6,7,0],
-"interfaceGondwana_1_1Drawing_1_1IDrawable.html#a40510f10e51009f80d0d3c9957337973":[1,0,0,6,6,0],
-"interfaceGondwana_1_1Drawing_1_1IDrawable.html#a843ab6717c0e6887cf9d18f6240d6c2d":[0,0,0,6,7,4],
-"interfaceGondwana_1_1Drawing_1_1IDrawable.html#a843ab6717c0e6887cf9d18f6240d6c2d":[1,0,0,6,6,4],
-"interfaceGondwana_1_1Drawing_1_1IDrawable.html#a8da83689234405828f7f6ed1f2062ec3":[0,0,0,6,7,1],
-"interfaceGondwana_1_1Drawing_1_1IDrawable.html#a8da83689234405828f7f6ed1f2062ec3":[1,0,0,6,6,1],
-"interfaceGondwana_1_1Drawing_1_1IDrawable.html#adc6a54d355d7b2a76c3dc69c4bf13a82":[0,0,0,6,7,3]
+"interfaceGondwana_1_1Drawing_1_1IDrawable.html":[0,0,0,6,7]
 };

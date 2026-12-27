@@ -1,5 +1,14 @@
 var NAVTREEINDEX30 =
 {
+"namespaceGondwana_1_1Effects.html#a528d478bb047b0409ec031863d290daaae7eab9b6030f94e580c64b57896e6d7f":[0,0,0,7,15,3],
+"namespaceGondwana_1_1Effects.html#a528d478bb047b0409ec031863d290daaae8df02a46dfb379f4b100074da95c3ce":[0,0,0,7,15,4],
+"namespaceGondwana_1_1Effects.html#ac6d752660f6a90f9190e6223db194176":[0,0,0,7,16],
+"namespaceGondwana_1_1Effects.html#ac6d752660f6a90f9190e6223db194176a07ca5050e697392c9ed47e6453f1453f":[0,0,0,7,16,2],
+"namespaceGondwana_1_1Effects.html#ac6d752660f6a90f9190e6223db194176a2d13df6f8b5e4c5af9f87e0dc39df69d":[0,0,0,7,16,0],
+"namespaceGondwana_1_1Effects.html#ac6d752660f6a90f9190e6223db194176a5bda814c4aedb126839228f1a3d92f09":[0,0,0,7,16,1],
+"namespaceGondwana_1_1Effects.html#ac6d752660f6a90f9190e6223db194176aa149e85a44aeec9140e92733d9ed694e":[0,0,0,7,16,3],
+"namespaceGondwana_1_1Examples.html":[0,0,0,8],
+"namespaceGondwana_1_1Extensibility.html":[0,0,0,9],
 "namespaceGondwana_1_1Hosting.html":[0,0,0,10],
 "namespaceGondwana_1_1Input.html":[0,0,0,11],
 "namespaceGondwana_1_1Input_1_1Gamepad.html":[0,0,0,11,0],
@@ -240,14 +249,5 @@ var NAVTREEINDEX30 =
 "structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#a5f1efbadf93c14b57a176ab02a8062aa":[0,0,0,6,0,11,9],
 "structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#a5f1efbadf93c14b57a176ab02a8062aa":[1,0,0,6,0,11,9],
 "structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#a8d47cb0a92bf0dabf64f3d56907838b9":[0,0,0,6,0,11,16],
-"structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#a8d47cb0a92bf0dabf64f3d56907838b9":[1,0,0,6,0,11,16],
-"structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#a96f0eb108ef2ce5b22f3c47b8cef4961":[0,0,0,6,0,11,12],
-"structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#a96f0eb108ef2ce5b22f3c47b8cef4961":[1,0,0,6,0,11,12],
-"structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#a96f583d8b111d25f4d2b8468ff23a00a":[0,0,0,6,0,11,0],
-"structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#a96f583d8b111d25f4d2b8468ff23a00a":[1,0,0,6,0,11,0],
-"structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#aab2d2bced19e77634c7679935b51f517":[0,0,0,6,0,11,15],
-"structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#aab2d2bced19e77634c7679935b51f517":[1,0,0,6,0,11,15],
-"structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#aad2497968487c81d08bf3f0710dbf472":[0,0,0,6,0,11,11],
-"structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#aad2497968487c81d08bf3f0710dbf472":[1,0,0,6,0,11,11],
-"structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#ac57e3fc31112053bda1c33f77cadb72a":[0,0,0,6,0,11,10]
+"structGondwana_1_1Drawing_1_1Animation_1_1FrameSequence.html#a8d47cb0a92bf0dabf64f3d56907838b9":[1,0,0,6,0,11,16]
 };

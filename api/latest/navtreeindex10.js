@@ -1,5 +1,11 @@
 var NAVTREEINDEX10 =
 {
+"classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#af319b8bb9389e1e1ec6891264e125e81":[1,0,0,6,3,2,21],
+"classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#af86cda257f1816701516db876fc64453":[0,0,0,6,4,2,45],
+"classGondwana_1_1Drawing_1_1Sprites_1_1Sprite.html#af86cda257f1816701516db876fc64453":[1,0,0,6,3,2,45],
+"classGondwana_1_1Drawing_1_1Sprites_1_1SpriteManager.html":[0,0,0,6,4,3],
+"classGondwana_1_1Drawing_1_1Sprites_1_1SpriteManager.html":[1,0,0,6,3,3],
+"classGondwana_1_1Drawing_1_1Sprites_1_1SpriteManager.html#a0defa489406ca25400815d4449df97ad":[0,0,0,6,4,3,11],
 "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteManager.html#a0defa489406ca25400815d4449df97ad":[1,0,0,6,3,3,11],
 "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteManager.html#a1820fb3e65202852fc86825beec65583":[0,0,0,6,4,3,20],
 "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteManager.html#a1820fb3e65202852fc86825beec65583":[1,0,0,6,3,3,20],
@@ -243,11 +249,5 @@ var NAVTREEINDEX10 =
 "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSerializer.html#a18031208696a109c787bf19e91e99285":[1,0,0,6,4,0,2,30],
 "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSerializer.html#a1c00a5d0e7952750a2dfc51d1adcfb96":[0,0,0,6,5,0,2,25],
 "classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSerializer.html#a1c00a5d0e7952750a2dfc51d1adcfb96":[1,0,0,6,4,0,2,25],
-"classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSerializer.html#a263f1e2d061baa058830242c9f805ebd":[0,0,0,6,5,0,2,10],
-"classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSerializer.html#a263f1e2d061baa058830242c9f805ebd":[1,0,0,6,4,0,2,10],
-"classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSerializer.html#a2872ae8bbb3e8276d10d94b8065ade6e":[0,0,0,6,5,0,2,19],
-"classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSerializer.html#a2872ae8bbb3e8276d10d94b8065ade6e":[1,0,0,6,4,0,2,19],
-"classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSerializer.html#a2f879ab8cd93b68c4b31d19b128f56ff":[0,0,0,6,5,0,2,12],
-"classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSerializer.html#a2f879ab8cd93b68c4b31d19b128f56ff":[1,0,0,6,4,0,2,12],
-"classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSerializer.html#a30c2ee673b6d590b638feadd4a6bb746":[0,0,0,6,5,0,2,2]
+"classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetDefinitionSerializer.html#a263f1e2d061baa058830242c9f805ebd":[0,0,0,6,5,0,2,10]
 };

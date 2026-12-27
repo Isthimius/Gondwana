@@ -1,5 +1,13 @@
 var NAVTREEINDEX26 =
 {
+"classGondwana_1_1Widgets_1_1WidgetBase.html#a6b3d12d94261fbae70c2e35c8cd578ec":[1,0,0,17,10,52],
+"classGondwana_1_1Widgets_1_1WidgetBase.html#a725381d7ffb12a61d2d5cfd40b0a7ad4":[0,0,0,20,10,17],
+"classGondwana_1_1Widgets_1_1WidgetBase.html#a725381d7ffb12a61d2d5cfd40b0a7ad4":[1,0,0,17,10,17],
+"classGondwana_1_1Widgets_1_1WidgetBase.html#a7c5fbb420d44df2cfc342f12ca2abb27":[0,0,0,20,10,27],
+"classGondwana_1_1Widgets_1_1WidgetBase.html#a7c5fbb420d44df2cfc342f12ca2abb27":[1,0,0,17,10,27],
+"classGondwana_1_1Widgets_1_1WidgetBase.html#a7d02dee6a2c67a4c1365aad41a19d4c0":[0,0,0,20,10,13],
+"classGondwana_1_1Widgets_1_1WidgetBase.html#a7d02dee6a2c67a4c1365aad41a19d4c0":[1,0,0,17,10,13],
+"classGondwana_1_1Widgets_1_1WidgetBase.html#a81064cf8dce5b82040dbab4dfb53a638":[0,0,0,20,10,26],
 "classGondwana_1_1Widgets_1_1WidgetBase.html#a81064cf8dce5b82040dbab4dfb53a638":[1,0,0,17,10,26],
 "classGondwana_1_1Widgets_1_1WidgetBase.html#a868e0fcbe538f507ee9a487c3f436716":[0,0,0,20,10,46],
 "classGondwana_1_1Widgets_1_1WidgetBase.html#a868e0fcbe538f507ee9a487c3f436716":[1,0,0,17,10,46],
@@ -241,13 +249,5 @@ var NAVTREEINDEX26 =
 "classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html":[1,0,0,18,1,2,0],
 "classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#a2e2efa3580144d6dd66b903e64dac423":[0,0,0,21,1,2,0,5],
 "classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#a2e2efa3580144d6dd66b903e64dac423":[1,0,0,18,1,2,0,5],
-"classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#a3e683f8450a58b949deafd3ba85c953e":[0,0,0,21,1,2,0,1],
-"classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#a3e683f8450a58b949deafd3ba85c953e":[1,0,0,18,1,2,0,1],
-"classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#ac2734536da49a4d7031ee5a091fed073":[0,0,0,21,1,2,0,0],
-"classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#ac2734536da49a4d7031ee5a091fed073":[1,0,0,18,1,2,0,0],
-"classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#ac9358f4a6b7de2be6cf9b3c844b6219e":[0,0,0,21,1,2,0,4],
-"classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#ac9358f4a6b7de2be6cf9b3c844b6219e":[1,0,0,18,1,2,0,4],
-"classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#ad07e64d4425919574f2acedfd76d881c":[0,0,0,21,1,2,0,2],
-"classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#ad07e64d4425919574f2acedfd76d881c":[1,0,0,18,1,2,0,2],
-"classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#afb8294972bb334f2068dd74fe5bd2c4b":[0,0,0,21,1,2,0,3]
+"classGondwana_1_1WinForms_1_1Input_1_1Mouse_1_1WinFormsMouseAdapter.html#a3e683f8450a58b949deafd3ba85c953e":[0,0,0,21,1,2,0,1]
 };

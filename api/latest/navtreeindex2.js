@@ -1,5 +1,11 @@
 var NAVTREEINDEX2 =
 {
+"classGondwana_1_1Avalonia_1_1Input_1_1Touch_1_1AvaloniaTouchInputAdapter.html#ae7779d1d5ea8fb2718189e21d2bb27f0":[1,0,0,2,1,2,0,0],
+"classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceAdapter.html":[0,0,0,2,2,0],
+"classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceAdapter.html":[1,0,0,2,2,0],
+"classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceAdapter.html#a29013bdadcdcbe04deaa2e07ec9971bc":[0,0,0,2,2,0,2],
+"classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceAdapter.html#a29013bdadcdcbe04deaa2e07ec9971bc":[1,0,0,2,2,0,2],
+"classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceAdapter.html#a52478cc0af5599ef219349358e3859a7":[0,0,0,2,2,0,1],
 "classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceAdapter.html#a52478cc0af5599ef219349358e3859a7":[1,0,0,2,2,0,1],
 "classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceAdapter.html#a6d93ab9a3874d15f89cde8967b2f9f18":[0,0,0,2,2,0,0],
 "classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaBitmapRenderSurfaceAdapter.html#a6d93ab9a3874d15f89cde8967b2f9f18":[1,0,0,2,2,0,0],
@@ -243,11 +249,5 @@ var NAVTREEINDEX2 =
 "classGondwana_1_1Blazor_1_1Rendering_1_1BlazorRenderSurfaceComponentBase.html#aaf54bb2d07325c0b02fd1d86a44aa4ae":[1,0,0,3,4,4,10],
 "classGondwana_1_1Blazor_1_1Rendering_1_1BlazorRenderSurfaceComponentBase.html#ab7ae3a994b4d97516b338e45f2a7fa63":[0,0,0,3,4,4,6],
 "classGondwana_1_1Blazor_1_1Rendering_1_1BlazorRenderSurfaceComponentBase.html#ab7ae3a994b4d97516b338e45f2a7fa63":[1,0,0,3,4,4,6],
-"classGondwana_1_1Blazor_1_1Rendering_1_1BlazorRenderSurfaceComponentBase.html#ab91cb46131dde23c6b357ce2ea9c2571":[0,0,0,3,4,4,14],
-"classGondwana_1_1Blazor_1_1Rendering_1_1BlazorRenderSurfaceComponentBase.html#ab91cb46131dde23c6b357ce2ea9c2571":[1,0,0,3,4,4,14],
-"classGondwana_1_1Blazor_1_1Rendering_1_1BlazorRenderSurfaceComponentBase.html#aba35f39b2656f89a44263d4f99f09e92":[0,0,0,3,4,4,5],
-"classGondwana_1_1Blazor_1_1Rendering_1_1BlazorRenderSurfaceComponentBase.html#aba35f39b2656f89a44263d4f99f09e92":[1,0,0,3,4,4,5],
-"classGondwana_1_1Blazor_1_1Rendering_1_1BlazorRenderSurfaceComponentBase.html#abb0db5c71a484f33eebb41b4da2642ec":[0,0,0,3,4,4,0],
-"classGondwana_1_1Blazor_1_1Rendering_1_1BlazorRenderSurfaceComponentBase.html#abb0db5c71a484f33eebb41b4da2642ec":[1,0,0,3,4,4,0],
-"classGondwana_1_1Blazor_1_1Rendering_1_1BlazorRenderSurfaceComponentBase.html#acf6d9f436e4cda83aca2dcbcf35aa073":[0,0,0,3,4,4,13]
+"classGondwana_1_1Blazor_1_1Rendering_1_1BlazorRenderSurfaceComponentBase.html#ab91cb46131dde23c6b357ce2ea9c2571":[0,0,0,3,4,4,14]
 };
