@@ -66,6 +66,7 @@ Commands that accept `-p` or `--project` also accept a specific project file or 
 | [`gondwana check`](#-gondwana-check) | Validate a Gondwana project's packages, resources, and configuration. |
 | [`gondwana upgrade`](#-gondwana-upgrade) | Upgrade the Gondwana package family referenced by a project. |
 | [`gondwana add <platform or feature>`](#-gondwana-add) | Add a host to a generated solution or a feature package to a project. |
+| [`gondwana packs <subcommand>`](#-gondwana-packs) | Find, list, install, update and remove project-local asset packs. |
 | [`gondwana info`](#-gondwana-info) | Show information about the Gondwana project in the current directory. |
 | [`gondwana assets <subcommand>`](#-gondwana-assets) | Pack, inspect, edit, validate and unpack bundles. Check references and generate keys. |
 | [`gondwana import <subcommand>`](#-gondwana-import) | Analyze and convert external assets using shared import providers. |
@@ -264,6 +265,57 @@ gondwana add widgets -p Shared
 gondwana add hosting -p Avalonia
 gondwana add gamepad --project ./WinForms/MyGame.WinForms.csproj
 ```
+
+---
+
+## 📜 `gondwana packs`
+
+Use `gondwana pack` to create a GAF. Use `gondwana packs` to manage copies
+in a game. Run the commands from a generated game solution or select its
+directory, solution file or project with `--project`. The `find` command
+searches the supplied local directory.
+
+```shell
+gondwana packs find ../Packs
+gondwana packs install ../Packs/siege.gaf
+gondwana packs install ../Packs/siege.gaf --commit
+gondwana packs list
+gondwana packs update ../New/siege.gaf
+gondwana packs remove siege.gaf
+```
+
+WinForms, Avalonia and Blazor templates generate the same startup list,
+`Shared/assets/packs.json`. A new game named `MyGame` starts with one entry.
+
+```json
+{
+  "packs": [
+    { "fileName": "MyGame.gaf" }
+  ]
+}
+```
+
+The host loads exactly the listed GAFs in order. Paths are relative to
+`Shared/assets/`. Use a bare filename such as `MyGame.gaf` or a path such as
+`packs/siege.gaf`. List each GAF before those that use its assets.
+
+`install`, `update` and `remove` preview changes by default. Add `--commit` to
+apply them. In the example above, installing `siege.gaf` does three things.
+
+1. The CLI checks the proposed load order for duplicate keys and missing dependencies.
+2. It copies the local, unencrypted GAF unchanged to `Shared/assets/packs/siege.gaf`.
+3. It inserts `packs/siege.gaf` before `MyGame.gaf` in the list, or appends it if the
+   game's GAF is absent. The source download and the game's archive stay untouched.
+
+Only CLI-installed entries get a `sha256` value. The game and manually added
+entries need only `fileName`. Use the same filename when updating a CLI install.
+If you edit the installed copy, `packs list` flags it and the CLI blocks updates
+and removals that would discard those edits. Both commands leave manual
+entries and the game archive alone.
+
+Commit the list and the listed archives together. Each build copies
+`packs.json` as a loose file (Copy Always) and stages only the listed GAFs.
+Restart the game to read a changed list.
 
 ---
 
@@ -633,7 +685,7 @@ gondwana pack ./Assets ./game.assets --password secret --encrypt
 
 ## 📜 `gondwana new`
 
-Each command creates `<name>.sln`, `Shared/<name>.Shared.csproj`, `Shared/assets/<name>.gaf` and one host project per selected platform. To extend an existing generated game, use [add a platform host](#add-a-platform-host).
+Each command creates `<name>.sln`, `Shared/<name>.Shared.csproj`, `Shared/assets/<name>.gaf`, `Shared/assets/packs.json` and one host project per selected platform. To extend an existing generated game, use [add a platform host](#add-a-platform-host).
 
 | Subcommand | Description |
 |---|---|

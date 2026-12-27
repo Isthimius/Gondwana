@@ -39,13 +39,20 @@ public static class AssetPackValidator
         CancellationToken cancellation = default) =>
         Inspect(packPaths.Append(gamePath), null, credentials, cancellation);
 
+    // Inspect candidate bytes under their final paths before writing any files.
+    internal static AssetPackReport ValidateInstallation(
+        IReadOnlyDictionary<string, byte[]> providers,
+        CancellationToken cancellation) =>
+        Inspect(providers.Keys, null, null, cancellation, providers);
+
     private sealed record Snapshot(string Path, DefinitionReferenceDiscovery.Content[] Entries);
 
     private static AssetPackReport Inspect(
         IEnumerable<string> paths,
         AssetsFile? draft,
         Func<string, string?>? credentials,
-        CancellationToken cancellation)
+        CancellationToken cancellation,
+        IReadOnlyDictionary<string, byte[]>? candidates = null)
     {
         var problems = new List<AssetPackDiagnostic>();
         var order = new List<string>();
@@ -83,6 +90,13 @@ public static class AssetPackValidator
         Snapshot Read(string file)
         {
             cancellation.ThrowIfCancellationRequested();
+            if (candidates is not null && candidates.TryGetValue(file, out var bytes))
+            {
+                using var stream = new MemoryStream(bytes, writable: false);
+                using var staged = AssetsFile.Load(stream, password: null, register: false, sourcePath: file);
+                return Capture(file, staged);
+            }
+
             DefinitionReferenceDiscovery.CheckPath(file);
 
             if (!File.Exists(file))

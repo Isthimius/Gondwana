@@ -22,16 +22,10 @@ namespace Keepocaplypse.Blazor;
 /// </remarks>
 internal sealed class GameHost : BlazorGpuGameHost
 {
-    private readonly IReadOnlyDictionary<string, byte[]> _assetBytes;
+    private readonly Dictionary<string, byte[]> _assetBytes = new(StringComparer.Ordinal);
 
-    internal GameHost(
-        BlazorGpuRenderSurfaceComponent renderSurface,
-        IJSRuntime jsRuntime,
-        IReadOnlyDictionary<string, byte[]> assetBytes)
-        : base(renderSurface, jsRuntime)
-    {
-        _assetBytes = assetBytes;
-    }
+    internal GameHost(BlazorGpuRenderSurfaceComponent renderSurface, IJSRuntime jsRuntime)
+        : base(renderSurface, jsRuntime) { }
 
     private readonly GameRuntime _game = new();
 
@@ -95,13 +89,32 @@ internal sealed class GameHost : BlazorGpuGameHost
 
     #region Content and scene graph
 
+    public bool IsContentLoaded { get; private set; }
+
+    internal async Task DownloadAssetsAsync(HttpClient http, CancellationToken cancellationToken)
+    {
+        await _game.Content.ReadAssetsAsync(
+            (path, token) => http.GetByteArrayAsync("assets/" + path, token),
+            cancellationToken);
+
+        // Additional files under wwwroot/assets. Use exact case and forward slashes.
+        string[] paths =
+        [
+            // "assets/spot_defaults.png",
+            // "assets/game.gaf",
+        ];
+
+        foreach (var path in paths)
+            _assetBytes.Add(path, await http.GetByteArrayAsync(path, cancellationToken));
+    }
+
     /// <inheritdoc/>
     protected override void LoadAssets()
     {
-        using var stream = new MemoryStream(_assetBytes["assets/" + GameContent.ArchiveName], writable: false);
-        _game.Content.LoadAssets(stream);
+        _game.Content.LoadAll(archive => Gondwana.Engine.Instance.Serializers.LoadAll(archive));
+        IsContentLoaded = true;
 
-        // Downloads happen in GameRenderSurface before Initialize(). These hooks are
+        // GameRenderSurface awaits the downloads before Initialize(). These hooks are
         // synchronous: consume downloaded bytes here; never use async void.
 
         // TODO: Load audio files here.
@@ -112,7 +125,7 @@ internal sealed class GameHost : BlazorGpuGameHost
         // Call theme.Play() from a user gesture handler after loading; browser
         // autoplay policy may block playback during startup. Codec support varies.
 
-        // For fonts/data, add their URLs to GameRenderSurface.DownloadAssetsAsync,
+        // For fonts/data, add their URLs to DownloadAssetsAsync,
         // then decode _assetBytes through a stream API, not a desktop file path.
     }
 
@@ -226,6 +239,7 @@ internal sealed class GameHost : BlazorGpuGameHost
     /// <inheritdoc/>
     protected override void OnDisposing()
     {
+        IsContentLoaded = false;
         _game.OnDisposing();
         base.OnDisposing();
     }

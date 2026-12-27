@@ -19,7 +19,7 @@
   ],
   "guids": ["4C8C2B53-2166-4219-95FB-FC67825471CC", "9F97CF69-6261-4870-B4F8-7A152959269A"],
   "sources": [
-    { "copyOnly": ["**/*.gaf", "**/*.png"] }
+    { "copyOnly": ["**/*.gaf", "**/*.png", "**/AssetPacks.targets"] }
   ],
   "symbols": {
     "ProjectFileName": {

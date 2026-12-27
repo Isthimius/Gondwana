@@ -1,6 +1,7 @@
 using Gondwana.Avalonia.Hosting;
 using Gondwana.Avalonia.Rendering;
 using Gondwana.Scenes;
+using Microsoft.Extensions.Logging;
 using GameRuntime = MyGame.Shared.Game;
 using MyGame.Shared;
 
@@ -82,11 +83,46 @@ internal sealed class GameHost : AvaloniaBitmapGameHost
 
     #region Content and scene graph
 
+    public bool IsContentLoaded { get; private set; }
+
+//-:cnd:noEmit
+#if !GONDWANA_PACK_HOST
+    private byte[]? _gameBytes;
+#endif
+//+:cnd:noEmit
+
+    internal async Task InitializeAsync(LogLevel logLevel, CancellationToken cancellationToken)
+    {
+        var directory = Path.Combine(AppContext.BaseDirectory, "assets");
+//-:cnd:noEmit
+#if GONDWANA_PACK_HOST
+        await _game.Content.ReadAssetsAsync(
+            (path, token) => File.ReadAllBytesAsync(Path.Combine(directory, path), token),
+            cancellationToken);
+#else
+        // Older Shared projects still load the game in GameScene.
+        _gameBytes = await File.ReadAllBytesAsync(Path.Combine(directory, GameContent.ArchiveName), cancellationToken);
+#endif
+//+:cnd:noEmit
+
+        // Resume on the UI thread for registration, binding, and engine startup.
+        cancellationToken.ThrowIfCancellationRequested();
+        Initialize(logLevel: logLevel);
+    }
+
     /// <inheritdoc/>
     protected override void LoadAssets()
     {
-        using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "assets", GameContent.ArchiveName));
+//-:cnd:noEmit
+#if GONDWANA_PACK_HOST
+        _game.Content.LoadAll(LoadStartupArchive);
+#else
+        using var stream = new MemoryStream(_gameBytes!, writable: false);
+        _gameBytes = null;
         _game.Content.LoadAssets(stream);
+#endif
+//+:cnd:noEmit
+        IsContentLoaded = true;
     }
 
     /// <inheritdoc/>
@@ -141,6 +177,7 @@ internal sealed class GameHost : AvaloniaBitmapGameHost
     /// <inheritdoc/>
     protected override void OnDisposing()
     {
+        IsContentLoaded = false;
         _game.OnDisposing();
         base.OnDisposing();
     }

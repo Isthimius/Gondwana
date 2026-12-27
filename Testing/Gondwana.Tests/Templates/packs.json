@@ -1,0 +1,7 @@
+{
+  "packs": [
+    { "fileName": "packs/Keep2.gaf" },
+    { "fileName": "packs/Bear.gaf" },
+    { "fileName": "__GameName__.gaf" }
+  ]
+}

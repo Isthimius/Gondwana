@@ -10,6 +10,7 @@ internal sealed class GameWindow : Form
 {
     // OpenGL-accelerated render surface provided by Gondwana.WinForms.
     private readonly WinFormGpuRenderSurfaceControl _renderSurface = new();
+    private readonly CancellationTokenSource _startup = new();
     private GameHost? _host;
 
     internal GameWindow()
@@ -37,15 +38,33 @@ internal sealed class GameWindow : Form
     // which the engine requires to marshal callbacks back to the UI thread.
     // Tip: change LogLevel.Warning to LogLevel.Debug to see per-frame engine output.
     /// <inheritdoc/>
-    protected override void OnShown(EventArgs e)
+    protected override async void OnShown(EventArgs e)
     {
         base.OnShown(e);
-        _host!.Initialize(logLevel: LogLevel.Warning);
+
+        try
+        {
+            await _host!.InitializeAsync(LogLevel.Warning, _startup.Token);
+        }
+        catch (OperationCanceledException) when (_startup.IsCancellationRequested)
+        {
+            // The window closed while assets were being read.
+        }
+        catch (Exception ex)
+        {
+            if (_startup.IsCancellationRequested)
+                return;
+
+            MessageBox.Show(this, ex.Message, "Unable to start game", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            Close();
+        }
     }
 
     /// <inheritdoc/>
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
+        _startup.Cancel();
+        _startup.Dispose();
         _host?.Dispose();
         _host = null;
         base.OnFormClosed(e);
