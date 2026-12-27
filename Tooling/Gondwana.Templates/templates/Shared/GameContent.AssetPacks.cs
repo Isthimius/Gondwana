@@ -5,84 +5,119 @@ namespace MyGame.Shared;
 
 public sealed partial class GameContent
 {
-    private static readonly Lazy<AssetPackInventory> Inventory = new(ReadInventory);
     private readonly List<AssetsFile> _packs = [];
-    private Func<AssetsFile, LoadedContent>? _loadAtStartup;
+    private readonly List<(string Path, byte[] Data)> _pendingPacks = [];
+    private byte[]? _gameBytes;
+    private LoadedContent? _loaded;
     private bool _loadStarted;
 
-    /// <summary>App-relative paths beneath assets/ for the browser to download before startup.</summary>
-    public static IEnumerable<string> PackPaths => Inventory.Value.Packs.Select(pack => pack.RelativePath);
+    public LoadedContent Loaded => _loaded ?? throw new InvalidOperationException("Game content has not finished loading.");
 
-    private static AssetPackInventory ReadInventory()
+    // From the game directory, preview an install, then repeat with --commit:
+    //   gondwana packs install ../Packs/Towers.gaf
+    //   gondwana packs install ../Packs/Towers.gaf --commit
+    // Repeat for each additional GAF. Rebuild to copy Shared/assets/packs.json
+    // and the selected archives. Packs load in inventory order before the game.
+    public async Task ReadAssetsAsync(
+        Func<string, CancellationToken, Task<byte[]>> read,
+        bool hasInventory,
+        CancellationToken cancellationToken)
     {
-        using var stream = typeof(GameContent).Assembly.GetManifestResourceStream("Gondwana.AssetPacks");
-        return stream is null ? new AssetPackInventory() : AssetPackInventory.Read(stream);
-    }
-
-    private static AssetsFile OpenArchive(Stream stream, string path)
-    {
-        var origin = stream is FileStream file ? file.Name : Path.GetFullPath(Path.Combine("assets", path));
-        return AssetsFile.Load(
-            stream,
-            password: null,
-            register: true,
-            sourcePath: origin);
-    }
-
-    /// <summary>Open the selected GAFs before registering any definitions.</summary>
-    public void OpenPacks(Func<string, Stream> open, Func<AssetsFile, LoadedContent>? loadAtStartup = null)
-    {
-        if (_packs.Count != 0 || _loadStarted)
+        if (_loadStarted || _gameBytes is not null)
             throw new InvalidOperationException("Game content has already been opened.");
 
         var path = AssetPackInventory.FileName;
 
         try
         {
-            foreach (var relativePath in PackPaths)
+            var inventory = new AssetPackInventory();
+
+            if (hasInventory)
             {
-                path = relativePath;
-                using var stream = open(path);
-                _packs.Add(OpenArchive(stream, path));
+                using var stream = new MemoryStream(await read(path, cancellationToken), writable: false);
+                inventory = AssetPackInventory.Read(stream);
             }
 
-            _loadAtStartup = loadAtStartup;
+            path = ArchiveName;
+            var game = await read(path, cancellationToken);
+
+            foreach (var pack in inventory.Packs)
+            {
+                path = pack.RelativePath;
+                _pendingPacks.Add((path, await read(path, cancellationToken)));
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            _gameBytes = game;
+        }
+        catch (OperationCanceledException)
+        {
+            _pendingPacks.Clear();
+            throw;
         }
         catch (Exception ex)
         {
-            DisposePacks();
+            _pendingPacks.Clear();
+            throw new InvalidDataException($"Cannot read 'assets/{path}'. {ex.Message}", ex);
+        }
+    }
+
+    private static AssetsFile OpenArchive(byte[] data, string path)
+    {
+        try
+        {
+            using var stream = new MemoryStream(data, writable: false);
+            var origin = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "assets", path));
+            return AssetsFile.Load(stream, password: null, register: true, sourcePath: origin);
+        }
+        catch (Exception ex)
+        {
             throw new InvalidDataException($"Cannot open '{path}'. {ex.Message}", ex);
         }
     }
 
-    /// <summary>Load the installed GAFs in order, then load the game and return its scenes.</summary>
-    public LoadedContent LoadAll()
+    /// <summary>Open every archive before registering definitions on the host thread.</summary>
+    public void LoadAll(Func<AssetsFile, LoadedContent> loadAtStartup)
     {
-        if (_loadStarted)
-            throw new InvalidOperationException("Restart the game before loading content again.");
+        if (_loadStarted || _gameBytes is null)
+            throw new InvalidOperationException("Read the game assets once before loading content.");
 
-        if (_packs.Count != Inventory.Value.Packs.Count)
-            throw new InvalidOperationException("Open the installed asset packs before loading the game.");
-
-        // Rollback covers one LoadAll call. Keep earlier packs alive until engine shutdown.
-        var game = Archive;
         _loadStarted = true;
 
+        try
+        {
+            _archive = OpenArchive(_gameBytes, ArchiveName);
+
+            foreach (var (path, data) in _pendingPacks)
+                _packs.Add(OpenArchive(data, path));
+        }
+        catch
+        {
+            Dispose();
+            throw;
+        }
+        finally
+        {
+            _pendingPacks.Clear();
+            _gameBytes = null;
+        }
+
+        // Earlier packs must stay alive until the host rolls back a failed startup.
         foreach (var pack in _packs)
             LoadArchive(pack);
 
-        return LoadArchive(game);
-    }
+        _loaded = LoadArchive(Archive);
 
-    private LoadedContent LoadArchive(AssetsFile archive)
-    {
-        try
+        LoadedContent LoadArchive(AssetsFile archive)
         {
-            return _loadAtStartup is null ? Engine.Serializers.LoadAll(archive) : _loadAtStartup(archive);
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidDataException($"Cannot load '{archive.SourcePath}'. {ex.Message}", ex);
+            try
+            {
+                return loadAtStartup(archive);
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidDataException($"Cannot load '{archive.SourcePath}'. {ex.Message}", ex);
+            }
         }
     }
 
@@ -92,6 +127,8 @@ public sealed partial class GameContent
             _packs[i].Dispose();
 
         _packs.Clear();
-        _loadAtStartup = null;
+        _pendingPacks.Clear();
+        _gameBytes = null;
+        _loaded = null;
     }
 }

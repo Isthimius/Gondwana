@@ -22,16 +22,10 @@ namespace MyGame.Blazor;
 /// </remarks>
 internal sealed class GameHost : BlazorGpuGameHost
 {
-    private readonly IReadOnlyDictionary<string, byte[]> _assetBytes;
+    private readonly Dictionary<string, byte[]> _assetBytes = new(StringComparer.Ordinal);
 
-    internal GameHost(
-        BlazorGpuRenderSurfaceComponent renderSurface,
-        IJSRuntime jsRuntime,
-        IReadOnlyDictionary<string, byte[]> assetBytes)
-        : base(renderSurface, jsRuntime)
-    {
-        _assetBytes = assetBytes;
-    }
+    internal GameHost(BlazorGpuRenderSurfaceComponent renderSurface, IJSRuntime jsRuntime)
+        : base(renderSurface, jsRuntime) { }
 
     private readonly GameRuntime _game = new();
 
@@ -95,20 +89,52 @@ internal sealed class GameHost : BlazorGpuGameHost
 
     #region Content and scene graph
 
-    /// <inheritdoc/>
-    protected override void LoadAssets()
+    public bool IsContentLoaded { get; private set; }
+
+    internal async Task DownloadAssetsAsync(HttpClient http, CancellationToken cancellationToken)
     {
-        using var stream = new MemoryStream(_assetBytes["assets/" + GameContent.ArchiveName], writable: false);
-        _game.Content.LoadAssets(stream);
 //-:cnd:noEmit
+#if GONDWANA_PACK_HOST
 #if GONDWANA_PACKS
-        _game.Content.OpenPacks(
-            path => new MemoryStream(_assetBytes["assets/" + path], writable: false),
-            LoadStartupArchive);
+        const bool hasInventory = true;
+#else
+        const bool hasInventory = false;
+#endif
+        await _game.Content.ReadAssetsAsync(
+            (path, token) => http.GetByteArrayAsync("assets/" + path, token),
+            hasInventory, cancellationToken);
+#else
+        // A host added to a game generated before pack support uses its original Shared project.
+        var game = "assets/" + GameContent.ArchiveName;
+        _assetBytes.Add(game, await http.GetByteArrayAsync(game, cancellationToken));
 #endif
 //+:cnd:noEmit
 
-        // Downloads happen in GameRenderSurface before Initialize(). These hooks are
+        // Additional files under wwwroot/assets. Use exact case and forward slashes.
+        string[] paths =
+        [
+            // "assets/spot_defaults.png",
+            // "assets/game.gaf",
+        ];
+
+        foreach (var path in paths)
+            _assetBytes.Add(path, await http.GetByteArrayAsync(path, cancellationToken));
+    }
+
+    /// <inheritdoc/>
+    protected override void LoadAssets()
+    {
+//-:cnd:noEmit
+#if GONDWANA_PACK_HOST
+        _game.Content.LoadAll(LoadStartupArchive);
+#else
+        using var stream = new MemoryStream(_assetBytes["assets/" + GameContent.ArchiveName], writable: false);
+        _game.Content.LoadAssets(stream);
+#endif
+//+:cnd:noEmit
+        IsContentLoaded = true;
+
+        // GameRenderSurface awaits the downloads before Initialize(). These hooks are
         // synchronous: consume downloaded bytes here; never use async void.
 
         // TODO: Load additional audio files served by URL here.
@@ -119,12 +145,11 @@ internal sealed class GameHost : BlazorGpuGameHost
         // Call theme.Play() from a user gesture handler after loading; browser
         // autoplay policy may block playback during startup. Codec support varies.
 
-        // For fonts/data, add their URLs to GameRenderSurface.DownloadAssetsAsync,
+        // For fonts/data, add their URLs to DownloadAssetsAsync,
         // then decode _assetBytes through a stream API, not a desktop file path.
     }
 
-    // TODO: Decode extra browser images here. Shared loads the packed definitions once
-    // in GameScene.CreateInitialScene, so skip images already covered by a packed tilesheet.
+    // TODO: Decode extra browser images here. Skip images already covered by a packed tilesheet.
     /// <inheritdoc/>
     protected override void LoadTilesheets()
     {
@@ -221,6 +246,7 @@ internal sealed class GameHost : BlazorGpuGameHost
     /// <inheritdoc/>
     protected override void OnDisposing()
     {
+        IsContentLoaded = false;
         _game.OnDisposing();
         base.OnDisposing();
     }

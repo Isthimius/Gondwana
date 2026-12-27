@@ -39,6 +39,9 @@
     </UsingTask>
 
     <!-- New hosts can also be added to older Shared projects that have no pack support. -->
+    <PropertyGroup>
+        <DefineConstants>$(DefineConstants);GONDWANA_PACK_HOST</DefineConstants>
+    </PropertyGroup>
     <PropertyGroup Condition="Exists('../Shared/assets/packs.json')">
         <DefineConstants>$(DefineConstants);GONDWANA_PACKS</DefineConstants>
     </PropertyGroup>
@@ -52,6 +55,10 @@
         </PropertyGroup>
         <ItemGroup>
             <!-- The development server needs the actual root of linked web assets. -->
+            <Content Include="../Shared/assets/packs.json"
+                     ContentRoot="$(MSBuildThisFileDirectory)"
+                     Link="$(_GondwanaWebRoot)assets/packs.json"
+                     CopyToOutputDirectory="Always" CopyToPublishDirectory="Always" />
             <Content Include="@(_GondwanaPack->'../Shared/assets/%(Identity)')"
                      ContentRoot="$(MSBuildThisFileDirectory)"
                      Link="$(_GondwanaWebRoot)assets/packs/%(Filename)%(Extension)"
@@ -63,6 +70,8 @@
     <Target Name="TrackPublishedAssetPacks" AfterTargets="ComputeFilesToPublish"
             Condition="'$(UsingMicrosoftNETSdkBlazorWebAssembly)' == 'true'">
         <ItemGroup>
+            <ResolvedFileToPublish Include="../Shared/assets/packs.json" Condition="Exists('../Shared/assets/packs.json')"
+                                   RelativePath="wwwroot/assets/packs.json" CopyToPublishDirectory="Never" />
             <ResolvedFileToPublish Include="@(_GondwanaPack->'../Shared/assets/%(Identity)')"
                                    RelativePath="wwwroot/assets/packs/%(Filename)%(Extension)"
                                    CopyToPublishDirectory="Never" />

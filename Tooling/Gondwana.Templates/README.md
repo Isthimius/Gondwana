@@ -33,9 +33,9 @@ Each `dotnet new` template creates one solution with **two projects**. The Share
 | `MyGame.sln` | Open this solution in your IDE. Select the host as the startup project. |
 | `Shared/MyGame.Shared.csproj` | Dependencies that every host can use on .NET 10 |
 | `Shared/Game.cs` | Initialization, simulation updates and cleanup |
-| `Shared/GameContent.cs` | Open the archive and load extra assets such as raw images |
+| `Shared/GameContent.cs` | Load extra assets such as raw images and dispose the archives |
 | `Shared/GameScene.cs` | Select the initial scene and configure views |
-| `Shared/GameContent.AssetPacks.cs` | Load the installed GAFs in order before the game |
+| `Shared/GameContent.AssetPacks.cs` | Read the archives and register installed GAFs in order before the game |
 | `Shared/GameObjects.cs` | Sprites and direct drawings |
 | `Shared/GameInput.cs` | Input subscriptions and responses shared across hosts |
 | `Shared/assets/MyGame.gaf` | The editable source archive, including `Main.gscn` |
@@ -48,14 +48,15 @@ The host still receives the engine lifecycle callbacks in order. Follow a call l
 
 The first run loads **Main**, an 8×8 grid of 64-pixel cells on an orthogonal layer named **Ground**. In [Gondwana Studio](https://github.com/Isthimius/Gondwana/wiki/Gondwana-Studio), open `Shared/assets/MyGame.gaf`, edit the packed `Main.gscn`, save the changes to the archive, then rebuild and run. No editor is required at runtime.
 
-All three hosts call `GameContent.LoadAssets` to open the archive. In `GameScene.CreateInitialScene`, the shared code loads the packed definitions once and selects the starting scene by ID.
+WinForms and Avalonia await `GameHost.InitializeAsync`. Blazor awaits `GameHost.DownloadAssetsAsync` before initialization. All three read the files asynchronously, then register their definitions on the host thread in `GameHost.LoadAssets`. The host sets `IsContentLoaded` to `true` once `_game.Content.LoadAll(LoadStartupArchive)` succeeds.
+
+`GameScene.CreateInitialScene` selects the starting scene by ID from the game's loaded content.
 
 ```csharp
-var loaded = content.LoadAll();
-Current = loaded.Scenes["Main"];
+Current = content.Loaded.Scenes["Main"];
 ```
 
-If you rename the scene ID in Studio, update `"Main"` here. The earlier `LoadTilesheets` and `LoadAnimationCycles` hooks are for extra content such as a raw image with no tilesheet definition or a cycle created in code. Leave the packed definitions to `LoadAll` to avoid registering them twice.
+If you rename the scene ID in Studio, update `"Main"` here. The `LoadTilesheets` and `LoadAnimationCycles` hooks are for extra content such as a raw image with no tilesheet definition or a cycle created in code. Leave the packed definitions to `LoadAll` to avoid registering them twice.
 
 Desktop builds copy the archive to `assets/` beside the executable. Blazor stages it under `Blazor/wwwroot/assets/` and downloads it before the host initializes. Edit only the source in `Shared/assets/`. Keep the archive in source control.
 
@@ -68,9 +69,11 @@ gondwana packs install ../Packs/Keep2.gaf
 gondwana packs install ../Packs/Keep2.gaf --commit
 ```
 
-The CLI copies `Keep2.gaf` unchanged into `Shared/assets/packs/`. It records the filename and a hash in `Shared/assets/packs.json` so it can spot local edits before an update or removal. Commit the list and the copies together, then rebuild. The hosts stage only listed files. Blazor reads the list from the Shared assembly and downloads each GAF by its exact filename.
+The CLI copies `Keep2.gaf` unchanged into `Shared/assets/packs/`. It records the filename and a hash in `Shared/assets/packs.json` so it can spot local edits before an update or removal. Repeat the commands for each additional GAF. Commit the list and the copies together, then rebuild.
 
-`GameContent.OpenPacks` opens the files. `GameContent.LoadAll()` loads them in installation order, followed by the game's own archive. If one GAF uses sprites from another, install the sprites first. Choose the starting scene in `GameScene.cs`. If loading fails, fix the reported file and restart the game. Earlier loads stay registered until shutdown.
+When `Shared/assets/packs.json` exists, `Shared/AssetPacks.targets` defines `GONDWANA_PACKS` for the host. Each build copies the list as a loose file (`Copy Always`) and stages only the listed packs. Desktop hosts read `assets/packs.json` beside the executable. Blazor downloads it first, then the game GAF and the listed GAFs in order.
+
+`GameContent.LoadAll` registers the installed packs in order before registering the game's own definitions. This lets your game use a sprite from `Keep2.gaf`. If one pack uses sprites from another, install the sprites first. If loading fails, fix the reported file and restart the game.
 
 For an existing game, see [Game Hosts and Application Startup](https://github.com/Isthimius/Gondwana/wiki/Game-Hosts-and-Application-Startup#using-installed-asset-packs) for the files to adopt. Adding a host leaves existing shared game code alone.
 
@@ -107,7 +110,7 @@ The `WinForms/` folder contains the platform project.
 
 - `MyGame.WinForms.csproj` — targets `net10.0-windows` with WinForms support
 - `Program.cs` — `[STAThread]` WinForms entry point
-- `GameWindow.cs` — `Form` wired to the engine lifecycle (`OnLoad` → host, `OnShown` → `Initialize`, `OnFormClosed` → `Dispose`)
+- `GameWindow.cs` — `Form` wired to the engine lifecycle (`OnLoad` → host, `OnShown` → `InitializeAsync`, `OnFormClosed` → `Dispose`)
 - `GameHost.cs` — `WinFormsGameHost` subclass (or `WinFormsGpuGameHost` with `--Backbuffer gpu`) with lifecycle overrides that delegate to the shared game
 
 ### Avalonia (Windows, macOS, Linux)
@@ -123,7 +126,7 @@ The `Avalonia/` folder contains the platform project.
 - `MyGame.Avalonia.csproj` — targets `net10.0` with the Gondwana and `Avalonia.Desktop` packages pre-referenced
 - `Program.cs` — Avalonia `AppBuilder` entry point using `UsePlatformDetect()`
 - `App.cs` — `Application` subclass that creates the main window on startup
-- `GameWindow.cs` — `Window` wired to the engine lifecycle (`OnOpened` → host + `Initialize`, `OnClosed` → `Dispose`)
+- `GameWindow.cs` — `Window` wired to the engine lifecycle (`OnOpened` → host + `InitializeAsync`, `OnClosed` → `Dispose`)
 - `GameHost.cs` — `AvaloniaBitmapGameHost` subclass (or `AvaloniaGpuGameHost` with `--Backbuffer gpu`) with lifecycle overrides that delegate to the shared game
 
 ### Choosing a desktop backbuffer

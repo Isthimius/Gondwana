@@ -88,13 +88,24 @@ function Test-TemplatePackage([string]$directory, [string]$expectedVersion) {
             Test-TemplateProject $archive $hostPath $hostPath $version
             Test-TemplateProject $archive "$folder/Shared/MyGame.Shared.csproj" 'templates/Shared/MyGame.Shared.csproj' $version
 
+            $gameHost = Read-PackageText $archive "content/$folder/$platform/GameHost.cs"
             $scene = Read-PackageText $archive "content/$folder/Shared/GameScene.cs"
+            $startup = if ($platform -eq 'Blazor') { 'DownloadAssetsAsync' } else { 'InitializeAsync' }
+            $load = $gameHost.IndexOf('_game.Content.LoadAll(LoadStartupArchive)')
+            if (!$gameHost.Contains($startup) -or $load -lt 0 -or
+                $gameHost.IndexOf('IsContentLoaded = true') -lt $load -or !$scene.Contains('content.Loaded.Scenes["Main"]') -or
+                $scene.Contains('.LoadAll(') -or $scene.Contains('.LoadScene(')) {
+                throw "Expected $folder to load content in GameHost and select the loaded Main scene by ID."
+            }
+
+            $shared = Read-PackageXml $archive "content/$folder/Shared/MyGame.Shared.csproj"
+            $targets = Read-PackageXml $archive "content/$folder/Shared/AssetPacks.targets"
             $content = Read-PackageText $archive "content/$folder/Shared/GameContent.AssetPacks.cs"
-            if (!$scene.Contains('content.LoadAll()') -or !$content.Contains('Serializers.LoadAll(archive)') -or
-                !$archive.GetEntry("content/$folder/Shared/AssetPacks.targets") -or
-                $archive.GetEntry("content/$folder/Shared/assets/packs.json") -or
-                !$scene.Contains('.Scenes["Main"]') -or $scene.Contains('.LoadScene(')) {
-                throw "Expected $folder to load the archive once and select Main by ID."
+            if ($archive.GetEntry("content/$folder/Shared/assets/packs.json") -or
+                $shared.SelectSingleNode("//EmbeddedResource[contains(@Include, 'packs.json')]") -or
+                $content.Contains('GetManifestResourceStream') -or
+                !$targets.SelectSingleNode("//Content[contains(@Include, 'packs.json') and @CopyToOutputDirectory='Always' and @CopyToPublishDirectory='Always']")) {
+                throw "Expected $folder to copy the optional packs.json as a loose file on every build."
             }
 
             $starter = $archive.GetEntry("content/$folder/Shared/assets/MyGame.gaf")

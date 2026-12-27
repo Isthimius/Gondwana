@@ -131,21 +131,23 @@ Each current [project template](https://github.com/Isthimius/Gondwana/blob/maste
 |---|---|
 | Initialize, update and shut down the game | `Shared/Game.cs` |
 | Handle input and release event handlers | `Shared/GameInput.cs` |
-| Open the GAF and load additional assets | `Shared/GameContent.cs` |
-| Load packed definitions and choose the initial scene | `Shared/GameScene.cs` |
+| Load additional assets and dispose the archives | `Shared/GameContent.cs` |
+| Read the archives and register packed definitions | `Shared/GameContent.AssetPacks.cs` |
+| Choose the initial scene | `Shared/GameScene.cs` |
 | Create sprites and direct drawings | `Shared/GameObjects.cs` |
 
 For a game named `MyGame`, the first scene comes from `Main.gscn` in `Shared/assets/MyGame.gaf`. Desktop hosts read the archive from the build output. Blazor downloads a staged copy before initialization. All three share the same scene and game code. Keep platform-specific controls, key codes and browser interop in the host.
 
-In all three templates, `GameContent.LoadAssets` opens the archive. Later, `GameScene.CreateInitialScene` loads the packed definitions once and selects the scene by its ID.
+WinForms and Avalonia windows await `GameHost.InitializeAsync`. The Blazor component awaits `GameHost.DownloadAssetsAsync` before calling `Initialize`. These methods read the files asynchronously. All three hosts register the definitions on the host thread during `LoadAssets`. The host sets `IsContentLoaded` to `true` after `_game.Content.LoadAll(LoadStartupArchive)` succeeds. Scene binding and engine startup follow.
+
+`GameScene.CreateInitialScene` selects the scene by ID from the game's loaded content.
 
 ```csharp
-var loaded = content.LoadAll();
-Current = loaded.Scenes["Main"];
+Current = content.Loaded.Scenes["Main"];
 return Current;
 ```
 
-Leave the earlier `LoadTilesheets` and `LoadAnimationCycles` hooks empty unless you need to add content outside those definitions. For example, [[Make Your First Game in 30 Minutes]] uses a raw PNG from the archive to create an additional tilesheet.
+Leave the `LoadTilesheets` and `LoadAnimationCycles` hooks empty unless you need to add content outside those definitions. For example, [[Make Your First Game in 30 Minutes]] uses a raw PNG from the archive to create an additional tilesheet.
 
 From the generated game directory, `gondwana add avalonia`, `gondwana add winforms` or `gondwana add blazor` adds another host to the solution. See the [[Gondwana CLI Cheatsheet]] for project selection.
 
@@ -153,20 +155,29 @@ From the generated game directory, `gondwana add avalonia`, `gondwana add winfor
 
 The starter game loads its own GAF. To load more GAFs at startup, install them with the [[Gondwana CLI Cheatsheet|CLI]]. Each install copies a GAF unchanged into `Shared/assets/packs/` and records its filename and hash in `Shared/assets/packs.json`. The CLI uses the hash to protect local edits. Keep the list and the copies together in source control and rebuild after changes.
 
-Each host imports `Shared/AssetPacks.targets` to stage only the listed filenames under `assets/packs/` for desktop or `wwwroot/assets/packs/` for Blazor. The Shared assembly embeds the list so the browser can request the files directly. For example, under a `/game/` base URL the browser requests `Keep2.gaf` at `/game/assets/packs/Keep2.gaf`.
+Each host imports `Shared/AssetPacks.targets`. This file defines `GONDWANA_PACK_HOST` so a host added to an older game can still use that game's original Shared code if the targets are absent. When `Shared/assets/packs.json` exists, the targets also add `GONDWANA_PACKS` to the host's `DefineConstants`. Blazor checks that symbol to decide whether to request the inventory. Desktop hosts check for the file at runtime.
 
-The host opens the game and calls `GameContent.OpenPacks` with a function that supplies file streams or downloaded bytes. `GameContent.LoadAll` calls `Engine.Instance.Serializers.LoadAll` once per GAF in installation order, then once on the game's archive. Install the GAF that defines a sprite before any GAF that uses it. Select the initial scene from the game result. Leave sample scenes out of reusable GAFs because the loader creates every packed scene.
+MSBuild copies the inventory as a loose file on every build and stages only the listed packs.
 
-If a load fails, startup stops before binding a scene. Only the failed call rolls back immediately. Generated hosts pass `LoadStartupArchive` to `GameContent.OpenPacks` so the host can track earlier registrations until engine initialization succeeds. Dispose a failed host before creating another. This releases those registrations in reverse order before `Game.OnDisposed` closes the archives. After successful initialization, normal engine teardown owns cleanup.
+| Host | Inventory | Installed files |
+|---|---|---|
+| WinForms and Avalonia | `assets/packs.json` beside the executable | `assets/packs/` |
+| Blazor | `wwwroot/assets/packs.json` | `wwwroot/assets/packs/` |
+
+For example, a Blazor game served at `/game/` with one pack requests `/game/assets/packs.json`, `/game/assets/MyGame.gaf`, then `/game/assets/packs/Keep2.gaf`. A starter build without an inventory requests only the game GAF.
+
+Once the files are available, `GameContent.LoadAll` registers the installed GAFs in inventory order, then the game's archive. Install the GAF that defines a sprite before any pack that uses it. Leave sample scenes out of reusable GAFs because the loader creates every packed scene.
+
+If a load fails, startup stops before binding a scene. Only the failed call rolls back immediately. Generated hosts pass `LoadStartupArchive` to `GameContent.LoadAll` so the host can track earlier registrations until engine initialization succeeds. Dispose a failed host before creating another. This releases those registrations in reverse order before `Game.OnDisposed` closes the archives. After successful initialization, normal engine teardown owns cleanup.
 
 ### Adopting packs in an existing game
 
 Generate a separate sample with the current templates and matching Gondwana packages. Compare the following files and merge the changes into your project, preserving your own startup code.
 
-1. Copy `Shared/AssetPacks.targets` and `Shared/GameContent.AssetPacks.cs`. Use your game's namespace. Merge the optional embedded resource from the Shared project file.
-2. Merge the `GameContent.cs` changes for opening and disposing archives. Update `GameScene.CreateInitialScene` to call `content.LoadAll()` while keeping your starting scene ID.
-3. In each platform project, import the shared targets and merge the `OpenPacks` call from its `GameHost.cs`. For Blazor, also merge the download list in `GameRenderSurface.razor`.
-4. Build and run without an inventory, then install the pack and rebuild. Verify the published archives on every platform you ship.
+1. Copy `Shared/AssetPacks.targets` and `Shared/GameContent.AssetPacks.cs`. Use your game's namespace. Remove any earlier `EmbeddedResource` entry for `packs.json` in the Shared project.
+2. Merge the `GameContent.cs` changes for archive ownership and disposal. In `GameScene.CreateInitialScene`, select your starting scene from `content.Loaded.Scenes` and remove any earlier `LoadAll` call.
+3. In each platform project, import the shared targets and merge the startup and `LoadAssets` changes from `GameHost.cs`. Update `GameWindow.cs` to await `InitializeAsync` on desktop or `GameRenderSurface.razor` to await `DownloadAssetsAsync` on Blazor.
+4. Build and run without an inventory, then install the pack and rebuild. Verify the published inventory and archives on every platform you ship.
 
 Installing templates, adding a host or installing a pack never rewrites your existing game code.
 
@@ -256,7 +267,7 @@ Do not create scene objects here; the scene does not exist yet.
 
 ### `LoadAssets()`
 
-Load non-tilesheet resources such as audio, fonts, data files, or game-owned definitions.
+The templates call `LoadAll` here to register the downloaded or locally read archives. You can also load audio, fonts, data files, or game-owned definitions.
 
 Platform services have already been configured before this hook runs.
 

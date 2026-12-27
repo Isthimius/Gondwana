@@ -31,6 +31,9 @@ function Test-StagedArchive([string] $Path) {
     }
 }
 function Test-StagedPack([string] $Assets) {
+    if ((Get-FileHash -LiteralPath "$Assets/packs.json").Hash -ne $inventoryHash) {
+        throw "Expected an unchanged copy of the CLI inventory in $Assets."
+    }
     $files = @(Get-ChildItem -LiteralPath "$Assets/packs" -Filter '*.gaf')
     if ($files.Count -ne 1 -or $files[0].Name -cne 'Keep2.gaf' -or
         (Get-FileHash -LiteralPath $files[0].FullName).Hash -ne $packHash) {
@@ -192,6 +195,7 @@ try {
         Run $cli @('assets', 'pack', 'pack-source', 'Keep2.gaf')
         Run $cli @('packs', 'install', 'Keep2.gaf', '--project', 'app', '--commit')
         $packHash = (Get-FileHash Keep2.gaf).Hash
+        $inventoryHash = (Get-FileHash -LiteralPath app/Shared/assets/packs.json).Hash
         Copy-Item Keep2.gaf app/Shared/assets/packs/unlisted.gaf
 
         foreach ($platform in 'Avalonia', 'WinForms') {
@@ -232,6 +236,9 @@ try {
         Run node @('browser.mjs', $WorkRoot, $version, 'published')
         Run dotnet @('clean', 'app/Consumer.sln', '-c', 'Release', '-p:EnableWindowsTargeting=true')
         Test-StagedArchive 'app/Shared/assets/Consumer.gaf'
+        if ((Get-FileHash -LiteralPath app/Shared/assets/packs.json).Hash -ne $inventoryHash) {
+            throw 'Build, publish or clean changed the source pack inventory.'
+        }
         if ((Get-FileHash app/Shared/assets/packs/Keep2.gaf).Hash -ne $packHash) {
             throw 'Build, publish or clean changed the installed pack.'
         }
