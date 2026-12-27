@@ -7,6 +7,7 @@ public sealed partial class AssetEditorControl
     private readonly AssetPreviewControl _assetPreview = new();
     private readonly System.Windows.Forms.Timer _previewTimer = new() { Interval = 150 };
     private bool _previewActive = true;
+    private AssetRecord? _previewRow;
 
     private void TrackPreviewActivity()
     {
@@ -22,6 +23,7 @@ public sealed partial class AssetEditorControl
         if (_bindingAssets || IsDisposed || Disposing)
             return;
 
+        _previewRow = SelectedRow;
         _assetPreview.Clear();
         _previewTimer.Stop();
         _previewTimer.Tick -= PreviewTimerTick;
@@ -37,14 +39,17 @@ public sealed partial class AssetEditorControl
 
         if (_previewActive && SelectedRow is { } record && _assetPreview.Visible)
         {
-            string details = record.Parent is null
-                ? $"{record.DisplayType} · {record.DisplaySize}"
-                : $"{record.DisplayType} · {record.DisplayName}";
+            // The preview selectors can move independently of the grid. Keep the header file-specific.
+            var file = record;
+
+            while (file.Parent is { } parent)
+                file = parent;
+
             await _assetPreview.ShowAssetAsync(
                 _assetsFile,
                 record.AssetType,
                 record.AssetName,
-                $"{record.AssetName}\r\n{details}",
+                $"{file.AssetName}\r\n{file.DisplayType} · {file.DisplaySize}",
                 definitionIndex: record.DefinitionIndex,
                 resourceIndex: record.ResourceIndex);
         }

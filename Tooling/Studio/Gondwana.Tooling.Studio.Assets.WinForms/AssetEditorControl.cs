@@ -257,7 +257,9 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         _grid.CurrentCellChanged += (_, _) =>
         {
             UpdateUiState();
-            QueuePreview();
+
+            if (!ReferenceEquals(SelectedRow, _previewRow))
+                QueuePreview();
         };
 
         _workspace = new EditorDockWorkspace("gaf");

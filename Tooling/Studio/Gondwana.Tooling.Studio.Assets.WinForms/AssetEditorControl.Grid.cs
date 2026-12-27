@@ -253,8 +253,15 @@ public sealed partial class AssetEditorControl
 
         if (_grid.Rows.Count > 0)
         {
-            int index = selected is null ? -1 : _records.ToList().FindIndex(selected.Matches);
-            _grid.CurrentCell = _grid.Rows[index >= 0 ? index : Math.Min(oldRow, _grid.Rows.Count - 1)].Cells["Name"];
+            // Undo or replacement may remove the selected member. Prefer its nearest
+            // surviving parent over an unrelated file that moved into the same row.
+            AssetRecord? match = null;
+
+            for (var candidate = selected; candidate is not null && match is null; candidate = candidate.Parent)
+                match = _records.FirstOrDefault(candidate.Matches);
+
+            int index = match is null ? Math.Min(oldRow, _grid.Rows.Count - 1) : _records.IndexOf(match);
+            _grid.CurrentCell = _grid.Rows[index].Cells["Name"];
 
             if (scroll >= 0)
                 _grid.FirstDisplayedScrollingRowIndex = Math.Min(scroll, _grid.Rows.Count - 1);
