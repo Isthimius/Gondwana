@@ -17,6 +17,11 @@ public sealed partial class AssetEditorControl
     private bool _sortDescending;
     private bool _bindingAssets;
 
+    // During ResetBindings WinForms can still format the old current row after
+    // Undo or a filter has shortened the list. Its DataBoundItem is then invalid.
+    private AssetRecord? RecordAt(int index) =>
+        index >= 0 && index < _records.Count ? _records[index] : null;
+
     private void ConfigureAssetGrid()
     {
         _grid.Columns.Add(new DataGridViewImageColumn
@@ -55,8 +60,7 @@ public sealed partial class AssetEditorControl
         });
         _grid.CellFormatting += (_, e) =>
         {
-            if (e.RowIndex < 0 || e.ColumnIndex < 0 ||
-                _grid.Rows[e.RowIndex].DataBoundItem is not AssetRecord record)
+            if (e.ColumnIndex < 0 || RecordAt(e.RowIndex) is not { } record)
                 return;
 
             if (_grid.Columns[e.ColumnIndex].Name == "Icon")
@@ -76,13 +80,13 @@ public sealed partial class AssetEditorControl
         _grid.CellPainting += PaintExpander;
         _grid.CellMouseClick += (_, e) =>
         {
-            if (e.Button == MouseButtons.Left && e.Clicks == 1 && e.ColumnIndex == 0 && e.RowIndex >= 0 &&
-                _grid.Rows[e.RowIndex].DataBoundItem is AssetRecord { CanExpand: true } row)
+            if (e.Button == MouseButtons.Left && e.Clicks == 1 && e.ColumnIndex == 0 &&
+                RecordAt(e.RowIndex) is { CanExpand: true } row)
                 ToggleRow(row);
         };
         _grid.CellToolTipTextNeeded += (_, e) =>
         {
-            if (e.ColumnIndex == 0 && e.RowIndex >= 0 && _grid.Rows[e.RowIndex].DataBoundItem is AssetRecord { CanExpand: true } row)
+            if (e.ColumnIndex == 0 && RecordAt(e.RowIndex) is { CanExpand: true } row)
                 e.ToolTipText = _expanded.Contains(row.ExpansionKey) ? "Collapse (Left)" : "Expand (Right)";
         };
         _grid.KeyDown += NavigateRows;
@@ -143,8 +147,8 @@ public sealed partial class AssetEditorControl
 
     private void PaintExpander(object? sender, DataGridViewCellPaintingEventArgs e)
     {
-        if (e.ColumnIndex != 0 || e.RowIndex < 0 || e.Graphics is not { } graphics ||
-            _grid.Rows[e.RowIndex].DataBoundItem is not AssetRecord { CanExpand: true } row)
+        if (e.ColumnIndex != 0 || e.Graphics is not { } graphics ||
+            RecordAt(e.RowIndex) is not { CanExpand: true } row)
             return;
 
         e.Paint(e.ClipBounds, e.PaintParts);
@@ -235,10 +239,11 @@ public sealed partial class AssetEditorControl
         }
 
         _bindingAssets = true;
-        _records.RaiseListChangedEvents = false;
-
         try
         {
+            // Finish the old cell while its record still exists.
+            _grid.CurrentCell = null;
+            _records.RaiseListChangedEvents = false;
             _records.Clear();
 
             foreach (var file in _files)
@@ -247,8 +252,15 @@ public sealed partial class AssetEditorControl
         finally
         {
             _records.RaiseListChangedEvents = true;
-            _records.ResetBindings();
-            _bindingAssets = false;
+
+            try
+            {
+                _records.ResetBindings();
+            }
+            finally
+            {
+                _bindingAssets = false;
+            }
         }
 
         if (_grid.Rows.Count > 0)

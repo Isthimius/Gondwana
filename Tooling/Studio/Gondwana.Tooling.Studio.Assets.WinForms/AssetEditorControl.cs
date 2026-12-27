@@ -256,6 +256,9 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
 
         _grid.CurrentCellChanged += (_, _) =>
         {
+            if (_bindingAssets)
+                return;
+
             UpdateUiState();
 
             if (!ReferenceEquals(SelectedRow, _previewRow))
@@ -1026,7 +1029,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         SortAndBindFiles(selected, oldRow, scroll);
     }
 
-    private AssetRecord? SelectedRow => _grid.CurrentRow?.DataBoundItem as AssetRecord;
+    private AssetRecord? SelectedRow => RecordAt(_grid.CurrentCellAddress.Y);
 
     // File commands must never treat a logical member as its containing entry.
     private AssetRecord? GetSelectedRecord() => SelectedRow is { Parent: null } file ? file : null;

@@ -99,7 +99,7 @@ public static class AssetPackValidator
 
                 // LoadAll can use definitions in this archive and previously loaded archives.
                 available.AddRange(pack.Entries);
-                Check(pack, available, keys, problems, cancellation, externalCredentials);
+                Check(pack, available, keys, problems, externalCredentials, cancellation);
 
                 if (externalCredentials is null)
                     order.Add(source);
@@ -154,8 +154,8 @@ public static class AssetPackValidator
         IEnumerable<DefinitionReferenceDiscovery.Content> allowed,
         Dictionary<(string Kind, string Key), string> keys,
         List<AssetPackDiagnostic> problems,
-        CancellationToken cancellation,
-        Func<string, string?>? externalCredentials)
+        Func<string, string?>? externalCredentials,
+        CancellationToken cancellation)
     {
         var scan = new DefinitionReferenceDiscovery(pack.Path, allowed, cancellation, externalCredentials);
         var diagnostics = new ProjectContentDiagnostics();
