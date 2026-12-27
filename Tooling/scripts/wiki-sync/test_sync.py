@@ -108,7 +108,8 @@ class GitTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=self.root) as temp:
             repo, wiki = Path(temp) / "repo", Path(temp) / "wiki"
             for folder, remote in ((repo, self.repo_remote), (wiki, self.wiki_remote)):
-                sync.run("git", "clone", str(remote), str(folder))
+                # Like Actions, don't copy unreachable objects after a history rewrite.
+                sync.run("git", "clone", "--no-local", str(remote), str(folder))
                 sync.git(folder, "config", "user.name", "github-actions[bot]")
                 sync.git(folder, "config", "user.email", sync.BOT_EMAIL)
             def ensure(repository, pr):
@@ -189,6 +190,88 @@ class GitTests(unittest.TestCase):
         self.edit("wiki", {"Home.md": b"later wiki"})
         self.execute("wiki-to-repo")
         self.assertEqual(self.tree("repo", sync.BRANCH)["Home.md"][1], b"later wiki")
+
+    def reword_publication(self):
+        source = self.edit("repo", {sync.PREFIX + "Home.md": b"published"})
+        self.execute("repo-to-wiki")
+        metadata = {"sha": source, "tree": {"sha": self.sha(self.repo, "HEAD^{tree}")},
+                    "parents": [{"sha": self.sha(self.repo, "HEAD^")}]}
+        sync.git(self.repo, "commit", "--amend", "-m", "docs: correct the title")
+        sync.git(self.repo, "push", "--force-with-lease", "origin", "master")
+        return metadata
+
+    def test_reworded_publication_recovers_after_noop_and_next_edit(self):
+        original = self.reword_publication()
+        published = self.sha(self.wiki_remote)
+        self.execute("repo-to-wiki")
+        self.assertEqual(self.sha(self.wiki_remote), published)
+        current = self.edit("repo", {sync.PREFIX + "Home.md": b"next"})
+        with patch.object(sync, "api", return_value=original) as api:
+            self.execute("repo-to-wiki")
+        api.assert_called_once_with(f"repos/Isthimius/Gondwana/git/commits/{original['sha']}")
+        self.assertEqual(self.tree("wiki"), self.tree("repo"))
+        self.assertIn(f"Gondwana-Source: {current}",
+                      sync.git(self.wiki_remote, "show", "-s", "--format=%B").decode())
+        self.edit("repo", {sync.PREFIX + "Home.md": b"another edit"})
+        with patch.object(sync, "api") as api:
+            self.execute("repo-to-wiki")
+        api.assert_not_called()
+        self.assertEqual(self.tree("wiki"), self.tree("repo"))
+
+    def test_retained_publication_is_verified_locally(self):
+        original = self.reword_publication()
+        sync.git(self.repo_remote, "branch", "retained", original["sha"])
+        self.edit("repo", {sync.PREFIX + "Home.md": b"next"})
+        with patch.object(sync, "api") as api:
+            self.execute("repo-to-wiki")
+        api.assert_not_called()
+        self.assertEqual(self.tree("wiki"), self.tree("repo"))
+
+    def test_reworded_publication_preserves_unimported_wiki_changes(self):
+        self.edit("wiki", {"Wiki-only.md": b"keep", "Old.md": None})
+        original = self.reword_publication()
+        self.edit("repo", {sync.PREFIX + "Home.md": b"next"})
+        with patch.object(sync, "api", return_value=original):
+            self.execute("wiki-to-repo")
+            self.execute("repo-to-wiki")
+        imported = self.tree("repo", sync.BRANCH)
+        self.assertEqual(imported["Wiki-only.md"][1], b"keep")
+        self.assertNotIn("Old.md", imported)
+        self.assertEqual(imported["Home.md"][1], b"next")
+        self.assertEqual(self.tree("wiki"), imported)
+
+    def test_reworded_publication_still_detects_competing_edits(self):
+        original = self.reword_publication()
+        self.edit("repo", {sync.PREFIX + "Home.md": b"next"})
+        self.edit("wiki", {"Home.md": b"competing edit"})
+        heads = self.sha(self.repo_remote), self.sha(self.wiki_remote)
+        with patch.object(sync, "api", return_value=original):
+            for direction in ("repo-to-wiki", "wiki-to-repo"):
+                with self.assertRaisesRegex(RuntimeError, "Independent edits"):
+                    self.execute(direction)
+        self.assertEqual(heads, (self.sha(self.repo_remote), self.sha(self.wiki_remote)))
+        self.assertEqual(self.pr_calls, 0)
+
+    def test_unverified_rewrite_stops_before_publishing(self):
+        original = self.reword_publication()
+        self.edit("repo", {sync.PREFIX + "New.md": b"unrelated"})
+        published = self.sha(self.wiki_remote)
+        for mismatch in ({"tree": {"sha": "1" * 40}}, {"parents": []}, {"sha": "2" * 40}):
+            with self.subTest(mismatch=mismatch), patch.object(sync, "api", return_value=original | mismatch):
+                with self.assertRaisesRegex(RuntimeError, "Cannot verify"):
+                    self.execute("repo-to-wiki")
+        self.assertEqual(published, self.sha(self.wiki_remote))
+
+    def test_inaccessible_publication_stops_both_directions(self):
+        self.reword_publication()
+        self.edit("repo", {sync.PREFIX + "New.md": b"unrelated"})
+        heads = self.sha(self.repo_remote), self.sha(self.wiki_remote)
+        with patch.object(sync, "api", side_effect=RuntimeError("unavailable")):
+            for direction in ("repo-to-wiki", "wiki-to-repo"):
+                with self.assertRaisesRegex(RuntimeError, "Cannot verify"):
+                    self.execute(direction)
+        self.assertEqual(heads, (self.sha(self.repo_remote), self.sha(self.wiki_remote)))
+        self.assertEqual(self.pr_calls, 0)
 
     def test_conflict_changes_neither_remote(self):
         self.edit("repo", {sync.PREFIX + "Home.md": b"repo"})
