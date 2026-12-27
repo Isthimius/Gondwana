@@ -1,3 +1,4 @@
+using Gondwana.Assets;
 using Gondwana.Configuration;
 using Gondwana.Logging;
 using Gondwana.Rendering;
@@ -16,6 +17,7 @@ public abstract class GameHostBase : IDisposable
     private bool _initialized;
     private bool _engineInitialized;
     private bool _engineStarted;
+    private Stack<Action>? _startupCleanup;
 
     private WidgetInputRouter? _widgetInputRouter;
 
@@ -230,6 +232,25 @@ public abstract class GameHostBase : IDisposable
         InitializeSceneObjects();
     }
 
+    /// <summary>Loads an archive during startup and tracks its registrations until the engine takes ownership.</summary>
+    /// <param name="archive">Caller-owned archive kept open until the host has disposed its content.</param>
+    /// <returns>The registered definitions and scenes for this archive.</returns>
+    /// <remarks>
+    /// Call from the host's content hooks, before engine initialization. If a later load fails,
+    /// dispose this host before starting another. Disposal releases earlier registrations in reverse order.
+    /// </remarks>
+    protected LoadedContent LoadStartupArchive(AssetsFile archive)
+    {
+        EnsureNotDisposed();
+
+        if (_engineInitialized)
+            throw new InvalidOperationException("Startup archive loading requires an uninitialized host.");
+
+        var loaded = Engine.Serializers.LoadAll(archive);
+        loaded.TrackStartupCleanup(_startupCleanup ??= new Stack<Action>());
+        return loaded;
+    }
+
     /// <summary>
     /// Loads assets, tilesheets, and animation cycles.
     /// </summary>
@@ -381,6 +402,7 @@ public abstract class GameHostBase : IDisposable
         }
 
         _engineInitialized = true;
+        _startupCleanup = null;
 
         OnEngineInitialized();
     }
@@ -546,6 +568,20 @@ public abstract class GameHostBase : IDisposable
 
         if (_engineInitialized)
             DisposeEngine();
+
+        // Content can load before InitializeEngine. Unwind just this host's startup loads
+        // while the game still owns its archives and the engine singleton remains usable.
+        while (_startupCleanup is not null && _startupCleanup.TryPop(out var release))
+        {
+            try
+            {
+                release();
+            }
+            catch (Exception ex)
+            {
+                Engine.Logger.LogError(ex, "Could not release an archive registration after failed startup.");
+            }
+        }
 
         _disposed = true;
 

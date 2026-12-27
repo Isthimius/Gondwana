@@ -46,6 +46,9 @@
     </ItemGroup>
 
     <ItemGroup>
+        <!-- The CLI inspects the exact pack staging file shipped by the matching templates. -->
+        <EmbeddedResource Include="../Gondwana.Templates/templates/Shared/AssetPacks.targets"
+                          LogicalName="Gondwana.Cli.AssetPacks.targets" />
         <!-- PackAsTool already includes the publish output alongside the executable. -->
         <None Update="gondwana-asset-types.json">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

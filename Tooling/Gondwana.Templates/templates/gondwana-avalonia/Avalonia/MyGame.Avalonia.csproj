@@ -33,10 +33,12 @@
         </ItemGroup>
     -->
 
-    <!-- Link the editable archive. Additional platform-only files can still go in assets/. -->
-    <ItemGroup>
+    <!-- Keep the original game archive for hosts added to pre-inventory games. -->
+    <ItemGroup Condition="!Exists('../Shared/AssetPacks.targets')">
         <Content Include="../Shared/assets/__GameName__.gaf" Link="assets/__GameName__.gaf"
                  CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
+
+    <Import Project="../Shared/AssetPacks.targets" Condition="Exists('../Shared/AssetPacks.targets')" />
 
 </Project>

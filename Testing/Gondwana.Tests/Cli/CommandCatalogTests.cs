@@ -24,8 +24,8 @@ public sealed class CommandCatalogTests
         var document = ReadCatalog();
         Assert.Equal(1, document.SchemaVersion);
         Assert.False(string.IsNullOrWhiteSpace(document.CliVersion));
-        Assert.Equal(12, document.Groups.Count);
-        Assert.Equal(53, document.Commands.Count);
+        Assert.Equal(13, document.Groups.Count);
+        Assert.Equal(58, document.Commands.Count);
         Assert.Equal(document.Commands.Count, document.Commands.Select(c => c.Name).Distinct().Count());
         Assert.All(document.Commands, c => Assert.False(string.IsNullOrWhiteSpace(c.Description)));
         Assert.All(document.Commands, c => Assert.NotEqual("unknown", c.Effect));
@@ -36,6 +36,30 @@ public sealed class CommandCatalogTests
             new[] { "deploy", "publish", "run" },
             document.Commands.Where(c => c.IsDefault).Select(c => c.Name));
         Assert.NotEmpty(document.Commands.Single(c => c.Name == "new winforms").Examples);
+    }
+
+    [Fact]
+    public void PackAuthoringOptionsAreScopedToTheIntendedCommands()
+    {
+        var commands = ReadCatalog().Commands;
+
+        foreach (var name in new[] { "assets pack", "pack" })
+        {
+            var command = commands.Single(item => item.Name == name);
+            Assert.Contains(command.Examples, example => example.Last().EndsWith(".gaf", StringComparison.Ordinal));
+            Assert.DoesNotContain(command.Options, option => option.Name == "--manifest");
+            Assert.Equal("mutating", command.Effect);
+        }
+
+        var validate = commands.Single(command => command.Name == "assets validate");
+        Assert.Equal("readOnly", validate.Effect);
+        Assert.DoesNotContain(validate.Options, option => option.Name == "--scope");
+        Assert.True(validate.Options.Single(option => option.Name == "--credentials").Sensitive);
+        Assert.True(validate.Options.Single(option => option.Name == "--password").Sensitive);
+        Assert.False(validate.Options.Single(option => option.Name == "--pack").TakesValue);
+        Assert.False(validate.Options.Single(option => option.Name == "--json").TakesValue);
+        Assert.DoesNotContain(commands.Single(command => command.Name == "assets inspect").Options,
+            option => option.Name == "--pack");
     }
 
     [Theory]
@@ -81,7 +105,7 @@ public sealed class CommandCatalogTests
     public void StudioEligibilityIsExplicitAndAliasesAgree()
     {
         var commands = ReadCatalog().Commands;
-        string[] allowed = ["commands", "help", "info", "pack",
+        string[] allowed = ["commands", "help", "info", "pack", "packs list", "packs find",
             "assets import", "assets replace", "assets references", "assets diagnostics",
             "assets move", "assets delete", "assets pack", "assets list", "assets inspect",
             "assets unpack", "assets extract", "assets validate", "assets generate-keys",
@@ -188,8 +212,8 @@ public sealed class CommandCatalogTests
         using var json = JsonDocument.Parse(await stdout);
         Assert.Equal(1, json.RootElement.GetProperty("schemaVersion").GetInt32());
         var commands = json.RootElement.GetProperty("commands");
-        Assert.Equal(53, commands.GetArrayLength());
+        Assert.Equal(58, commands.GetArrayLength());
         Assert.All(commands.EnumerateArray(), command => Assert.True(command.GetProperty("studioAllowed").ValueKind is JsonValueKind.True or JsonValueKind.False));
-        Assert.Equal(12, json.RootElement.GetProperty("groups").GetArrayLength());
+        Assert.Equal(13, json.RootElement.GetProperty("groups").GetArrayLength());
     }
 }

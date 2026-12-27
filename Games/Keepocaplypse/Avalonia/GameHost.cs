@@ -1,6 +1,7 @@
 using Gondwana.Avalonia.Hosting;
 using Gondwana.Avalonia.Rendering;
 using Gondwana.Scenes;
+using Microsoft.Extensions.Logging;
 using GameRuntime = Keepocaplypse.Shared.Game;
 using Keepocaplypse.Shared;
 
@@ -69,11 +70,25 @@ internal sealed class GameHost : AvaloniaBitmapGameHost
 
     #region Content and scene graph
 
+    public bool IsContentLoaded { get; private set; }
+
+    internal async Task InitializeAsync(LogLevel logLevel, CancellationToken cancellationToken)
+    {
+        var directory = Path.Combine(AppContext.BaseDirectory, "assets");
+        await _game.Content.ReadAssetsAsync(
+            (path, token) => File.ReadAllBytesAsync(Path.Combine(directory, path), token),
+            cancellationToken);
+
+        // Resume on the UI thread for registration, binding, and engine startup.
+        cancellationToken.ThrowIfCancellationRequested();
+        Initialize(logLevel: logLevel);
+    }
+
     /// <inheritdoc/>
     protected override void LoadAssets()
     {
-        using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "assets", GameContent.ArchiveName));
-        _game.Content.LoadAssets(stream);
+        _game.Content.LoadAll(archive => Gondwana.Engine.Instance.Serializers.LoadAll(archive));
+        IsContentLoaded = true;
     }
 
     /// <inheritdoc/>
@@ -128,6 +143,7 @@ internal sealed class GameHost : AvaloniaBitmapGameHost
     /// <inheritdoc/>
     protected override void OnDisposing()
     {
+        IsContentLoaded = false;
         _game.OnDisposing();
         base.OnDisposing();
     }

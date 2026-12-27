@@ -74,6 +74,55 @@ catalog-aware registration in `Catalog/CliApplication.cs`, without a separate
 inventory. Consumers should tolerate additional fields and reject unsupported
 schema versions.
 
+### Project asset packs
+
+Use `gondwana pack` to create a GAF. Use `gondwana packs` to manage copies
+in a game. Run the commands from a generated game solution or select its
+directory, solution file or project with `--project`. The `find` command
+searches the supplied local directory.
+
+```shell
+gondwana packs find ../Packs
+gondwana packs install ../Packs/siege.gaf
+gondwana packs install ../Packs/siege.gaf --commit
+gondwana packs list
+gondwana packs update ../New/siege.gaf
+gondwana packs remove siege.gaf
+```
+
+WinForms, Avalonia and Blazor templates generate the same startup list,
+`Shared/assets/packs.json`. A new game named `MyGame` starts with one entry.
+
+```json
+{
+  "packs": [
+    { "fileName": "MyGame.gaf" }
+  ]
+}
+```
+
+The host loads exactly the listed GAFs in order. Paths are relative to
+`Shared/assets/`. Use a bare filename such as `MyGame.gaf` or a path such as
+`packs/siege.gaf`. List each GAF before those that use its assets.
+
+`install`, `update` and `remove` preview changes by default. Add `--commit` to
+apply them. In the example above, installing `siege.gaf` does three things.
+
+1. The CLI checks the proposed load order for duplicate keys and missing dependencies.
+2. It copies the local, unencrypted GAF unchanged to `Shared/assets/packs/siege.gaf`.
+3. It inserts `packs/siege.gaf` before `MyGame.gaf` in the list, or appends it if the
+   game's GAF is absent. The source download and the game's archive stay untouched.
+
+Only CLI-installed entries get a `sha256` value. The game and manually added
+entries need only `fileName`. Use the same filename when updating a CLI install.
+If you edit the installed copy, `packs list` flags it and the CLI blocks updates
+and removals that would discard those edits. Both commands leave manual
+entries and the game archive alone.
+
+Commit the list and the listed archives together. Each build copies
+`packs.json` as a loose file (Copy Always) and stages only the listed GAFs.
+Restart the game to read a changed list.
+
 ### Project health and package management
 
 `doctor` checks the machine and toolchain. From a generated solution root, `check` and `upgrade` cover Shared and the hosts. Use `--project` to limit the operation to a specific project.
@@ -198,6 +247,32 @@ symbolic links/junctions, ambiguous destination names, and existing files unless
 `--overwrite` is supplied. Paths are preserved using the names stored in the
 bundle (the engine writes lowercase names). A failed preflight writes no files;
 an I/O failure during extraction can leave already-extracted files.
+
+### Build and check a reusable asset pack
+
+An asset pack is an ordinary GAF. Put the definitions and their media in a
+directory. Include a `README.txt` there if you want to ship usage notes.
+The default type map stores it as a regular `Misc` entry.
+
+```sh
+gondwana assets pack ./Fortifications ./Packs/siege.gaf
+gondwana assets inspect ./Packs/siege.gaf
+gondwana assets validate ./Packs/siege.gaf --pack --json
+```
+
+`--pack` checks whether the archive can stand on its own. For example, a
+sprite named `tower` can use the tilesheet `stone` if the GAF supplies that
+tilesheet and its image. Missing dependencies and duplicate resource keys
+fail validation. Keys stay unchanged and require no prefix.
+
+Use `--password` for a protected GAF or supply `--credentials` with a JSON
+map from absolute archive paths to passwords. A matching entry overrides
+`--password`. Store the credential file outside the source directory.
+
+`--json` works for both regular and pack validation. A pack report includes
+`isValid`, `loadOrder` (file paths), and `diagnostics` with codes, sources,
+messages and warning flags. Errors return exit code 1. Warnings alone leave
+the pack valid.
 
 ### Project-wide and targeted content diagnostics
 
@@ -451,7 +526,7 @@ gondwana new winforms,blazor MyGame --backbuffer gpu
 gondwana new avalonia,winforms MyGame -o ./projects/MyGame
 ```
 
-The CLI creates one solution with a host project per platform. All hosts use the same `Shared/MyGame.Shared.csproj` and `Shared/assets/MyGame.gaf`. Use `-o` or `--output` to set the directory for the whole game. To extend an existing game, [add a platform host](#add-a-platform-host).
+The CLI creates one solution with a host project per platform. All hosts use the same `Shared/MyGame.Shared.csproj` and `Shared/assets/packs.json`, which initially lists `MyGame.gaf`. Use `-o` or `--output` to set the directory for the whole game. To extend an existing game, [add a platform host](#add-a-platform-host).
 
 - `-b` or `--backbuffer` selects `bitmap` (default) or `gpu` for every desktop host. Blazor always uses WebGL.
 - Use `--skip-workload` only when the selection includes Blazor. It skips the `wasm-tools` check but still requires the .NET 10 SDK.
@@ -528,7 +603,8 @@ The generated `Blazor/` directory contains the browser host.
 - `GameRenderSurface.razor` — responsive GPU canvas with logical-resolution configuration and loading/error overlays
 - `GameHost.cs` — `BlazorGpuGameHost` subclass that calls into the shared game
 - `wwwroot/index.html` — pre-WASM loading page styled by `wwwroot/css/startup.css`
-- `wwwroot/assets/` — the build stages a copy of `Shared/assets/MyGame.gaf` here for the development server and publication
+
+Blazor links `Shared/assets/packs.json` and the listed GAFs under the app-relative `assets/` URL. Edit the sources in `Shared/assets/`. Publishing puts the files under `wwwroot/assets/` in the publish directory.
 
 The generated Blazor project uses WebGL as the normal rendering path. Gondwana retains its CPU bitmap Blazor renderer as a compatibility/diagnostic path, but the CLI does not expose it as a normal project option.
 
