@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-21 17:20:35 UTC.
+As of: 2026-12-28 03:15:39 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -12,6 +12,8 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#unreleased">Unreleased</a></summary>
 <ul>
+<li><a href="#added">Added</a></li>
+<li><a href="#fixed">Fixed</a></li>
 <li><a href="#refactoring">Refactoring</a></li>
 </ul>
 </details>
@@ -20,8 +22,8 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
-<li><a href="#added">Added</a></li>
-<li><a href="#fixed">Fixed</a></li>
+<li><a href="#added-1">Added</a></li>
+<li><a href="#fixed-1">Fixed</a></li>
 <li><a href="#refactoring-1">Refactoring</a></li>
 <li><a href="#build">Build</a></li>
 <li><a href="#maintenance">Maintenance</a></li>
@@ -33,7 +35,7 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v262---november-03-2026">v2.6.2</a></summary>
 <ul>
-<li><a href="#added-1">Added</a></li>
+<li><a href="#added-2">Added</a></li>
 <li><a href="#documentation">Documentation</a></li>
 </ul>
 </details>
@@ -42,7 +44,7 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v261---october-08-2026">v2.6.1</a></summary>
 <ul>
-<li><a href="#added-2">Added</a></li>
+<li><a href="#added-3">Added</a></li>
 <li><a href="#other-changes-1">Other Changes</a></li>
 </ul>
 </details>
@@ -54,6 +56,14 @@ As of: 2026-12-21 17:20:35 UTC.
 # [Unreleased]
 
 > **WARNING: This release contains breaking changes.**
+
+## Added
+
+- Share theme-aware message colors across diagnostics, previews and commands ([#723](https://github.com/Isthimius/Gondwana/pull/723))
+
+## Fixed
+
+- Clarify GAF deletion, size Cancel correctly and color importer diagnostics ([#722](https://github.com/Isthimius/Gondwana/pull/722))
 
 ## Refactoring
 

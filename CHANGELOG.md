@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-21 17:20:35 UTC.
+As of: 2026-12-28 03:15:17 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -12,13 +12,29 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#unreleased">Unreleased</a></summary>
 <ul>
+<li><a href="#gondwana">Gondwana</a></li>
+<li><a href="#gondwanaavalonia">Gondwana.Avalonia</a></li>
+<li><a href="#gondwanablazor">Gondwana.Blazor</a></li>
+<li><a href="#gondwanablazorhosting">Gondwana.Blazor.Hosting</a></li>
+<li><a href="#gondwanahosting">Gondwana.Hosting</a></li>
+<li><a href="#gondwanainputsdl2">Gondwana.Input.SDL2</a></li>
+<li><a href="#gondwanavideo">Gondwana.Video</a></li>
+<li><a href="#gondwanawinforms">Gondwana.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingstudiopluginprojectdiagnostics">Tooling / Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics</a></li>
 <li><a href="#tooling--gondwanatoolingstudiopluginexternalimport">Tooling / Gondwana.Tooling.Studio.Plugin.ExternalImport</a></li>
+<li><a href="#tooling--gondwanatoolingassets">Tooling / Gondwana.Tooling.Assets</a></li>
+<li><a href="#tooling--gondwanacli">Tooling / Gondwana.Cli</a></li>
+<li><a href="#tooling--gondwanamcp">Tooling / Gondwana.Mcp</a></li>
+<li><a href="#tooling--gondwanatemplates">Tooling / Gondwana.Templates</a></li>
+<li><a href="#tooling--gondwanatoolingstudioassetswinforms">Tooling / Gondwana.Tooling.Studio.Assets.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingstudioanimationswinforms">Tooling / Gondwana.Tooling.Studio.Animations.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudioaudiowinforms">Tooling / Gondwana.Tooling.Studio.Audio.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingstudiocore">Tooling / Gondwana.Tooling.Studio.Core</a></li>
 <li><a href="#tooling--gondwanatoolingstudiowinforms">Tooling / Gondwana.Tooling.Studio.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingstudiosceneswinforms">Tooling / Gondwana.Tooling.Studio.Scenes.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiosceneviewerwinforms">Tooling / Gondwana.Tooling.Studio.SceneViewer.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingstudiospriteswinforms">Tooling / Gondwana.Tooling.Studio.Sprites.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiotilesheetswinforms">Tooling / Gondwana.Tooling.Studio.Tilesheets.WinForms</a></li>
 <li><a href="#tooling--studio-shared">Tooling / Studio Shared</a></li>
 <li><a href="#build--repository">Build / Repository</a></li>
 </ul>
@@ -28,38 +44,38 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v270---2026-12-20">v2.7.0</a></summary>
 <ul>
-<li><a href="#gondwana">Gondwana</a></li>
+<li><a href="#gondwana-1">Gondwana</a></li>
 <li><a href="#gondwanaaudiobrowser">Gondwana.Audio.Browser</a></li>
 <li><a href="#gondwanaaudiomidi">Gondwana.Audio.Midi</a></li>
 <li><a href="#gondwanaaudionaudio">Gondwana.Audio.NAudio</a></li>
-<li><a href="#gondwanaavalonia">Gondwana.Avalonia</a></li>
+<li><a href="#gondwanaavalonia-1">Gondwana.Avalonia</a></li>
 <li><a href="#gondwanaavaloniahosting">Gondwana.Avalonia.Hosting</a></li>
-<li><a href="#gondwanablazor">Gondwana.Blazor</a></li>
-<li><a href="#gondwanablazorhosting">Gondwana.Blazor.Hosting</a></li>
-<li><a href="#gondwanahosting">Gondwana.Hosting</a></li>
-<li><a href="#gondwanainputsdl2">Gondwana.Input.SDL2</a></li>
-<li><a href="#gondwanavideo">Gondwana.Video</a></li>
+<li><a href="#gondwanablazor-1">Gondwana.Blazor</a></li>
+<li><a href="#gondwanablazorhosting-1">Gondwana.Blazor.Hosting</a></li>
+<li><a href="#gondwanahosting-1">Gondwana.Hosting</a></li>
+<li><a href="#gondwanainputsdl2-1">Gondwana.Input.SDL2</a></li>
+<li><a href="#gondwanavideo-1">Gondwana.Video</a></li>
 <li><a href="#gondwanavideowidgets">Gondwana.Video.Widgets</a></li>
 <li><a href="#gondwanawidgets">Gondwana.Widgets</a></li>
-<li><a href="#gondwanawinforms">Gondwana.WinForms</a></li>
+<li><a href="#gondwanawinforms-1">Gondwana.WinForms</a></li>
 <li><a href="#gondwanawinformshosting">Gondwana.WinForms.Hosting</a></li>
 <li><a href="#tooling--gondwanatoolingstudiopluginprojectdiagnostics-1">Tooling / Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics</a></li>
 <li><a href="#tooling--gondwanatoolingstudiopluginexternalimport-1">Tooling / Gondwana.Tooling.Studio.Plugin.ExternalImport</a></li>
 <li><a href="#tooling--gondwanatoolingstudiopluginvideo">Tooling / Gondwana.Tooling.Studio.Plugin.Video</a></li>
-<li><a href="#tooling--gondwanatoolingassets">Tooling / Gondwana.Tooling.Assets</a></li>
+<li><a href="#tooling--gondwanatoolingassets-1">Tooling / Gondwana.Tooling.Assets</a></li>
 <li><a href="#tooling--gondwanatoolingimporters">Tooling / Gondwana.Tooling.Importers</a></li>
-<li><a href="#tooling--gondwanacli">Tooling / Gondwana.Cli</a></li>
-<li><a href="#tooling--gondwanamcp">Tooling / Gondwana.Mcp</a></li>
-<li><a href="#tooling--gondwanatemplates">Tooling / Gondwana.Templates</a></li>
-<li><a href="#tooling--gondwanatoolingstudioassetswinforms">Tooling / Gondwana.Tooling.Studio.Assets.WinForms</a></li>
+<li><a href="#tooling--gondwanacli-1">Tooling / Gondwana.Cli</a></li>
+<li><a href="#tooling--gondwanamcp-1">Tooling / Gondwana.Mcp</a></li>
+<li><a href="#tooling--gondwanatemplates-1">Tooling / Gondwana.Templates</a></li>
+<li><a href="#tooling--gondwanatoolingstudioassetswinforms-1">Tooling / Gondwana.Tooling.Studio.Assets.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingstudioanimationswinforms-1">Tooling / Gondwana.Tooling.Studio.Animations.WinForms</a></li>
-<li><a href="#tooling--gondwanatoolingstudioaudiowinforms">Tooling / Gondwana.Tooling.Studio.Audio.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudioaudiowinforms-1">Tooling / Gondwana.Tooling.Studio.Audio.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingstudiocore-1">Tooling / Gondwana.Tooling.Studio.Core</a></li>
 <li><a href="#tooling--gondwanatoolingstudiowinforms-1">Tooling / Gondwana.Tooling.Studio.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingstudiosceneswinforms-1">Tooling / Gondwana.Tooling.Studio.Scenes.WinForms</a></li>
-<li><a href="#tooling--gondwanatoolingstudiosceneviewerwinforms">Tooling / Gondwana.Tooling.Studio.SceneViewer.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiosceneviewerwinforms-1">Tooling / Gondwana.Tooling.Studio.SceneViewer.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingstudiospriteswinforms-1">Tooling / Gondwana.Tooling.Studio.Sprites.WinForms</a></li>
-<li><a href="#tooling--gondwanatoolingstudiotilesheetswinforms">Tooling / Gondwana.Tooling.Studio.Tilesheets.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiotilesheetswinforms-1">Tooling / Gondwana.Tooling.Studio.Tilesheets.WinForms</a></li>
 <li><a href="#tooling--studio-shared-1">Tooling / Studio Shared</a></li>
 <li><a href="#build--repository-1">Build / Repository</a></li>
 </ul>
@@ -69,27 +85,27 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v262---2026-11-03">v2.6.2</a></summary>
 <ul>
-<li><a href="#gondwana-1">Gondwana</a></li>
+<li><a href="#gondwana-2">Gondwana</a></li>
 <li><a href="#gondwanaaudiobrowser-1">Gondwana.Audio.Browser</a></li>
 <li><a href="#tooling--gondwanatoolingstudiopluginprojectdiagnostics-2">Tooling / Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics</a></li>
-<li><a href="#tooling--gondwanacli-1">Tooling / Gondwana.Cli</a></li>
-<li><a href="#tooling--gondwanatemplates-1">Tooling / Gondwana.Templates</a></li>
-<li><a href="#tooling--gondwanatoolingstudioassetswinforms-1">Tooling / Gondwana.Tooling.Studio.Assets.WinForms</a></li>
+<li><a href="#tooling--gondwanacli-2">Tooling / Gondwana.Cli</a></li>
+<li><a href="#tooling--gondwanatemplates-2">Tooling / Gondwana.Templates</a></li>
+<li><a href="#tooling--gondwanatoolingstudioassetswinforms-2">Tooling / Gondwana.Tooling.Studio.Assets.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingstudioanimationswinforms-2">Tooling / Gondwana.Tooling.Studio.Animations.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingaudiowinforms">Tooling / Gondwana.Tooling.Audio.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingstudiocore-2">Tooling / Gondwana.Tooling.Studio.Core</a></li>
 <li><a href="#tooling--gondwanatoolingstudiowinforms-2">Tooling / Gondwana.Tooling.Studio.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingstudiosceneswinforms-2">Tooling / Gondwana.Tooling.Studio.Scenes.WinForms</a></li>
-<li><a href="#tooling--gondwanatoolingstudiosceneviewerwinforms-1">Tooling / Gondwana.Tooling.Studio.SceneViewer.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiosceneviewerwinforms-2">Tooling / Gondwana.Tooling.Studio.SceneViewer.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingstudiospriteswinforms-2">Tooling / Gondwana.Tooling.Studio.Sprites.WinForms</a></li>
-<li><a href="#tooling--gondwanatoolingstudiotilesheetswinforms-1">Tooling / Gondwana.Tooling.Studio.Tilesheets.WinForms</a></li>
-<li><a href="#gondwanablazorhosting-1">Gondwana.Blazor.Hosting</a></li>
+<li><a href="#tooling--gondwanatoolingstudiotilesheetswinforms-2">Tooling / Gondwana.Tooling.Studio.Tilesheets.WinForms</a></li>
+<li><a href="#gondwanablazorhosting-2">Gondwana.Blazor.Hosting</a></li>
 <li><a href="#gondwanawidgets-1">Gondwana.Widgets</a></li>
 <li><a href="#tooling--gondwanatoolingimporters-1">Tooling / Gondwana.Tooling.Importers</a></li>
 <li><a href="#tooling--gondwanatoolingstudiopluginexternalimport-2">Tooling / Gondwana.Tooling.Studio.Plugin.ExternalImport</a></li>
 <li><a href="#tooling--studio-shared-2">Tooling / Studio Shared</a></li>
-<li><a href="#tooling--gondwanatoolingassets-1">Tooling / Gondwana.Tooling.Assets</a></li>
-<li><a href="#gondwanablazor-1">Gondwana.Blazor</a></li>
+<li><a href="#tooling--gondwanatoolingassets-2">Tooling / Gondwana.Tooling.Assets</a></li>
+<li><a href="#gondwanablazor-2">Gondwana.Blazor</a></li>
 <li><a href="#build--repository-2">Build / Repository</a></li>
 </ul>
 </details>
@@ -98,34 +114,34 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v261---2026-10-08">v2.6.1</a></summary>
 <ul>
-<li><a href="#gondwana-2">Gondwana</a></li>
+<li><a href="#gondwana-3">Gondwana</a></li>
 <li><a href="#gondwanaaudiobrowser-2">Gondwana.Audio.Browser</a></li>
 <li><a href="#gondwanaaudiomidi-1">Gondwana.Audio.Midi</a></li>
 <li><a href="#gondwanaaudionaudio-1">Gondwana.Audio.NAudio</a></li>
-<li><a href="#gondwanaavalonia-1">Gondwana.Avalonia</a></li>
+<li><a href="#gondwanaavalonia-2">Gondwana.Avalonia</a></li>
 <li><a href="#gondwanaavaloniahosting-1">Gondwana.Avalonia.Hosting</a></li>
-<li><a href="#gondwanablazor-2">Gondwana.Blazor</a></li>
-<li><a href="#gondwanablazorhosting-2">Gondwana.Blazor.Hosting</a></li>
-<li><a href="#gondwanahosting-1">Gondwana.Hosting</a></li>
-<li><a href="#gondwanainputsdl2-1">Gondwana.Input.SDL2</a></li>
-<li><a href="#gondwanavideo-1">Gondwana.Video</a></li>
+<li><a href="#gondwanablazor-3">Gondwana.Blazor</a></li>
+<li><a href="#gondwanablazorhosting-3">Gondwana.Blazor.Hosting</a></li>
+<li><a href="#gondwanahosting-2">Gondwana.Hosting</a></li>
+<li><a href="#gondwanainputsdl2-2">Gondwana.Input.SDL2</a></li>
+<li><a href="#gondwanavideo-2">Gondwana.Video</a></li>
 <li><a href="#gondwanavideowidgets-1">Gondwana.Video.Widgets</a></li>
 <li><a href="#gondwanawidgets-2">Gondwana.Widgets</a></li>
-<li><a href="#gondwanawinforms-1">Gondwana.WinForms</a></li>
+<li><a href="#gondwanawinforms-2">Gondwana.WinForms</a></li>
 <li><a href="#gondwanawinformshosting-1">Gondwana.WinForms.Hosting</a></li>
 <li><a href="#tooling--gondwanatoolingstudiopluginprojectdiagnostics-3">Tooling / Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics</a></li>
-<li><a href="#tooling--gondwanacli-2">Tooling / Gondwana.Cli</a></li>
-<li><a href="#tooling--gondwanamcp-1">Tooling / Gondwana.Mcp</a></li>
-<li><a href="#tooling--gondwanatemplates-2">Tooling / Gondwana.Templates</a></li>
-<li><a href="#tooling--gondwanatoolingstudioassetswinforms-2">Tooling / Gondwana.Tooling.Studio.Assets.WinForms</a></li>
+<li><a href="#tooling--gondwanacli-3">Tooling / Gondwana.Cli</a></li>
+<li><a href="#tooling--gondwanamcp-2">Tooling / Gondwana.Mcp</a></li>
+<li><a href="#tooling--gondwanatemplates-3">Tooling / Gondwana.Templates</a></li>
+<li><a href="#tooling--gondwanatoolingstudioassetswinforms-3">Tooling / Gondwana.Tooling.Studio.Assets.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingstudioanimationswinforms-3">Tooling / Gondwana.Tooling.Studio.Animations.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingaudiowinforms-1">Tooling / Gondwana.Tooling.Audio.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingstudiocore-3">Tooling / Gondwana.Tooling.Studio.Core</a></li>
 <li><a href="#tooling--gondwanatoolingstudiowinforms-3">Tooling / Gondwana.Tooling.Studio.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingstudiosceneswinforms-3">Tooling / Gondwana.Tooling.Studio.Scenes.WinForms</a></li>
-<li><a href="#tooling--gondwanatoolingstudiosceneviewerwinforms-2">Tooling / Gondwana.Tooling.Studio.SceneViewer.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiosceneviewerwinforms-3">Tooling / Gondwana.Tooling.Studio.SceneViewer.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingstudiospriteswinforms-3">Tooling / Gondwana.Tooling.Studio.Sprites.WinForms</a></li>
-<li><a href="#tooling--gondwanatoolingstudiotilesheetswinforms-2">Tooling / Gondwana.Tooling.Studio.Tilesheets.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiotilesheetswinforms-3">Tooling / Gondwana.Tooling.Studio.Tilesheets.WinForms</a></li>
 <li><a href="#tooling--studio-shared-3">Tooling / Studio Shared</a></li>
 <li><a href="#tooling--gondwanatoolingimporters-2">Tooling / Gondwana.Tooling.Importers</a></li>
 <li><a href="#tooling--gondwanatoolingstudiopluginexternalimport-3">Tooling / Gondwana.Tooling.Studio.Plugin.ExternalImport</a></li>
@@ -137,27 +153,27 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v260---2026-09-17">v2.6.0</a></summary>
 <ul>
-<li><a href="#gondwana-3">Gondwana</a></li>
+<li><a href="#gondwana-4">Gondwana</a></li>
 <li><a href="#gondwanaaudiobrowser-3">Gondwana.Audio.Browser</a></li>
 <li><a href="#gondwanaaudiomidi-2">Gondwana.Audio.Midi</a></li>
-<li><a href="#gondwanaavalonia-2">Gondwana.Avalonia</a></li>
+<li><a href="#gondwanaavalonia-3">Gondwana.Avalonia</a></li>
 <li><a href="#gondwanaavaloniahosting-2">Gondwana.Avalonia.Hosting</a></li>
-<li><a href="#gondwanablazor-3">Gondwana.Blazor</a></li>
-<li><a href="#gondwanablazorhosting-3">Gondwana.Blazor.Hosting</a></li>
-<li><a href="#gondwanahosting-2">Gondwana.Hosting</a></li>
-<li><a href="#gondwanainputsdl2-2">Gondwana.Input.SDL2</a></li>
-<li><a href="#gondwanavideo-2">Gondwana.Video</a></li>
+<li><a href="#gondwanablazor-4">Gondwana.Blazor</a></li>
+<li><a href="#gondwanablazorhosting-4">Gondwana.Blazor.Hosting</a></li>
+<li><a href="#gondwanahosting-3">Gondwana.Hosting</a></li>
+<li><a href="#gondwanainputsdl2-3">Gondwana.Input.SDL2</a></li>
+<li><a href="#gondwanavideo-3">Gondwana.Video</a></li>
 <li><a href="#gondwanawidgets-3">Gondwana.Widgets</a></li>
-<li><a href="#gondwanawinforms-2">Gondwana.WinForms</a></li>
+<li><a href="#gondwanawinforms-3">Gondwana.WinForms</a></li>
 <li><a href="#gondwanawinformshosting-2">Gondwana.WinForms.Hosting</a></li>
-<li><a href="#tooling--gondwanacli-3">Tooling / Gondwana.Cli</a></li>
-<li><a href="#tooling--gondwanamcp-2">Tooling / Gondwana.Mcp</a></li>
-<li><a href="#tooling--gondwanatemplates-3">Tooling / Gondwana.Templates</a></li>
-<li><a href="#tooling--gondwanatoolingstudioassetswinforms-3">Tooling / Gondwana.Tooling.Studio.Assets.WinForms</a></li>
+<li><a href="#tooling--gondwanacli-4">Tooling / Gondwana.Cli</a></li>
+<li><a href="#tooling--gondwanamcp-3">Tooling / Gondwana.Mcp</a></li>
+<li><a href="#tooling--gondwanatemplates-4">Tooling / Gondwana.Templates</a></li>
+<li><a href="#tooling--gondwanatoolingstudioassetswinforms-4">Tooling / Gondwana.Tooling.Studio.Assets.WinForms</a></li>
 <li><a href="#tooling--gondwanatoolingstudioavalonia">Tooling / Gondwana.Tooling.Studio.Avalonia</a></li>
 <li><a href="#tooling--gondwanatoolingstudiocore-4">Tooling / Gondwana.Tooling.Studio.Core</a></li>
 <li><a href="#tooling--gondwanatoolingstudiowinforms-4">Tooling / Gondwana.Tooling.Studio.WinForms</a></li>
-<li><a href="#tooling--gondwanatoolingstudiotilesheetswinforms-3">Tooling / Gondwana.Tooling.Studio.Tilesheets.WinForms</a></li>
+<li><a href="#tooling--gondwanatoolingstudiotilesheetswinforms-4">Tooling / Gondwana.Tooling.Studio.Tilesheets.WinForms</a></li>
 <li><a href="#gondwanaaudionaudio-2">Gondwana.Audio.NAudio</a></li>
 <li><a href="#build--repository-4">Build / Repository</a></li>
 </ul>
@@ -167,7 +183,7 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v252---2026-07-26">v2.5.2</a></summary>
 <ul>
-<li><a href="#gondwana-4">Gondwana</a></li>
+<li><a href="#gondwana-5">Gondwana</a></li>
 <li><a href="#gondwanawidgets-4">Gondwana.Widgets</a></li>
 <li><a href="#tooling--gondwanastudio">Tooling / Gondwana.Studio</a></li>
 <li><a href="#build--repository-5">Build / Repository</a></li>
@@ -178,21 +194,21 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v251---2026-07-18">v2.5.1</a></summary>
 <ul>
-<li><a href="#gondwana-5">Gondwana</a></li>
+<li><a href="#gondwana-6">Gondwana</a></li>
 <li><a href="#gondwanaaudiobrowser-4">Gondwana.Audio.Browser</a></li>
 <li><a href="#gondwanaaudiomidi-3">Gondwana.Audio.Midi</a></li>
-<li><a href="#gondwanaavalonia-3">Gondwana.Avalonia</a></li>
+<li><a href="#gondwanaavalonia-4">Gondwana.Avalonia</a></li>
 <li><a href="#gondwanaavaloniahosting-3">Gondwana.Avalonia.Hosting</a></li>
-<li><a href="#gondwanablazor-4">Gondwana.Blazor</a></li>
-<li><a href="#gondwanablazorhosting-4">Gondwana.Blazor.Hosting</a></li>
-<li><a href="#gondwanahosting-3">Gondwana.Hosting</a></li>
-<li><a href="#gondwanavideo-3">Gondwana.Video</a></li>
+<li><a href="#gondwanablazor-5">Gondwana.Blazor</a></li>
+<li><a href="#gondwanablazorhosting-5">Gondwana.Blazor.Hosting</a></li>
+<li><a href="#gondwanahosting-4">Gondwana.Hosting</a></li>
+<li><a href="#gondwanavideo-4">Gondwana.Video</a></li>
 <li><a href="#gondwanawidgets-5">Gondwana.Widgets</a></li>
-<li><a href="#gondwanawinforms-3">Gondwana.WinForms</a></li>
+<li><a href="#gondwanawinforms-4">Gondwana.WinForms</a></li>
 <li><a href="#gondwanawinformshosting-3">Gondwana.WinForms.Hosting</a></li>
-<li><a href="#tooling--gondwanatemplates-4">Tooling / Gondwana.Templates</a></li>
-<li><a href="#gondwanainputsdl2-3">Gondwana.Input.SDL2</a></li>
-<li><a href="#tooling--gondwanacli-4">Tooling / Gondwana.Cli</a></li>
+<li><a href="#tooling--gondwanatemplates-5">Tooling / Gondwana.Templates</a></li>
+<li><a href="#gondwanainputsdl2-4">Gondwana.Input.SDL2</a></li>
+<li><a href="#tooling--gondwanacli-5">Tooling / Gondwana.Cli</a></li>
 <li><a href="#build--repository-6">Build / Repository</a></li>
 </ul>
 </details>
@@ -201,17 +217,17 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v250---2026-07-09">v2.5.0</a></summary>
 <ul>
-<li><a href="#gondwana-6">Gondwana</a></li>
+<li><a href="#gondwana-7">Gondwana</a></li>
 <li><a href="#gondwanaaudiobrowser-5">Gondwana.Audio.Browser</a></li>
 <li><a href="#gondwanaavaloniahosting-4">Gondwana.Avalonia.Hosting</a></li>
-<li><a href="#gondwanablazor-5">Gondwana.Blazor</a></li>
-<li><a href="#gondwanablazorhosting-5">Gondwana.Blazor.Hosting</a></li>
-<li><a href="#gondwanahosting-4">Gondwana.Hosting</a></li>
+<li><a href="#gondwanablazor-6">Gondwana.Blazor</a></li>
+<li><a href="#gondwanablazorhosting-6">Gondwana.Blazor.Hosting</a></li>
+<li><a href="#gondwanahosting-5">Gondwana.Hosting</a></li>
 <li><a href="#gondwanawidgets-6">Gondwana.Widgets</a></li>
 <li><a href="#gondwanawinformshosting-4">Gondwana.WinForms.Hosting</a></li>
-<li><a href="#tooling--gondwanacli-5">Tooling / Gondwana.Cli</a></li>
+<li><a href="#tooling--gondwanacli-6">Tooling / Gondwana.Cli</a></li>
 <li><a href="#tooling--gondwanastudio-1">Tooling / Gondwana.Studio</a></li>
-<li><a href="#tooling--gondwanatemplates-5">Tooling / Gondwana.Templates</a></li>
+<li><a href="#tooling--gondwanatemplates-6">Tooling / Gondwana.Templates</a></li>
 <li><a href="#build--repository-7">Build / Repository</a></li>
 </ul>
 </details>
@@ -220,13 +236,13 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v243---2026-06-16">v2.4.3</a></summary>
 <ul>
-<li><a href="#gondwana-7">Gondwana</a></li>
+<li><a href="#gondwana-8">Gondwana</a></li>
 <li><a href="#gondwanaavaloniahosting-5">Gondwana.Avalonia.Hosting</a></li>
-<li><a href="#gondwanablazor-6">Gondwana.Blazor</a></li>
-<li><a href="#gondwanablazorhosting-6">Gondwana.Blazor.Hosting</a></li>
-<li><a href="#gondwanawinforms-4">Gondwana.WinForms</a></li>
-<li><a href="#tooling--gondwanacli-6">Tooling / Gondwana.Cli</a></li>
-<li><a href="#tooling--gondwanatemplates-6">Tooling / Gondwana.Templates</a></li>
+<li><a href="#gondwanablazor-7">Gondwana.Blazor</a></li>
+<li><a href="#gondwanablazorhosting-7">Gondwana.Blazor.Hosting</a></li>
+<li><a href="#gondwanawinforms-5">Gondwana.WinForms</a></li>
+<li><a href="#tooling--gondwanacli-7">Tooling / Gondwana.Cli</a></li>
+<li><a href="#tooling--gondwanatemplates-7">Tooling / Gondwana.Templates</a></li>
 <li><a href="#build--repository-8">Build / Repository</a></li>
 </ul>
 </details>
@@ -235,8 +251,8 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v242---2026-06-11">v2.4.2</a></summary>
 <ul>
-<li><a href="#gondwana-8">Gondwana</a></li>
-<li><a href="#gondwanaavalonia-4">Gondwana.Avalonia</a></li>
+<li><a href="#gondwana-9">Gondwana</a></li>
+<li><a href="#gondwanaavalonia-5">Gondwana.Avalonia</a></li>
 <li><a href="#tooling--gondwanastudio-2">Tooling / Gondwana.Studio</a></li>
 <li><a href="#build--repository-9">Build / Repository</a></li>
 </ul>
@@ -254,11 +270,11 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v240---2026-06-09">v2.4.0</a></summary>
 <ul>
-<li><a href="#gondwana-9">Gondwana</a></li>
-<li><a href="#gondwanahosting-5">Gondwana.Hosting</a></li>
+<li><a href="#gondwana-10">Gondwana</a></li>
+<li><a href="#gondwanahosting-6">Gondwana.Hosting</a></li>
 <li><a href="#gondwanawinformshosting-5">Gondwana.WinForms.Hosting</a></li>
-<li><a href="#tooling--gondwanacli-7">Tooling / Gondwana.Cli</a></li>
-<li><a href="#tooling--gondwanatemplates-7">Tooling / Gondwana.Templates</a></li>
+<li><a href="#tooling--gondwanacli-8">Tooling / Gondwana.Cli</a></li>
+<li><a href="#tooling--gondwanatemplates-8">Tooling / Gondwana.Templates</a></li>
 <li><a href="#build--repository-11">Build / Repository</a></li>
 </ul>
 </details>
@@ -267,11 +283,11 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v230---may-19-2026">v2.3.0</a></summary>
 <ul>
-<li><a href="#added-126">Added</a></li>
-<li><a href="#fixed-63">Fixed</a></li>
-<li><a href="#documentation-45">Documentation</a></li>
-<li><a href="#ci-5">CI</a></li>
-<li><a href="#maintenance-87">Maintenance</a></li>
+<li><a href="#added-143">Added</a></li>
+<li><a href="#fixed-82">Fixed</a></li>
+<li><a href="#documentation-46">Documentation</a></li>
+<li><a href="#ci-6">CI</a></li>
+<li><a href="#maintenance-93">Maintenance</a></li>
 </ul>
 </details>
 </li>
@@ -279,10 +295,10 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v224---may-09-2026">v2.2.4</a></summary>
 <ul>
-<li><a href="#added-127">Added</a></li>
-<li><a href="#fixed-64">Fixed</a></li>
-<li><a href="#documentation-46">Documentation</a></li>
-<li><a href="#maintenance-88">Maintenance</a></li>
+<li><a href="#added-144">Added</a></li>
+<li><a href="#fixed-83">Fixed</a></li>
+<li><a href="#documentation-47">Documentation</a></li>
+<li><a href="#maintenance-94">Maintenance</a></li>
 </ul>
 </details>
 </li>
@@ -290,9 +306,9 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v223---may-05-2026">v2.2.3</a></summary>
 <ul>
-<li><a href="#added-128">Added</a></li>
-<li><a href="#fixed-65">Fixed</a></li>
-<li><a href="#ci-6">CI</a></li>
+<li><a href="#added-145">Added</a></li>
+<li><a href="#fixed-84">Fixed</a></li>
+<li><a href="#ci-7">CI</a></li>
 </ul>
 </details>
 </li>
@@ -300,8 +316,8 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v222---may-03-2026">v2.2.2</a></summary>
 <ul>
-<li><a href="#added-129">Added</a></li>
-<li><a href="#fixed-66">Fixed</a></li>
+<li><a href="#added-146">Added</a></li>
+<li><a href="#fixed-85">Fixed</a></li>
 </ul>
 </details>
 </li>
@@ -309,9 +325,9 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v221---april-30-2026">v2.2.1</a></summary>
 <ul>
-<li><a href="#added-130">Added</a></li>
-<li><a href="#fixed-67">Fixed</a></li>
-<li><a href="#documentation-47">Documentation</a></li>
+<li><a href="#added-147">Added</a></li>
+<li><a href="#fixed-86">Fixed</a></li>
+<li><a href="#documentation-48">Documentation</a></li>
 </ul>
 </details>
 </li>
@@ -319,8 +335,8 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v220---april-29-2026">v2.2.0</a></summary>
 <ul>
-<li><a href="#added-131">Added</a></li>
-<li><a href="#ci-7">CI</a></li>
+<li><a href="#added-148">Added</a></li>
+<li><a href="#ci-8">CI</a></li>
 </ul>
 </details>
 </li>
@@ -380,7 +396,93 @@ As of: 2026-12-21 17:20:35 UTC.
 
 > **WARNING: This release contains breaking changes.**
 
+## Gondwana
+
+### Added
+
+- Load packed definitions in dependency order ([#721](https://github.com/Isthimius/Gondwana/pull/721))
+- Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+
+### Fixed
+
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+
+### Documentation
+
+- Resolve four Doxygen warnings in constructors and word reveal ([#706](https://github.com/Isthimius/Gondwana/pull/706))
+
+### Maintenance
+
+- Clean up compiler, analyzer and CLI packaging warnings ([#707](https://github.com/Isthimius/Gondwana/pull/707))
+
+## Gondwana.Avalonia
+
+### Fixed
+
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+
+## Gondwana.Blazor
+
+### Added
+
+- Generate a shared game and starter scene, then add hosts with the CLI ([#716](https://github.com/Isthimius/Gondwana/pull/716))
+
+### Fixed
+
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+
+### Refactoring
+
+- Move Spot!, Slider and Maze Chase to Gondwana.Games.sln ([#712](https://github.com/Isthimius/Gondwana/pull/712))
+- Group projects and tests by game and role ([#715](https://github.com/Isthimius/Gondwana/pull/715))
+
+### Maintenance
+
+- Clean up compiler, analyzer and CLI packaging warnings ([#707](https://github.com/Isthimius/Gondwana/pull/707))
+
+## Gondwana.Blazor.Hosting
+
+### Added
+
+- Generate a shared game and starter scene, then add hosts with the CLI ([#716](https://github.com/Isthimius/Gondwana/pull/716))
+
+### Fixed
+
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+
+## Gondwana.Hosting
+
+### Added
+
+- Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+
+## Gondwana.Input.SDL2
+
+### Fixed
+
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+
+## Gondwana.Video
+
+### Added
+
+- Generate a shared game and starter scene, then add hosts with the CLI ([#716](https://github.com/Isthimius/Gondwana/pull/716))
+
+## Gondwana.WinForms
+
+### Fixed
+
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+
+### Maintenance
+
+- Clean up compiler, analyzer and CLI packaging warnings ([#707](https://github.com/Isthimius/Gondwana/pull/707))
+
 ## Tooling / Gondwana.Tooling.Studio.Plugin.ProjectDiagnostics
+
+### Added
+
+- Share theme-aware message colors across diagnostics, previews and commands ([#723](https://github.com/Isthimius/Gondwana/pull/723))
 
 ### Refactoring
 
@@ -388,23 +490,119 @@ As of: 2026-12-21 17:20:35 UTC.
 
 ## Tooling / Gondwana.Tooling.Studio.Plugin.ExternalImport
 
+### Added
+
+- Share theme-aware message colors across diagnostics, previews and commands ([#723](https://github.com/Isthimius/Gondwana/pull/723))
+
+### Fixed
+
+- Clarify GAF deletion, size Cancel correctly and color importer diagnostics ([#722](https://github.com/Isthimius/Gondwana/pull/722))
+
 ### Refactoring
 
 - **[BREAKING]** Require manifest packages for plugin discovery ([#699](https://github.com/Isthimius/Gondwana/pull/699))
 
+## Tooling / Gondwana.Tooling.Assets
+
+### Added
+
+- Add or move loose files into GAFs ([#724](https://github.com/Isthimius/Gondwana/pull/724))
+- Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+
+### Fixed
+
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+
+## Tooling / Gondwana.Cli
+
+### Added
+
+- Generate a shared game and starter scene, then add hosts with the CLI ([#716](https://github.com/Isthimius/Gondwana/pull/716))
+- Create multiple game hosts with gondwana new ([#718](https://github.com/Isthimius/Gondwana/pull/718))
+- Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+
+### Fixed
+
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+
+### Maintenance
+
+- Clean up compiler, analyzer and CLI packaging warnings ([#707](https://github.com/Isthimius/Gondwana/pull/707))
+
+## Tooling / Gondwana.Mcp
+
+### Fixed
+
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+
+### Build
+
+- Skip the non-packable service warning ([#725](https://github.com/Isthimius/Gondwana/pull/725))
+
+## Tooling / Gondwana.Templates
+
+### Added
+
+- Generate a shared game and starter scene, then add hosts with the CLI ([#716](https://github.com/Isthimius/Gondwana/pull/716))
+- Create multiple game hosts with gondwana new ([#718](https://github.com/Isthimius/Gondwana/pull/718))
+- Load packed definitions in dependency order ([#721](https://github.com/Isthimius/Gondwana/pull/721))
+- Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+
+## Tooling / Gondwana.Tooling.Studio.Assets.WinForms
+
+### Added
+
+- Share theme-aware message colors across diagnostics, previews and commands ([#723](https://github.com/Isthimius/Gondwana/pull/723))
+- Add or move loose files into GAFs ([#724](https://github.com/Isthimius/Gondwana/pull/724))
+- Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+
+### Fixed
+
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+- Clarify GAF deletion, size Cancel correctly and color importer diagnostics ([#722](https://github.com/Isthimius/Gondwana/pull/722))
+
 ## Tooling / Gondwana.Tooling.Studio.Animations.WinForms
+
+### Added
+
+- Share theme-aware message colors across diagnostics, previews and commands ([#723](https://github.com/Isthimius/Gondwana/pull/723))
+
+### Fixed
+
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
 
 ### Refactoring
 
 - Stop inferring scene and animation sources from neighboring files ([#702](https://github.com/Isthimius/Gondwana/pull/702))
 
+## Tooling / Gondwana.Tooling.Studio.Audio.WinForms
+
+### Fixed
+
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+
 ## Tooling / Gondwana.Tooling.Studio.Core
+
+### Added
+
+- Share theme-aware message colors across diagnostics, previews and commands ([#723](https://github.com/Isthimius/Gondwana/pull/723))
 
 ### Refactoring
 
 - **[BREAKING]** Require manifest packages for plugin discovery ([#699](https://github.com/Isthimius/Gondwana/pull/699))
 
 ## Tooling / Gondwana.Tooling.Studio.WinForms
+
+### Added
+
+- Share theme-aware message colors across diagnostics, previews and commands ([#723](https://github.com/Isthimius/Gondwana/pull/723))
+- Add or move loose files into GAFs ([#724](https://github.com/Isthimius/Gondwana/pull/724))
+- Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+
+### Fixed
+
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+- Clarify GAF deletion, size Cancel correctly and color importer diagnostics ([#722](https://github.com/Isthimius/Gondwana/pull/722))
 
 ### Refactoring
 
@@ -413,17 +611,59 @@ As of: 2026-12-21 17:20:35 UTC.
 
 ## Tooling / Gondwana.Tooling.Studio.Scenes.WinForms
 
+### Fixed
+
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+- Draw overhanging tiles in depth order and outline their footprints ([#719](https://github.com/Isthimius/Gondwana/pull/719))
+
 ### Refactoring
 
 - Stop inferring scene and animation sources from neighboring files ([#702](https://github.com/Isthimius/Gondwana/pull/702))
 
+## Tooling / Gondwana.Tooling.Studio.SceneViewer.WinForms
+
+### Added
+
+- Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+
 ## Tooling / Gondwana.Tooling.Studio.Sprites.WinForms
+
+### Fixed
+
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
 
 ### Refactoring
 
 - Use current application settings and workspace sessions ([#698](https://github.com/Isthimius/Gondwana/pull/698))
 
+### Maintenance
+
+- Clean up compiler, analyzer and CLI packaging warnings ([#707](https://github.com/Isthimius/Gondwana/pull/707))
+
+## Tooling / Gondwana.Tooling.Studio.Tilesheets.WinForms
+
+### Fixed
+
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+- Draw overhanging tiles in depth order and outline their footprints ([#719](https://github.com/Isthimius/Gondwana/pull/719))
+
+### Maintenance
+
+- Clean up compiler, analyzer and CLI packaging warnings ([#707](https://github.com/Isthimius/Gondwana/pull/707))
+
 ## Tooling / Studio Shared
+
+### Added
+
+- Share theme-aware message colors across diagnostics, previews and commands ([#723](https://github.com/Isthimius/Gondwana/pull/723))
+- Add or move loose files into GAFs ([#724](https://github.com/Isthimius/Gondwana/pull/724))
+- Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+
+### Fixed
+
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+- Draw overhanging tiles in depth order and outline their footprints ([#719](https://github.com/Isthimius/Gondwana/pull/719))
+- Clarify GAF deletion, size Cancel correctly and color importer diagnostics ([#722](https://github.com/Isthimius/Gondwana/pull/722))
 
 ### Refactoring
 
@@ -432,16 +672,38 @@ As of: 2026-12-21 17:20:35 UTC.
 ### Maintenance
 
 - Retire v2.7.0 migration paths and overlay filename fallback ([#695](https://github.com/Isthimius/Gondwana/pull/695))
+- Clean up compiler, analyzer and CLI packaging warnings ([#707](https://github.com/Isthimius/Gondwana/pull/707))
 
 ## Build / Repository
+
+### Added
+
+- Generate a shared game and starter scene, then add hosts with the CLI ([#716](https://github.com/Isthimius/Gondwana/pull/716))
+- Add local Gondwana reinstall workflow ([#720](https://github.com/Isthimius/Gondwana/pull/720))
+- Load packed definitions in dependency order ([#721](https://github.com/Isthimius/Gondwana/pull/721))
+- Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+
+### Fixed
+
+- Preserve release entries and suppress empty changelog sections ([#704](https://github.com/Isthimius/Gondwana/pull/704))
+- Scope test and warning reports to instrumented workflows ([#708](https://github.com/Isthimius/Gondwana/pull/708))
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+- Recognize successful duplicate Pages deployments ([#727](https://github.com/Isthimius/Gondwana/pull/727))
+- Recover wiki sync after rewording a commit ([#742](https://github.com/Isthimius/Gondwana/pull/742))
 
 ### Refactoring
 
 - **[BREAKING]** Require manifest packages for plugin discovery ([#699](https://github.com/Isthimius/Gondwana/pull/699))
+- Move Spot!, Slider and Maze Chase to Gondwana.Games.sln ([#712](https://github.com/Isthimius/Gondwana/pull/712))
+- Group projects and tests by game and role ([#715](https://github.com/Isthimius/Gondwana/pull/715))
 
 ### Tests
 
 - Require the project portal in API site checks ([#697](https://github.com/Isthimius/Gondwana/pull/697))
+
+### CI
+
+- Migrate repository workflows to Node 24 actions ([#709](https://github.com/Isthimius/Gondwana/pull/709))
 
 ### Maintenance
 

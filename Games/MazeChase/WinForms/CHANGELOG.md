@@ -2,12 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-21 17:20:35 UTC.
+As of: 2026-12-28 03:15:32 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
 <summary>Release ToC</summary>
 <ul>
+<li>
+<details>
+<summary><a href="#unreleased">Unreleased</a></summary>
+<ul>
+<li><a href="#refactoring">Refactoring</a></li>
+</ul>
+</details>
+</li>
 <li>
 <details>
 <summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
@@ -19,6 +27,13 @@ As of: 2026-12-21 17:20:35 UTC.
 </ul>
 </details>
 <!-- generated-changelog-toc:end -->
+
+# [Unreleased]
+
+## Refactoring
+
+- Move Spot!, Slider and Maze Chase to Gondwana.Games.sln ([#712](https://github.com/Isthimius/Gondwana/pull/712))
+- Group projects and tests by game and role ([#715](https://github.com/Isthimius/Gondwana/pull/715))
 
 # v2.7.0 - December 20, 2026
 

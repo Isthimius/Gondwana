@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-21 17:20:35 UTC.
+As of: 2026-12-28 03:15:39 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -10,10 +10,19 @@ As of: 2026-12-21 17:20:35 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
+<summary><a href="#unreleased">Unreleased</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
 <li><a href="#fixed">Fixed</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
+<ul>
+<li><a href="#added-1">Added</a></li>
+<li><a href="#fixed-1">Fixed</a></li>
 <li><a href="#refactoring">Refactoring</a></li>
 <li><a href="#build">Build</a></li>
 <li><a href="#maintenance">Maintenance</a></li>
@@ -24,8 +33,8 @@ As of: 2026-12-21 17:20:35 UTC.
 <details>
 <summary><a href="#v262---november-03-2026">v2.6.2</a></summary>
 <ul>
-<li><a href="#added-1">Added</a></li>
-<li><a href="#fixed-1">Fixed</a></li>
+<li><a href="#added-2">Added</a></li>
+<li><a href="#fixed-2">Fixed</a></li>
 <li><a href="#refactoring-1">Refactoring</a></li>
 <li><a href="#documentation">Documentation</a></li>
 </ul>
@@ -34,6 +43,17 @@ As of: 2026-12-21 17:20:35 UTC.
 </ul>
 </details>
 <!-- generated-changelog-toc:end -->
+
+# [Unreleased]
+
+## Added
+
+- Add or move loose files into GAFs ([#724](https://github.com/Isthimius/Gondwana/pull/724))
+- Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+
+## Fixed
+
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
 
 # v2.7.0 - December 20, 2026
 

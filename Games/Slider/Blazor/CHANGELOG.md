@@ -2,7 +2,7 @@
 
 Slider.Blazor
 
-As of: 2026-12-21 17:20:35 UTC.
+As of: 2026-12-28 03:15:35 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -10,10 +10,20 @@ As of: 2026-12-21 17:20:35 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
+<summary><a href="#unreleased">Unreleased</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
 <li><a href="#fixed">Fixed</a></li>
+<li><a href="#refactoring">Refactoring</a></li>
+</ul>
+</details>
+</li>
+<li>
+<details>
+<summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
+<ul>
+<li><a href="#added-1">Added</a></li>
+<li><a href="#fixed-1">Fixed</a></li>
 <li><a href="#maintenance">Maintenance</a></li>
 </ul>
 </details>
@@ -21,6 +31,21 @@ As of: 2026-12-21 17:20:35 UTC.
 </ul>
 </details>
 <!-- generated-changelog-toc:end -->
+
+# [Unreleased]
+
+## Added
+
+- Generate a shared game and starter scene, then add hosts with the CLI ([#716](https://github.com/Isthimius/Gondwana/pull/716))
+
+## Fixed
+
+- Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+
+## Refactoring
+
+- Move Spot!, Slider and Maze Chase to Gondwana.Games.sln ([#712](https://github.com/Isthimius/Gondwana/pull/712))
+- Group projects and tests by game and role ([#715](https://github.com/Isthimius/Gondwana/pull/715))
 
 # v2.7.0 - December 20, 2026
 

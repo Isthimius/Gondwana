@@ -2,12 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-21 17:20:35 UTC.
+As of: 2026-12-28 03:15:29 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
 <summary>Release ToC</summary>
 <ul>
+<li>
+<details>
+<summary><a href="#unreleased">Unreleased</a></summary>
+<ul>
+<li><a href="#refactoring">Refactoring</a></li>
+</ul>
+</details>
+</li>
 <li>
 <details>
 <summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
@@ -38,6 +46,12 @@ As of: 2026-12-21 17:20:35 UTC.
 </ul>
 </details>
 <!-- generated-changelog-toc:end -->
+
+# [Unreleased]
+
+## Refactoring
+
+- Use explicit fonts in demos and text tests ([#726](https://github.com/Isthimius/Gondwana/pull/726))
 
 # v2.7.0 - December 20, 2026
 
