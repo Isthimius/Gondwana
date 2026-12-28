@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "collected_at": "2026-12-28T13:39:41+00:00",
+  "collected_at": "2026-12-28T14:40:14+00:00",
   "history_days": 30,
   "streams": [
     {
@@ -7938,21 +7938,21 @@
       "history_complete": false,
       "max_age_hours": null,
       "latest": {
-        "id": 52297492946,
+        "id": 52307101592,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-28T12:43:40Z",
-        "updated_at": "2026-12-28T12:45:00Z",
-        "sha": "08980bed659a",
-        "duration_seconds": 80,
+        "created_at": "2026-12-28T13:41:15Z",
+        "updated_at": "2026-12-28T13:42:39Z",
+        "sha": "355d099b365d",
+        "duration_seconds": 84,
         "status": "passed",
         "jobs": [
           {
-            "id": 161735862021,
+            "id": 161768148685,
             "name": "build",
             "status": "passed",
-            "check_id": 161735862021,
-            "duration_seconds": 16,
+            "check_id": 161768148685,
+            "duration_seconds": 21,
             "steps": [
               {
                 "name": "Set up job",
@@ -7964,13 +7964,13 @@
                 "name": "Checkout",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 5
+                "duration_seconds": 6
               },
               {
                 "name": "Upload artifact",
                 "number": 3,
                 "status": "passed",
-                "duration_seconds": 7
+                "duration_seconds": 10
               },
               {
                 "name": "Post Checkout",
@@ -7982,28 +7982,28 @@
                 "name": "Complete job",
                 "number": 7,
                 "status": "passed",
-                "duration_seconds": 0
+                "duration_seconds": 1
               }
             ]
           },
           {
-            "id": 161736066609,
+            "id": 161768421504,
             "name": "deploy",
             "status": "passed",
-            "check_id": 161736066609,
-            "duration_seconds": 31,
+            "check_id": 161768421504,
+            "duration_seconds": 32,
             "steps": [
               {
                 "name": "Set up job",
                 "number": 1,
                 "status": "passed",
-                "duration_seconds": 1
+                "duration_seconds": 2
               },
               {
                 "name": "Deploy to GitHub Pages",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 28
+                "duration_seconds": 27
               },
               {
                 "name": "Complete job",
@@ -8014,11 +8014,11 @@
             ]
           },
           {
-            "id": 161736066676,
+            "id": 161768421514,
             "name": "report-build-status",
             "status": "passed",
-            "check_id": 161736066676,
-            "duration_seconds": 5,
+            "check_id": 161768421514,
+            "duration_seconds": 8,
             "steps": [
               {
                 "name": "Set up job",
@@ -8030,7 +8030,7 @@
                 "name": "Report Build Status",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 0
+                "duration_seconds": 4
               },
               {
                 "name": "Complete job",
@@ -8045,7 +8045,7 @@
         "diagnostics": {
           "jobs": [
             {
-              "id": 161735862021,
+              "id": 161768148685,
               "annotations_complete": true,
               "warning_annotations": 1,
               "failure_annotations": 0,
@@ -8057,7 +8057,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 161736066609,
+              "id": 161768421504,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -8069,7 +8069,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 161736066676,
+              "id": 161768421514,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -8098,13 +8098,13 @@
         }
       },
       "last_success": {
-        "id": 52297492946,
+        "id": 52307101592,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-28T12:43:40Z",
-        "updated_at": "2026-12-28T12:45:00Z",
-        "sha": "08980bed659a",
-        "duration_seconds": 80
+        "created_at": "2026-12-28T13:41:15Z",
+        "updated_at": "2026-12-28T13:42:39Z",
+        "sha": "355d099b365d",
+        "duration_seconds": 84
       },
       "active": [],
       "active_count": 0,
@@ -8244,7 +8244,7 @@
         {
           "date": "2026-12-21",
           "status": "unknown",
-          "count": 72,
+          "count": 70,
           "partial": true
         },
         {
@@ -8286,7 +8286,7 @@
         {
           "date": "2026-12-28",
           "status": "passed",
-          "count": 34,
+          "count": 36,
           "partial": false
         }
       ],
@@ -12700,16 +12700,16 @@
       "stream": "pages",
       "kind": "annotations",
       "first_seen": "2026-12-08T22:39:41+00:00",
-      "occurrences": 519,
-      "last_seen": "2026-12-28T13:39:41+00:00",
+      "occurrences": 520,
+      "last_seen": "2026-12-28T14:40:14+00:00",
       "state": "open",
       "label": "GitHub Pages deployment — warning annotations",
-      "evidence": "52297492946:1",
+      "evidence": "52307101592:1",
       "run": {
-        "id": 52297492946,
+        "id": 52307101592,
         "attempt": 1
       },
-      "run_created_at": "2026-12-28T12:43:40Z",
+      "run_created_at": "2026-12-28T13:41:15Z",
       "count": 1,
       "resolved_at": null,
       "recovery_run": null,
