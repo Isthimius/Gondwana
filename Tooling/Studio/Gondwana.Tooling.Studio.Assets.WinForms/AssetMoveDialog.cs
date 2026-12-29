@@ -64,13 +64,28 @@ public static class AssetMoveDialog
         string path,
         string scope,
         Action<AssetRelocationPlan> execute,
-        IReadOnlyDictionary<string, string?>? knownPasswords = null)
+        IReadOnlyDictionary<string, string?>? knownPasswords = null) =>
+        ShowRename(
+            owner,
+            new AssetLocation(AssetImportPlan.InferType(path), Path.GetFullPath(path)),
+            scope,
+            execute,
+            knownPasswords);
+
+    internal static bool ShowRename(
+        IWin32Window owner,
+        AssetLocation source,
+        string scope,
+        Action<AssetRelocationPlan> execute,
+        IReadOnlyDictionary<string, string?>? knownPasswords)
     {
+        var packed = source.AssetEntryName is not null;
+        var current = source.AssetEntryName ?? source.Path;
         string? name = InputDialog.Show(
             owner,
-            "Rename file (save and close documents first)",
+            packed ? "Rename entry" : "Rename file (save and close documents first)",
             "New filename (keep the extension):",
-            Path.GetFileName(path));
+            Path.GetFileName(current));
 
         if (string.IsNullOrWhiteSpace(name))
             return false;
@@ -79,7 +94,7 @@ public static class AssetMoveDialog
 
         try
         {
-            destination = RenameDestination(path, name);
+            destination = RenameDestination(current, name, packed);
         }
         catch (ArgumentException ex)
         {
@@ -89,17 +104,17 @@ public static class AssetMoveDialog
 
         return ReviewMove(
             owner,
-            new AssetLocation(AssetImportPlan.InferType(path), Path.GetFullPath(path)),
-            destination,
-            null,
+            source,
+            packed ? source.Path : destination,
+            packed ? destination : null,
             scope,
             execute,
-            AssetArchiveFormat.IsArchive(path),
+            !packed && AssetArchiveFormat.IsArchive(source.Path),
             knownPasswords,
             renameFile: true);
     }
 
-    internal static string RenameDestination(string sourcePath, string name)
+    internal static string RenameDestination(string sourcePath, string name, bool packed = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
@@ -109,13 +124,15 @@ public static class AssetMoveDialog
             name.EndsWith('.') || name.EndsWith(' '))
             throw new ArgumentException("Enter a filename in the same directory with the original file extension.", nameof(name));
 
-        var source = Path.GetFullPath(sourcePath);
-        var destination = Path.Combine(Path.GetDirectoryName(source)!, name);
+        var originalName = Path.GetFileName(sourcePath);
 
-        if (string.Equals(source, destination, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(originalName, name, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Choose a different filename. Case-only renames are not supported.", nameof(name));
 
-        return destination;
+        // An entry prefix is part of the archive key. Keep its exact separators and spelling.
+        return packed
+            ? sourcePath[..^originalName.Length] + name
+            : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(sourcePath))!, name);
     }
 
     private static bool ReviewMove(
@@ -153,10 +170,14 @@ public static class AssetMoveDialog
                     [new(source, new(source.AssetType, Path.GetFullPath(destination), entry))],
                     credential);
 
+            var preview = source.AssetEntryName is null
+                ? plan.Preview
+                : plan.Preview.Prepend("Confirming clears this archive's Undo history. This change cannot be undone.");
+
             if (!AssetOperationDialog.Review(
                     owner,
                     renameFile ? "Rename preview — changes will be saved to disk" : "Move preview — changes will be saved to disk",
-                    plan.Preview,
+                    preview,
                     renameFile ? "Rename" : "Move"))
                 return false;
 

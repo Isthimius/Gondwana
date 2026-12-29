@@ -109,13 +109,14 @@ as callbacks instead of being hard-wired to `MainForm`.
   either unencrypted or password-protected and open immediately in their own document.
 - **Open** loads one or more existing asset files. If the initial open fails, the editor
   prompts for a password and retries the file as an encrypted asset container.
-- The **Assets** grid lists an asset-type icon, **Type**, uncompressed **Size**, and **Name**. Click a column header to sort the files. Filenames use natural numeric order and sizes sort by bytes. Expanded definitions stay with their file.
+- The **Assets** grid lists an asset-type icon, **Type**, uncompressed **Size**, and **Name**. Drag a column header to reorder the columns. Click **Type**, **Size** or **Name** to sort the files. Filenames use natural numeric order and sizes sort by bytes. Expanded definitions stay with their file.
 - The dockable **Preview** shows selection metadata, raw images/icons, GTS images, audio/GSND and video playback, GANI animation, static GSCN scenes, and representative GSPR frames. Text is bounded; unsupported formats retain metadata. See asset previews below.
 - Use the **Type** selector to show all entries or only one `AssetTypes` value.
   The **Search** box filters the current list by asset name as you type.
 - **Add / Import** reviews file types and entry names. Choose **Add…** to keep the loose files or **Move…** to remove them after the archive and reference updates succeed.
 - **Replace** fixes the destination to the selected type and name and offers the same choice. **Add…** here copies raw bytes without updating references.
-- **Rename / Move…** reviews the search scope and inbound/outbound reference updates, then commits a recoverable disk transaction.
+- **Rename…** changes the filename in its current archive folder. Use the toolbar, right-click a file row or press **F2**.
+- **Move…** changes the entry path or destination. Both commands show a preview of reference updates before writing to disk.
 - **Export** writes one complete entry to a loose file. Native documents are rebased through the shared semantic export planner. Omitted dependencies stay packed. Save a dirty archive before exporting native definitions. In Studio, double-click a built-in definition file to open its packed editor after saving the archive. Double-clicking other file rows, including GVID, or any file row in the standalone editor exports the entry. The source archive and dirty state are unchanged.
 - **Delete** reviews inbound references before committing removal; surviving references block deletion unless explicitly authorized.
 - **Refresh** rebuilds that document's grid from its currently loaded asset file and
@@ -153,7 +154,7 @@ A few behaviors are worth noting:
   enumerated.
 - **Save As** copies every entry from the currently open asset file into the new
   destination; it does not merely copy the container file on disk.
-- **Add** leaves unsaved edits. **Move**, **Rename / Move…** and **Delete** commit to disk after review and refresh the archive. Save the archive before disk operations. For moves, close other authoring documents. For deletes, review the open documents listed in the preview.
+- **Add** leaves unsaved edits. **Move…**, **Rename…** and **Delete** commit to disk after review and refresh the archive. Save the archive before disk operations. For renames and moves, close other authoring documents. For deletes, review the open documents listed in the preview.
 - The shared control exposes `IsDirty` and `Changed`; document hosts own close/save routing. Save pending changes before closing the standalone editor.
 
 ## Current scope
@@ -303,7 +304,9 @@ The shared `Gondwana.Tooling.Assets` library prepares the additions and replacem
 
 ## Reference-aware Rename / Move
 
-Use **Rename / Move…** for packed entry renames, moves within or between GAFs, or moves to loose storage. Review the explicit search scope, destination, per-archive credentials, and affected-document preview before confirming. Save the current archive and close other editors first. Successful moves are committed to disk and refresh the same borrowed archive; ordinary failure/cancellation rolls back the operation. Save As now rebases outbound references for the copied archive while preserving the original and its inbound references; choose a new destination.
+Save the current archive and close other authoring documents first. Select the file row in **Assets** and choose **Rename…**. For example, enter `castle.gspr` to rename `actors/tower.gspr` to `actors/castle.gspr`. The folder, extension, asset type and template keys stay the same. Use **Move…** to change folders, move to another GAF or move to loose storage.
+
+Review the search scope and any password prompts. The preview lists affected files and reference updates, including those inside the selected GAF. A rename updates matching references in native documents within the scope. Check game code and documents outside that scope separately. Confirm to commit the changes to disk and refresh the archive. Cancel leaves the originals untouched.
 
 See [Assets Files — reference-aware moves](https://github.com/Isthimius/Gondwana/wiki/Assets-Files#reference-aware-rename-and-move) for all storage transitions, scope boundaries, encryption, rollback and interrupted-commit recovery. Outside-scope references and arbitrary C# are not rewritten. Existing pack/unpack semantics are unchanged.
 

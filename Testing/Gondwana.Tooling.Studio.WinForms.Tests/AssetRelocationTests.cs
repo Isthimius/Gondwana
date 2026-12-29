@@ -140,6 +140,94 @@ public sealed partial class CompositionTests
     });
 
     [Fact]
+    public void StandaloneEntryRenameReviewsAndUpdatesPackedAndLooseReferences() => RunSta(directory =>
+    {
+        const string original = "actors/tower.gspr";
+        const string renamed = "actors/castle.gspr";
+        string path = Path.Combine(directory, "game.gaf");
+        string loose = Path.Combine(directory, "other.gscn");
+        var scene = new SceneDefinition
+        {
+            ID = "level",
+            SpriteSources = [SceneSpriteSourceDefinition.Packed("tower", "game.gaf", original)]
+        };
+
+        SceneDefinitionSerializer.Instance.Save(loose, scene);
+
+        using (var archive = AssetsFile.LoadOrCreate(path, null, false, register: false))
+        {
+            archive.Add(AssetTypes.SpriteDefinition, original, () => new MemoryStream("""{"Key":"tower"}"""u8.ToArray()));
+            archive.Add(AssetTypes.Misc, "actors/notes.txt", () => new MemoryStream([1]));
+            archive.Add(AssetTypes.SceneDefinition, "level.gscn", () =>
+                new MemoryStream(System.Text.Encoding.UTF8.GetBytes(SceneDefinitionSerializer.Instance.ToJson(scene))));
+            archive.Save();
+        }
+
+        using var host = StandaloneHost(path, "gaf");
+        var editor = Assert.IsType<AssetEditorControl>(StandaloneEditor(host, "gaf"));
+        var grid = Assert.IsType<DataGridView>(Private(editor, "_grid"));
+        var toolbar = Assert.IsType<ToolStripButton>(Private(editor, "_renameButton"));
+        var menu = grid.ContextMenuStrip!.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == "Rename…");
+        Assert.Equal("Rename…", toolbar.Text);
+        Assert.Equal("F2", menu.ShortcutKeyDisplayString);
+        grid.CurrentCell = grid.Rows[1].Cells["Name"];
+        Assert.Equal(original, grid.CurrentCell.Value);
+        string? initial = null;
+        int reviews = 0;
+        using var timer = new System.Windows.Forms.Timer { Interval = 20 };
+        timer.Tick += (_, _) =>
+        {
+            var dialog = Application.OpenForms.Cast<Form>().LastOrDefault(form => form.Modal);
+
+            if (dialog is null)
+                return;
+
+            if (dialog.Text is "Rename entry" or "Search scope")
+            {
+                var input = Descendants(dialog).OfType<TextBox>().Single(box => box.Name == "InputValue");
+                initial ??= input.Text;
+                input.Text = dialog.Text == "Rename entry" ? "castle.gspr" : directory;
+                dialog.AcceptButton!.PerformClick();
+            }
+            else if (Descendants(dialog).OfType<Button>().FirstOrDefault(button => button.Text == "Rename") is { } commit)
+            {
+                reviews++;
+
+                if (reviews == 1)
+                    dialog.CancelButton!.PerformClick();
+                else
+                    commit.PerformClick();
+            }
+            else
+                dialog.DialogResult = DialogResult.Cancel;
+        };
+
+        var before = File.ReadAllBytes(path);
+        timer.Start();
+        toolbar.PerformClick();
+        Assert.Equal("tower.gspr", initial);
+        Assert.Equal(1, reviews);
+        Assert.Equal(before, File.ReadAllBytes(path));
+        Assert.Equal(original, Assert.Single(SceneDefinitionSerializer.Instance.Load(loose).SpriteSources).AssetEntryName);
+        menu.PerformClick();
+        timer.Stop();
+        Assert.Equal(2, reviews);
+        Assert.Equal(renamed, grid.CurrentRow!.Cells["Name"].Value);
+        Assert.False(editor.IsDirty);
+        using var reopened = AssetsFile.LoadOrCreate(path, null, false, register: false);
+        Assert.Null(reopened.Get(AssetTypes.SpriteDefinition, original));
+        Assert.Equal("tower", SpriteDefinitionSerializer.Instance.Load(reopened, renamed).Key);
+        var packed = SceneDefinitionSerializer.Instance.Load(reopened, "level.gscn");
+
+        foreach (var document in new[] { packed, SceneDefinitionSerializer.Instance.Load(loose) })
+        {
+            var reference = Assert.Single(document.SpriteSources);
+            Assert.Equal(renamed, reference.AssetEntryName);
+            Assert.Equal("tower", reference.TemplateKey);
+        }
+    });
+
+    [Fact]
     public void FileRenameKeepsLogicalKeysUpdatesSceneReferencesAndRefreshesDirectory() => RunSta(directory =>
     {
         string path = Path.Combine(directory, "untitled.gspr");
@@ -183,9 +271,13 @@ public sealed partial class CompositionTests
     [InlineData("UNTITLED.gspr")]
     [InlineData("untitled.gspr")]
     [InlineData("")]
-    public void FileRenameRejectsDirectoryChangesExtensionChangesAndCaseOnlyMoves(string name) =>
+    public void FileRenameRejectsDirectoryChangesExtensionChangesAndCaseOnlyMoves(string name)
+    {
         Assert.ThrowsAny<ArgumentException>(() => AssetMoveDialog.RenameDestination(
             Path.Combine(Path.GetTempPath(), "untitled.gspr"), name));
+        Assert.ThrowsAny<ArgumentException>(() => AssetMoveDialog.RenameDestination(
+            "sprites/untitled.gspr", name, packed: true));
+    }
 
     /// <summary>Save As adopts the copied GAF while keeping its loose dependencies portable and preserving the original.</summary>
     [Fact]

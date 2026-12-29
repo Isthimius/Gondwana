@@ -7,7 +7,7 @@ public sealed partial class AssetEditorControl
 {
     private void InitializeFileDrop()
     {
-        InitializeEntryCopy();
+        InitializeEntryCommands();
         InitializeEntryDrag();
 
         // Panes can float outside this control. Keep each drag local to its target.
@@ -71,19 +71,17 @@ public sealed partial class AssetEditorControl
             pressed = null;
             var hit = _grid.HitTest(e.X, e.Y);
 
-            if (hit.Type != DataGridViewHitTestType.Cell)
-                return;
-
-            var row = _grid.Rows[hit.RowIndex];
-
             if (e.Button == MouseButtons.Right)
             {
-                _grid.CurrentCell = row.Cells[hit.ColumnIndex];
+                _grid.CurrentCell = hit.Type == DataGridViewHitTestType.Cell
+                    ? _grid.Rows[hit.RowIndex].Cells[hit.ColumnIndex]
+                    : null;
                 return;
             }
 
-            if (e.Button != MouseButtons.Left || e.Clicks != 1 ||
-                row.DataBoundItem is not AssetRecord { Parent: null } file || (hit.ColumnIndex == 0 && file.CanExpand))
+            if (hit.Type != DataGridViewHitTestType.Cell || e.Button != MouseButtons.Left || e.Clicks != 1 ||
+                _grid.Rows[hit.RowIndex].DataBoundItem is not AssetRecord { Parent: null } file ||
+                (hit.ColumnIndex == 0 && file.CanExpand))
                 return;
 
             var size = SystemInformation.DragSize;
