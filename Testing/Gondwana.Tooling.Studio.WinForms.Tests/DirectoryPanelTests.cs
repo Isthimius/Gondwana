@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Reflection;
 using Gondwana.Assets;
+using Gondwana.Tooling.Studio.Assets.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
 using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 using Gondwana.Tooling.Studio.WinForms.Documents;
@@ -93,7 +94,15 @@ public sealed partial class CompositionTests
                         $"Archive: {identity.ArchivePath}\nEntry: {identity.EntryName}\nAsset type: {identity.AssetType}",
                         node.ToolTipText);
 
-                    Assert.Equal(groups[group].Name, node.ImageKey);
+                    var expectedImage = identity.AssetType switch
+                    {
+                        AssetTypes.Image or AssetTypes.Svg => "misc-image",
+                        AssetTypes.Audio => "misc-audio",
+                        AssetTypes.Video => "misc-video",
+                        AssetTypes.Misc => "gts", // This untyped entry is named nested/same.gts.
+                        _ => groups[group].Name
+                    };
+                    Assert.Equal(expectedImage, node.ImageKey);
                     Assert.Equal(node.ImageKey, node.SelectedImageKey);
                     Assert.True(panel.PrepareFileMenu(node)); // All packed resources support Find References.
                     Assert.Equal(group < 6, panel.FileMenu.Items[0].Available);
@@ -127,6 +136,183 @@ public sealed partial class CompositionTests
 
         foreach (var file in before)
             Assert.Equal(file.Value, File.ReadAllBytes(file.Key));
+    });
+
+    [Fact]
+    public void BrowserUsesMediaArtworkForMiscFilesAndPreservesUnknownFallback() => RunSta(directory =>
+    {
+        var expected = new Dictionary<string, string>
+        {
+            ["art.PNG"] = "misc-image",
+            ["logo.svg"] = "misc-image",
+            ["music.mid"] = "misc-audio",
+            ["intro.webm"] = "misc-video",
+            ["intro.gvid"] = "misc-video",
+            ["README.md"] = "misc-document",
+            ["manifest.json"] = "misc-document",
+            ["unknown.foo"] = "misc"
+        };
+
+        foreach (var name in expected.Keys)
+            File.WriteAllText(Path.Combine(directory, name), "");
+
+        using var panel = new DirectoryPanel(_ => { });
+        panel.SetDirectory(directory);
+        var groups = panel.Tree.Nodes[0].Nodes;
+        Assert.Equal("Animations & State Machines (.gani)", groups["gani"]!.Text);
+        Assert.Equal(groups["gani"]!.Text, groups["gani"]!.ToolTipText);
+        var files = groups["misc"]!.Nodes.Cast<TreeNode>().ToArray();
+        Assert.Equal(expected.Count, files.Length);
+        panel.ApplyIconSize(NavigationIconSize.Large);
+
+        foreach (var file in files)
+        {
+            Assert.Equal(expected[file.Text], file.ImageKey);
+            Assert.Equal(file.ImageKey, file.SelectedImageKey);
+            Assert.True(panel.Tree.ImageList!.Images.ContainsKey(file.ImageKey));
+        }
+    });
+
+    [Fact]
+    public void BrowserPaintsTheEntireAnimationLabelAtEveryIconSize() => RunSta(directory =>
+    {
+        using var panel = new DirectoryPanel(_ => { });
+        panel.SetDirectory(directory);
+        var tree = panel.Tree;
+        ToolingAppearance.Apply(tree);
+        var node = tree.Nodes[0].Nodes["gani"]!;
+        Assert.Equal("Animations & State Machines (.gani)", node.Text);
+        var drawNode = typeof(TreeView).GetMethod("OnDrawNode", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        const TextFormatFlags flags = TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding |
+                                      TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter;
+
+        foreach (var size in Enum.GetValues<NavigationIconSize>())
+        {
+            panel.ApplyIconSize(size);
+            tree.SelectedNode = null;
+            using var expected = new Bitmap(1024, tree.ItemHeight);
+            using var actual = new Bitmap(expected.Width, expected.Height);
+            using var reference = Graphics.FromImage(expected);
+            using var graphics = Graphics.FromImage(actual);
+            reference.Clear(tree.BackColor);
+            graphics.Clear(tree.BackColor);
+            TextRenderer.DrawText(reference, node.Text, tree.Font, new Rectangle(Point.Empty, expected.Size), tree.ForeColor, flags);
+
+            // Reproduce a narrow OwnerDrawText rectangle even if this machine's font
+            // padding happens to compensate for the missing ampersand width.
+            int end = TextRenderer.MeasureText(graphics, node.Text[..^1], tree.Font, actual.Size, flags).Width;
+            int width = Math.Min(end, TextRenderer.MeasureText(node.Text, tree.Font).Width);
+            var bounds = new Rectangle(0, 0, width, tree.ItemHeight);
+            drawNode.Invoke(tree, [new DrawTreeNodeEventArgs(graphics, node, bounds, TreeNodeStates.Default)]);
+
+            bool foundClosingParenthesis = false;
+
+            for (int x = width; x < actual.Width; x++)
+            {
+                for (int y = 0; y < actual.Height; y++)
+                {
+                    var pixel = expected.GetPixel(x, y);
+                    Assert.Equal(pixel, actual.GetPixel(x, y));
+                    foundClosingParenthesis |= x >= end && pixel.ToArgb() != tree.BackColor.ToArgb();
+                }
+            }
+
+            Assert.True(foundClosingParenthesis, $"Missing closing parenthesis at {size} icon size.");
+        }
+    });
+
+    [Fact]
+    public void BrowserTargetsPhysicalGafOrLooseFileAndClearsStaleActions() => RunSta(directory =>
+    {
+        string path = Path.Combine(directory, "game.GAF");
+        string loose = Path.Combine(directory, "scene.gscn");
+        WriteBrowserArchive(path, "entry.gts");
+        File.WriteAllText(loose, "{}");
+        File.WriteAllText(Path.Combine(directory, "ordinary.zip"), "");
+        using var panel = new DirectoryPanel(_ => { });
+        panel.SetDirectory(directory);
+        WaitForArchives(panel);
+        var groups = panel.Tree.Nodes[0].Nodes;
+        var archives = groups["gaf"]!.Nodes.Cast<TreeNode>();
+        var add = Assert.Single(panel.FileMenu.Items.OfType<ToolStripMenuItem>(), item => item.Text == "Add to .GAF");
+        var unpack = Assert.Single(panel.FileMenu.Items.OfType<ToolStripMenuItem>(), item => item.Text == "Unpack");
+        var added = new List<string>();
+        var unpacked = new List<string>();
+        panel.AddToGafRequested += added.Add;
+        panel.UnpackRequested += unpacked.Add;
+
+        Assert.True(panel.PrepareFileMenu(groups["gscn"]!.Nodes[0]));
+        Assert.True(add.Available);
+        Assert.False(unpack.Available);
+        add.PerformClick();
+        unpack.PerformClick();
+        Assert.True(panel.PrepareFileMenu(archives.Single(node => Equals(node.Tag, path))));
+        Assert.True(unpack.Available);
+        Assert.False(add.Available);
+        unpack.PerformClick();
+        add.PerformClick();
+
+        foreach (var node in new[] { archives.Single(n => n.Text == "ordinary.zip"), groups["gts"]!.Nodes[0].Nodes[0] })
+        {
+            Assert.True(panel.PrepareFileMenu(node));
+            Assert.False(add.Available);
+            Assert.False(unpack.Available);
+            add.PerformClick();
+            unpack.PerformClick();
+        }
+
+        Assert.True(panel.PrepareFileMenu(groups["gscn"]!.Nodes[0]));
+        File.Delete(loose);
+        add.PerformClick();
+        Assert.Equal(loose, Assert.Single(added));
+        Assert.Equal(path, Assert.Single(unpacked));
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BrowserAddsOrMovesThroughTheOpenArchiveReview(bool move) => RunSta(directory =>
+    {
+        string path = Path.Combine(directory, "game.gaf");
+        string loose = Path.Combine(directory, "data.bin");
+        File.WriteAllBytes(loose, [42]);
+
+        using (var archive = AssetsFile.LoadOrCreate(path, null, false, register: false))
+            archive.Save();
+
+        using var studio = Host(directory);
+        var browser = studio.Browser;
+        var add = Assert.Single(browser.FileMenu.Items.OfType<ToolStripMenuItem>(), item => item.Text == "Add to .GAF");
+        studio.AddToGafDestination = (_, _) => null;
+        Assert.True(browser.PrepareFileMenu(browser.Tree.Nodes[0].Nodes["misc"]!.Nodes[0]));
+        add.PerformClick();
+        Assert.Empty(studio.Documents);
+
+        var editor = Assert.IsType<AssetEditorControl>(studio.OpenDocument(path).Document.Editor);
+        WaitForArchives(browser);
+        studio.AddToGafDestination = (_, folder) =>
+        {
+            Assert.Equal(directory, folder);
+            return path;
+        };
+        string? reviewed = null;
+        editor.ReviewImportSources = picker =>
+        {
+            reviewed = picker.Sources.Single().FilePath;
+            picker.Complete(move);
+            return picker.DialogResult;
+        };
+        editor.ReviewImportPreview = _ => DialogResult.OK;
+        Assert.True(browser.PrepareFileMenu(browser.Tree.Nodes[0].Nodes["misc"]!.Nodes[0]));
+        add.PerformClick();
+        WaitForArchives(browser);
+        Assert.Equal(loose, reviewed);
+        Assert.Same(editor, Assert.Single(studio.Documents).Document.Editor);
+        Assert.Equal(!move, File.Exists(loose));
+        Assert.Equal(!move, editor.IsDirty);
+        Assert.Equal("data.bin", Assert.Single(editor.AssetsFile.GetAllEntries()).AssetName);
+        using var saved = AssetsFile.LoadOrCreate(path, null, false, register: false);
+        Assert.Equal(move, saved.GetAllEntries().Any());
     });
 
     [Fact]
@@ -566,7 +752,7 @@ public sealed partial class CompositionTests
                 panel.Tree.Font.SizeInPoints);
 
             Assert.True(panel.Tree.ItemHeight > panel.Tree.ImageList.ImageSize.Height);
-            Assert.Equal(10, panel.Tree.ImageList.Images.Count);
+            Assert.Equal(14, panel.Tree.ImageList.Images.Count);
             Assert.Equal("application", root.ImageKey);
             Assert.Equal("application", root.SelectedImageKey);
 

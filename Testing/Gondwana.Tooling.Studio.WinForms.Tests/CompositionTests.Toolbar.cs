@@ -23,7 +23,7 @@ public sealed partial class CompositionTests
         Assert.Equal(root, directory.ToolTipText);
         Assert.True(toolbar.Bottom <= header.Top && header.Bottom <= browser.Tree.Top);
 
-        foreach (var text in new[] { "Refresh", "CLI Project diagnostics" })
+        foreach (var text in new[] { "Open directory", "Refresh", "CLI Project diagnostics" })
         {
             var button = Assert.Single(toolbar.Items.OfType<ToolStripButton>(), item => item.Text == text);
             Assert.NotNull(button.Image);
@@ -33,6 +33,10 @@ public sealed partial class CompositionTests
 
         string selected = Directory.CreateDirectory(Path.Combine(root, "Art & Sound")).FullName;
         studio.SetWorkingDirectory(selected);
+        string? opened = null;
+        browser.OpenDirectory = path => opened = path;
+        toolbar.Items.OfType<ToolStripButton>().Single(item => item.Text == "Open directory").PerformClick();
+        Assert.Equal(selected, opened);
         Assert.Equal(selected, header.Text);
         Assert.False(header.UseMnemonic);
         Assert.Equal($"Working directory: {selected.Replace("&", "&&", StringComparison.Ordinal)}", directory.Text);

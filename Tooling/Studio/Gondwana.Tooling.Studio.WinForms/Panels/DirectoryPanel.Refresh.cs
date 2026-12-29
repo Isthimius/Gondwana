@@ -1,4 +1,5 @@
 using Gondwana.Assets;
+using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.WinForms.Documents;
 
 namespace Gondwana.Tooling.Studio.WinForms.Panels;
@@ -7,6 +8,7 @@ public sealed partial class DirectoryPanel
 {
     private const int RefreshBatchSize = 128;
     private const string UnloadedDirectory = "UnloadedDirectory";
+    private static readonly AssetTypeMap DefaultTypes = AssetTypeMap.BuildDefault();
 
     private sealed record DirectorySnapshot(string Path, string[] Directories, string[] Files, string? Error = null);
 
@@ -313,6 +315,7 @@ public sealed partial class DirectoryPanel
             category => new TreeNode(category.Label)
             {
                 Name = category.Key,
+                ToolTipText = category.Label,
                 ImageKey = category.Key == "misc" ? "misc" : "directory",
                 SelectedImageKey = category.Key == "misc" ? "misc" : "directory"
             });
@@ -337,17 +340,38 @@ public sealed partial class DirectoryPanel
     private static bool IsUnloadedDirectory(TreeNode node) =>
         node.Nodes.Count == 1 && node.Nodes[0].Name == UnloadedDirectory;
 
+    private static string FileImageKey(string group, string name, AssetTypes type = AssetTypes.Misc)
+    {
+        if (group != "misc")
+            return group;
+
+        // Typed entries can be extensionless. Only infer a type for loose or untyped files.
+        if (type == AssetTypes.Misc)
+            type = DefaultTypes.Infer(name, AssetTypes.Misc);
+
+        return type switch
+        {
+            AssetTypes.Image or AssetTypes.Svg => "misc-image",
+            AssetTypes.Audio => "misc-audio",
+            AssetTypes.Video or AssetTypes.VideoDefinition => "misc-video",
+            AssetTypes.Misc when Path.GetExtension(name).ToLowerInvariant() is
+                ".txt" or ".md" or ".json" or ".xml" or ".csv" or ".yaml" or ".yml" or ".ini" or ".log" or ".cs" => "misc-document",
+            _ => StudioDocument.FormatFor(type) ?? "misc"
+        };
+    }
+
     private static void AddFileNode(Dictionary<string, TreeNode> groups, string file)
     {
         string extension = Path.GetExtension(file).TrimStart('.').ToLowerInvariant();
         string key = StudioDocument.FormatFor(file) ?? (groups.ContainsKey(extension) ? extension : "misc");
+        string image = FileImageKey(key, file);
 
         groups[key].Nodes.Add(new TreeNode(Path.GetFileName(file))
         {
             Tag = file,
             ToolTipText = file,
-            ImageKey = key,
-            SelectedImageKey = key
+            ImageKey = image,
+            SelectedImageKey = image
         });
     }
 
@@ -367,7 +391,7 @@ public sealed partial class DirectoryPanel
         IProgress<WorkingDirectoryRefreshProgress>? progress = null,
         bool loadSelectionDirectories = true)
     {
-        var archives = files.Where(file => Path.GetExtension(file).Equals(".gaf", StringComparison.OrdinalIgnoreCase))
+        var archives = files.Where(IsGaf)
             .Select(file => (Path: file, Password: KnownArchivePassword(file))).ToArray();
         var scan = FillPackedEntriesAsync(groups, archives, cancellationToken, progress, loadSelectionDirectories);
         PendingArchiveLoads = PendingArchiveLoads.IsCompleted ? scan : Task.WhenAll(PendingArchiveLoads, scan);
@@ -416,12 +440,13 @@ public sealed partial class DirectoryPanel
 
                             foreach (var entry in batch)
                             {
+                                string image = FileImageKey(group.Key, entry.EntryName, entry.AssetType);
                                 archiveNode.Nodes.Add(new TreeNode(entry.EntryName)
                                 {
                                     Tag = entry,
                                     ToolTipText = $"Archive: {entry.ArchivePath}\nEntry: {entry.EntryName}\nAsset type: {entry.AssetType}",
-                                    ImageKey = group.Key,
-                                    SelectedImageKey = group.Key
+                                    ImageKey = image,
+                                    SelectedImageKey = image
                                 });
 
                                 completed++;

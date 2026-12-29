@@ -20,11 +20,18 @@ public sealed partial class AssetEditorControl
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Action<DataObject> WriteClipboard { get; set; } = data => Clipboard.SetDataObject(data, copy: true);
 
-    private void InitializeEntryCopy()
+    private void InitializeEntryCommands()
     {
         _grid.ClipboardCopyMode = DataGridViewClipboardCopyMode.Disable;
         _grid.KeyDown += (_, e) =>
         {
+            if (e.KeyData == Keys.F2)
+            {
+                e.SuppressKeyPress = true;
+                _renameButton.PerformClick();
+                return;
+            }
+
             if (e.KeyData != (Keys.Control | Keys.C) && e.KeyData != (Keys.Control | Keys.V))
                 return;
 
@@ -39,12 +46,16 @@ public sealed partial class AssetEditorControl
         var menu = new ContextMenuStrip();
         var copy = new ToolStripMenuItem("Copy asset", null, (_, _) => CopySelectedEntry()) { ShortcutKeyDisplayString = "Ctrl+C" };
         var paste = new ToolStripMenuItem("Paste asset…", null, (_, _) => PasteEntry()) { ShortcutKeyDisplayString = "Ctrl+V" };
+        var rename = new ToolStripMenuItem("Rename…", null, (_, _) => _renameButton.PerformClick()) { ShortcutKeyDisplayString = "F2" };
         menu.Items.Add(copy);
         menu.Items.Add(paste);
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(rename);
         menu.Opening += (_, _) =>
         {
             copy.Enabled = CanSave && GetSelectedRecord() is not null;
             paste.Enabled = CanSave && ClipboardEntry() is not null;
+            rename.Enabled = CanSave && _renameButton.Enabled;
         };
 
         _grid.ContextMenuStrip = menu;

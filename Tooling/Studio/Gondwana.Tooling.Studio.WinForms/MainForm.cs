@@ -175,6 +175,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         Browser.KnownArchivePassword = path => _archivePasswords.GetValueOrDefault(Path.GetFullPath(path));
         Browser.FileActivated += path => TryOpen(path);
         Browser.RenameFileRequested += RenameFile;
+        Browser.UnpackRequested += async path => await UnpackAsync(path);
+        Browser.AddToGafRequested += AddToGaf;
 
         Browser.PackedFileActivated += packed =>
             TryOpenPacked(new AssetLocation(packed.AssetType, packed.ArchivePath, packed.EntryName));
@@ -230,7 +232,8 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         SavePath = ChooseSavePath;
         NewArchivePath = ChooseNewArchivePath;
         PackAllDestination = ChoosePackAllDestination;
-        ReviewPackAll = dialog => dialog.ShowDialog(_packAllProgress);
+        ReviewPackAll = dialog => dialog.ShowDialog(_packageProgress);
+        ReviewUnpack = dialog => dialog.ShowDialog(_packageProgress);
         ConfirmPackAllRecovery = (message, _) => ThemedMessageBox.Show(
             this, message + "\n\nReopen the saved GAF now?", "Pack All",
             MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes;
@@ -260,7 +263,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         AssetPassword = path => InputDialog.Show(
             $"Password for {Path.GetFileName(path)}:",
             "Asset password",
-            owner: (IWin32Window?)_refreshProgressDialog ?? _packAllProgress ?? (IWin32Window)this,
+            owner: (IWin32Window?)_refreshProgressDialog ?? _packageProgress ?? (IWin32Window)this,
             password: true);
 
         _packages.PasswordProvider = path =>
@@ -406,6 +409,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         file.DropDownItems.Add(new ToolStripSeparator());
 
         Add(file, "Pack All", Keys.None, async () => await PackAllAsync());
+        Add(file, "Unpack All", Keys.None, async () => await UnpackAsync());
         file.DropDownItems.Add(new ToolStripSeparator());
 
         Add(
@@ -947,7 +951,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
 
     private (bool Encrypt, string? Password) ChooseNewArchiveProtection()
     {
-        IWin32Window owner = (IWin32Window?)_packAllProgress ?? this;
+        IWin32Window owner = (IWin32Window?)_packageProgress ?? this;
         bool encrypt = ThemedMessageBox.Show(
             owner,
             "Enable password protection?",
@@ -1470,7 +1474,7 @@ public sealed partial class MainForm : Form, Core.Extensibility.IStudioPluginHos
         if (e.Cancel)
             return;
 
-        if (_packAllProgress is not null)
+        if (_packageProgress is not null)
         {
             e.Cancel = true;
             return;

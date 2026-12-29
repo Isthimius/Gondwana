@@ -37,6 +37,8 @@ public sealed partial class CompositionTests
         using var studio = Host(root);
         var editor = Assert.IsType<AssetEditorControl>(studio.OpenDocument(path).Document.Editor);
         var grid = Descendants(editor).OfType<DataGridView>().Single();
+        Assert.True(grid.AllowUserToOrderColumns);
+        grid.Columns["Name"]!.DisplayIndex = 0;
         Assert.Equal(["minotaur.gani", "minotaur.png"], AssetGridNames(grid));
         ClickAssetGrid(grid, "Icon", 1);
         Assert.Equal(["minotaur.gani", "minotaur.png"], AssetGridNames(grid));
@@ -50,7 +52,7 @@ public sealed partial class CompositionTests
             Assert.IsAssignableFrom<Image>(grid.Rows[index].Cells["Icon"].FormattedValue);
 
         grid.CurrentCell = grid.Rows[5].Cells["Name"];
-        foreach (var field in new[] { "_replaceButton", "_renameButton", "_deleteButton" })
+        foreach (var field in new[] { "_replaceButton", "_renameButton", "_moveButton", "_deleteButton" })
             Assert.False(Assert.IsType<ToolStripButton>(Private(editor, field)).Enabled);
 
         ClickAssetGrid(grid, "Name", -1);
@@ -63,6 +65,7 @@ public sealed partial class CompositionTests
         Assert.Equal(["minotaur.png", "minotaur.gani", "minotaur.still", "minotaur.walk", "movement"], AssetGridNames(grid));
         ClickAssetGrid(grid, "Icon", 1);
         Assert.Equal(["minotaur.png", "minotaur.gani"], AssetGridNames(grid));
+        Assert.Equal(0, grid.Columns["Name"]!.DisplayIndex);
         Assert.True(Assert.IsType<ToolStripButton>(Private(editor, "_deleteButton")).Enabled);
         Assert.False(editor.IsDirty);
     });

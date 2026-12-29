@@ -604,7 +604,13 @@ public sealed partial class CompositionTests
 
             foreach (TreeNode file in group.Nodes)
             {
-                Assert.Equal(group.Name, file.ImageKey);
+                var expectedIcon = file.Text switch
+                {
+                    "intro.GVID" => "misc-video",
+                    "notes.txt" => "misc-document",
+                    _ => group.Name
+                };
+                Assert.Equal(expectedIcon, file.ImageKey);
                 Assert.Equal(file.ImageKey, file.SelectedImageKey);
                 Assert.True(browser.Tree.ImageList!.Images.ContainsKey(file.ImageKey));
                 Assert.True(browser.PrepareFileMenu(file));

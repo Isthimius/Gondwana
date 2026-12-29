@@ -8,8 +8,6 @@ namespace Gondwana.Tooling.Studio.WinForms;
 
 public sealed partial class MainForm
 {
-    private WorkingDirectoryRefreshDialog? _packAllProgress;
-
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Func<PackAllScopeDialog, string?> PackAllDestination { get; set; }
 
@@ -26,7 +24,7 @@ public sealed partial class MainForm
 
         using var dialog = new SaveFileDialog
         {
-            Title = "Pack All — choose a new or existing GAF",
+            Title = "Pack All — choose a GAF for files in the working directory",
             InitialDirectory = options.WorkingDirectory,
             Filter = "Gondwana asset files (*.gaf)|*.gaf",
             DefaultExt = "gaf",
@@ -45,13 +43,12 @@ public sealed partial class MainForm
 
     internal async Task<bool> PackAllAsync()
     {
-        if (_disposed || !Enabled || _shutdownPending || _savingAll || _cliMutation ||
-            _packAllProgress is not null || _workingDirectoryRefreshCancellation is not null)
+        if (PackageOperationBusy)
             return false;
 
         string scope = Browser.WorkingDirectory;
         AssetPackAllPlan? committed = null;
-        string? destination = null;
+        string destination;
 
         try
         {
@@ -68,61 +65,24 @@ public sealed partial class MainForm
                 destination = Path.GetFullPath(selected);
             }
 
-            var progress = new WorkingDirectoryRefreshDialog("Pack All");
-            var deferred = Browser.DeferRefreshes(discardPendingOnDispose: true);
-            var documents = _documents.Where(tab => !tab.IsDisposed)
-                .Select(tab => (Tab: tab, tab.Enabled)).ToArray();
-            _packAllProgress = progress;
-
-            try
+            await RunPackageOperationAsync("Pack All", async progress =>
             {
-                progress.Show(this);
-
-                // Floating windows have their own owner. Lock them before any asynchronous work.
-                foreach (var entry in documents)
-                    entry.Tab.Enabled = false;
-
-                Enabled = false;
-                // Like Save All, this command also runs on an STA without an ambient
-                // synchronization context. Dispatch every control access after suspension.
                 committed = await ReviewAndMoveAsync(scope, destination, includeSubdirectories, progress)
                     .ConfigureAwait(false);
+                return committed is not null;
+            }).ConfigureAwait(false);
 
-                if (committed is null)
-                    return false;
-
-                Task refresh = Task.CompletedTask;
-                await RunSaveUiAsync(() =>
-                {
-                    InvalidateDependencies();
-                    _packages.Clear();
-                    progress.ReportImmediately(new("Refreshing the working directory…"));
-                    refresh = Browser.RefreshDirectoryAsync(progress, CancellationToken.None);
-                });
-                await refresh.ConfigureAwait(false);
-            }
-            finally
-            {
-                await RunSaveUiAsync(() =>
-                {
-                    Enabled = true;
-
-                    foreach (var entry in documents)
-                        if (!entry.Tab.IsDisposed)
-                            entry.Tab.Enabled = entry.Enabled;
-
-                    _packAllProgress = null;
-                    deferred.Dispose();
-                    progress.Close();
-                    progress.Dispose();
-                });
-            }
+            if (committed is null)
+                return false;
 
             await RunSaveUiAsync(() =>
             {
-                OpenPackAllDestination(destination);
+                OpenPackAllDestination(committed.Destination);
+                var outputs = committed.Destinations.Count == 1
+                    ? committed.Destination
+                    : $"{committed.Destinations.Count} GAFs";
                 var message = $"Pack All moved {committed.DefinitionCount} definitions and {committed.MediaCount} media files " +
-                    $"to {destination}. Skipped {committed.SkippedDefinitionCount} definitions.";
+                    $"to {outputs}. Skipped {committed.SkippedDefinitionCount} definitions.";
                 _output.Log("Success: " + message);
                 _statusBar.Report(message, MessageSeverity.Success);
             });
@@ -136,7 +96,7 @@ public sealed partial class MainForm
         {
             await RunSaveUiAsync(() =>
             {
-                string message = $"Pack All committed the move to {destination}. Studio could not finish refreshing. {ex.Message}";
+                string message = $"Pack All committed the move. Studio could not finish refreshing. {ex.Message}";
                 _output.Log("Warning: " + message);
                 _statusBar.Report(message, MessageSeverity.Warning);
 
@@ -166,6 +126,7 @@ public sealed partial class MainForm
     {
         var credentials = new Dictionary<string, string?>(_archivePasswords, StringComparer.OrdinalIgnoreCase);
         var target = new AssetLocation(AssetTypes.Misc, destination);
+        (bool Encrypt, string? Password)? newProtection = null;
         bool rebuilt = false;
 
         while (true)
@@ -237,7 +198,8 @@ public sealed partial class MainForm
                     foreach (var warning in relocation.Preview.Skip(reviewedLines))
                         _output.Log("Warning: " + warning);
 
-                    _archivePasswords[destination] = credentials.GetValueOrDefault(destination);
+                    foreach (var path in plan.Destinations)
+                        _archivePasswords[path] = credentials.GetValueOrDefault(path);
                 });
 
                 return plan;
@@ -257,7 +219,7 @@ public sealed partial class MainForm
                         return false;
 
                     CheckPackAllEditors(relocation, target);
-                    progress.ReportImmediately(new("Moving files to the GAF and updating references…"));
+                    progress.ReportImmediately(new("Packing files and updating references…"));
                     return true;
                 });
 
@@ -272,45 +234,23 @@ public sealed partial class MainForm
         // Discovery runs on a worker. Prompt only for the archive requesting a credential.
         string? Password(string path)
         {
-            string? password;
+            if (File.Exists(path))
+                return GetPackagePassword(path, credentials);
 
-            if (!File.Exists(path) && StringComparer.OrdinalIgnoreCase.Equals(destination, path))
+            var protection = newProtection ?? Invoke(NewArchiveProtection);
+            newProtection = protection;
+
+            if (!protection.Encrypt)
             {
-                var protection = Invoke(NewArchiveProtection);
-
-                if (!protection.Encrypt)
-                {
-                    credentials.Remove(path);
-                    return null;
-                }
-
-                password = protection.Password;
-            }
-            else
-            {
-                if (credentials.TryGetValue(path, out var known) && !string.IsNullOrEmpty(known))
-                {
-                    try
-                    {
-                        AssetsFile.Validate(path, known);
-                        return known;
-                    }
-                    catch (Exception)
-                    {
-                        // Another process may have replaced a previously opened archive.
-                        credentials.Remove(path);
-                        Invoke(() => _archivePasswords.Remove(path));
-                    }
-                }
-
-                password = Invoke(() => AssetPassword(path));
+                credentials.Remove(path);
+                return null;
             }
 
-            if (string.IsNullOrWhiteSpace(password))
+            if (string.IsNullOrWhiteSpace(protection.Password))
                 throw new OperationCanceledException();
 
-            credentials[path] = password;
-            return password;
+            credentials[path] = protection.Password;
+            return protection.Password;
         }
     }
 
@@ -319,7 +259,11 @@ public sealed partial class MainForm
         if (!StringComparer.OrdinalIgnoreCase.Equals(Path.TrimEndingDirectorySeparator(Browser.WorkingDirectory), relocation.Scope))
             throw new InvalidOperationException("The working directory changed. Start Pack All again.");
 
-        ValidateRelocation(relocation, target.Path);
+        // An empty root may have no output. Only an actual destination can stay
+        // open since that is the archive we reload after the transaction.
+        var rootUsed = relocation.Mappings.Any(mapping =>
+            StringComparer.OrdinalIgnoreCase.Equals(mapping.Destination.Path, target.Path));
+        ValidateRelocation(relocation, rootUsed ? target.Path : null);
 
         if (_paths.GetValueOrDefault(target) is not { } tab)
             return;

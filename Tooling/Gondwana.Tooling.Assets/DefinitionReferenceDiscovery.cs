@@ -99,6 +99,7 @@ public sealed class DefinitionReferenceDiscovery
     internal readonly HashSet<string> Included = [];
 
     private readonly string[] _scopeFiles;
+    private readonly bool _gafOnly;
     private readonly HashSet<string> _ordinaryZips = new(Paths);
 
     /// <summary>Archive configuration and typed bytes.</summary>
@@ -215,8 +216,10 @@ public sealed class DefinitionReferenceDiscovery
         Func<string, string?>? credentials,
         CancellationToken cancellation,
         bool diagnostic = false,
-        string? explicitTargetPath = null)
+        string? explicitTargetPath = null,
+        bool gafOnly = false)
     {
+        _gafOnly = gafOnly;
         Scope = Path.TrimEndingDirectorySeparator(Path.GetFullPath(scope));
         _credentials = credentials ?? (_ => null);
         _cancellation = cancellation;
@@ -475,6 +478,13 @@ public sealed class DefinitionReferenceDiscovery
         CancellationToken cancellation)
         => new(scope, credentials, cancellation);
 
+    /// <summary>Read only GAFs for bulk export. Loose documents are potential outputs, not inputs.</summary>
+    internal static DefinitionReferenceDiscovery UnpackInventory(
+        string scope,
+        Func<string, string?>? credentials,
+        CancellationToken cancellation) =>
+        new(scope, credentials, cancellation, gafOnly: true);
+
     /// <summary>Finds inbound references using exact typed physical identity.</summary>
     /// <param name="target">The physical resource to find.</param>
     /// <returns>References in the declared scope, never a project-wide claim.</returns>
@@ -525,7 +535,7 @@ public sealed class DefinitionReferenceDiscovery
         }
     }
 
-    private static IEnumerable<string> Enumerate(string scope, CancellationToken cancellation = default)
+    private IEnumerable<string> Enumerate(string scope, CancellationToken cancellation = default)
     {
         CheckPath(scope);
 
@@ -553,7 +563,9 @@ public sealed class DefinitionReferenceDiscovery
 
                 if (Directory.Exists(path))
                     pending.Push(path);
-                else if (AssetArchiveFormat.IsArchive(path) || Native(AssetImportPlan.InferType(path)))
+                else if (_gafOnly
+                    ? Path.GetExtension(path).Equals(".gaf", StringComparison.OrdinalIgnoreCase)
+                    : AssetArchiveFormat.IsArchive(path) || Native(AssetImportPlan.InferType(path)))
                     yield return path;
             }
     }
@@ -607,7 +619,7 @@ public sealed class DefinitionReferenceDiscovery
             using var zip = new ZipFile(new MemoryStream(bytes));
             bool encrypt = zip.Cast<ZipEntry>().Any(entry => entry.AESKeySize > 0);
             bool encrypted = zip.Cast<ZipEntry>().Any(entry => entry.IsCrypted);
-            var password = _snapshotPaths is null || encrypted ? _credentials(path) : null;
+            var password = encrypted || (!_gafOnly && _snapshotPaths is null) ? _credentials(path) : null;
 
             try
             {
@@ -740,7 +752,10 @@ public sealed class DefinitionReferenceDiscovery
                 content.Bytes,
                 (location, type, selector, stateMachine) =>
                 {
-                    var target = Resolve(location, type, selector, stateMachine);
+                    // Implicit keys belong to the exporting archive. An explicit reference
+                    // may still point at a sibling package or an external loose file.
+                    var target = Resolve(location, type, selector, stateMachine,
+                        archivePath: _gafOnly ? content.Location.Path : null);
                     return (target.Location, target.Bytes);
                 },
                 Found.Add,

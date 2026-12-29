@@ -92,7 +92,7 @@ public sealed partial class AssetEditorControl
         _grid.KeyDown += NavigateRows;
         _grid.ColumnHeaderMouseClick += (_, e) =>
         {
-            if (e.ColumnIndex < 0)
+            if (e.Button != MouseButtons.Left || e.ColumnIndex < 0)
                 return;
 
             var name = _grid.Columns[e.ColumnIndex].Name;

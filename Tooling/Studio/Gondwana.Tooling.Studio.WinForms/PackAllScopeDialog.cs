@@ -69,8 +69,9 @@ internal sealed class PackAllScopeDialog : Form
         layout.Controls.Add(Description($"Move loose assets from this Working Directory\n{directory}"));
         layout.Controls.Add(IncludeSubdirectories);
         layout.Controls.Add(Description(
-            "Leave unchecked to keep nested files in place. Studio still checks subdirectories for references " +
-            "to moved files. You’ll review all changes before anything moves."));
+            "Choose a GAF for files in the working directory. If you include subdirectories, each folder " +
+            "with files to move gets its own GAF, such as art\\art.gaf. One password choice applies to all " +
+            "new GAFs. Studio always checks nested references. Review changes before anything moves."));
         layout.Controls.Add(buttons);
         Controls.Add(layout);
         AcceptButton = choose;

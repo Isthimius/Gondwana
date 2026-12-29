@@ -122,6 +122,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
     private readonly ToolStripButton _addButton;
     private readonly ToolStripButton _replaceButton;
     private readonly ToolStripButton _renameButton;
+    private readonly ToolStripButton _moveButton;
     private readonly ToolStripButton _exportButton;
     private readonly ToolStripButton _deleteButton;
     private EditorDockWorkspace _workspace = null!;
@@ -158,13 +159,15 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         fileTools.Items.Add(new ToolStripSeparator());
         _addButton = AddButton(fileTools, "Add / Import", (_, _) => AddAsset());
         _replaceButton = AddButton(fileTools, "Replace", (_, _) => ReplaceSelectedAsset());
-        _renameButton = AddButton(fileTools, "Rename / Move…", (_, _) => RenameSelectedAsset());
+        _renameButton = AddButton(fileTools, "Rename…", (_, _) => RelocateSelectedAsset(rename: true));
+        _moveButton = AddButton(fileTools, "Move…", (_, _) => RelocateSelectedAsset(rename: false));
         _exportButton = AddButton(fileTools, "Export", (_, _) => ExportSelectedAsset());
         _deleteButton = AddButton(fileTools, "Delete", (_, _) => DeleteSelectedAsset());
         fileTools.SetCommandGlyph(_refreshButton, ToolbarGlyphs.EditingCommand.Reload);
         fileTools.SetCommandGlyph(_addButton, ToolbarGlyphs.EditingCommand.Import);
         fileTools.SetCommandGlyph(_replaceButton, ToolbarGlyphs.EditingCommand.Replace);
-        fileTools.SetCommandGlyph(_renameButton, ToolbarGlyphs.EditingCommand.Move);
+        fileTools.SetCommandGlyph(_renameButton, ToolbarGlyphs.EditingCommand.Rename);
+        fileTools.SetCommandGlyph(_moveButton, ToolbarGlyphs.EditingCommand.Move);
         fileTools.SetCommandGlyph(_deleteButton, ToolbarGlyphs.EditingCommand.Delete);
         fileTools.SetCommandGlyph(_exportButton, ToolbarGlyphs.EditingCommand.Export);
 
@@ -220,6 +223,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
             ReadOnly = true,
             AllowUserToAddRows = false,
             AllowUserToDeleteRows = false,
+            AllowUserToOrderColumns = true,
             AutoGenerateColumns = false,
             MultiSelect = false,
             RowHeadersVisible = false,
@@ -754,6 +758,17 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
     {
         ValidateRelocationPlan(plan);
         plan.Commit();
+
+        if (plan.Mappings is [var mapping] && mapping.Source.AssetEntryName is not null &&
+            mapping.Destination.AssetEntryName is { } name &&
+            string.Equals(mapping.Source.Path, FilePath, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(mapping.Destination.Path, FilePath, StringComparison.OrdinalIgnoreCase))
+        {
+            RefreshAfterDiskOperation($"Renamed to {name}. In-scope references updated.");
+            ((IArchiveEntrySelection)this).SelectEntry(new() { AssetType = mapping.Destination.AssetType, AssetName = name });
+            return;
+        }
+
         RefreshAfterDiskOperation("Move committed. In-scope references updated.");
     }
 
@@ -862,25 +877,27 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         SetStatus(status + " Committed disk operation; not locally undoable. Earlier history cleared.", MessageSeverity.Warning);
     }
 
-    private void RenameSelectedAsset()
+    private void RelocateSelectedAsset(bool rename)
     {
         var selected = GetSelectedRecord();
 
         if (selected is null)
             return;
 
-        if (IsDirty)
+        if (IsDirty || !File.Exists(FilePath))
         {
-            ThemedMessageBox.Show(this, "Save this archive before moving resources.", "Save required");
+            ThemedMessageBox.Show(this, "Save this archive before renaming or moving entries.", "Save required");
             return;
         }
 
-        AssetMoveDialog.Show(
-            this,
-            new(selected.AssetType, FilePath, selected.AssetName),
-            RelocationScope?.Invoke() ?? Path.GetDirectoryName(FilePath)!,
-            ApplyRelocation,
-            knownPasswords: new Dictionary<string, string?> { [FilePath] = _assetsFile.Password });
+        var source = new AssetLocation(selected.AssetType, FilePath, selected.AssetName);
+        var scope = RelocationScope?.Invoke() ?? Path.GetDirectoryName(FilePath)!;
+        var passwords = new Dictionary<string, string?> { [FilePath] = _assetsFile.Password };
+
+        if (rename)
+            AssetMoveDialog.ShowRename(this, source, scope, ApplyRelocation, passwords);
+        else
+            AssetMoveDialog.Show(this, source, scope, ApplyRelocation, knownPasswords: passwords);
     }
 
     /// <summary>Exports a copy without changing archive ownership, dirty state, or notifications.</summary>
@@ -1063,6 +1080,7 @@ public sealed partial class AssetEditorControl : UserControl, IEditorStatusSourc
         _addButton.Enabled = true;
         _replaceButton.Enabled = hasSelection;
         _renameButton.Enabled = hasSelection;
+        _moveButton.Enabled = hasSelection;
         _exportButton.Enabled = hasSelection;
         _deleteButton.Enabled = hasSelection;
     }

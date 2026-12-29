@@ -35,7 +35,7 @@ public sealed partial class MainForm
 
     internal async Task<IDisposable?> PrepareConsoleMutation(string command, string directory, CancellationToken token)
     {
-        if (_disposed || _cliMutation || _packAllProgress is not null || _savingAll || _documents.Any(document => document.Saves.Busy) ||
+        if (_disposed || _cliMutation || _packageProgress is not null || _savingAll || _documents.Any(document => document.Saves.Busy) ||
             !string.Equals(directory, Browser.WorkingDirectory, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Studio is busy or its working directory changed. Retry the command.");
 

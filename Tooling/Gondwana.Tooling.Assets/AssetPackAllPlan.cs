@@ -3,7 +3,7 @@ using ICSharpCode.SharpZipLib.Zip;
 
 namespace Gondwana.Tooling.Assets;
 
-/// <summary>Reviews a single move of active loose definitions and their local media into an ordinary GAF.</summary>
+/// <summary>Reviews one transaction that packs active loose definitions and their media by directory.</summary>
 public sealed class AssetPackAllPlan
 {
     private readonly DefinitionReferenceDiscovery _scan;
@@ -14,8 +14,11 @@ public sealed class AssetPackAllPlan
         Destination = destination;
     }
 
-    /// <summary>Absolute destination path. Planning never creates or modifies it.</summary>
+    /// <summary>The root output, or the first nested output when only subdirectories contribute files.</summary>
     public string Destination { get; }
+
+    /// <summary>All archives receiving loose files, with the root first when used. Planning writes nothing.</summary>
+    public IReadOnlyList<string> Destinations { get; private init; } = [];
 
     /// <summary>The transaction to commit after review, or null if there are no active loose definitions.</summary>
     public AssetRelocationPlan? Relocation { get; private init; }
@@ -51,9 +54,9 @@ public sealed class AssetPackAllPlan
 
     /// <summary>Plans a recursive batch without modifying files, opening editors or registering engine resources.</summary>
     /// <param name="scope">Working directory whose definitions and inbound references should be inspected.</param>
-    /// <param name="archivePath">New or existing GAF. Only exact typed matches can be replaced.</param>
+    /// <param name="archivePath">New or existing GAF for root files. Each participating subdirectory gets its own namesake GAF.</param>
     /// <param name="activeDefinitionTypes">Native document types with active editor registrations.</param>
-    /// <param name="credentials">Password provider for protected archives and the new destination.</param>
+    /// <param name="credentials">Password provider for protected archives and each new destination.</param>
     /// <param name="encryptEmptyArchive">Known protection setting for an existing, empty destination.</param>
     /// <param name="cancellation">Cancels the scan or plan before any files change.</param>
     /// <returns>A reviewable plan. Resolve outside loose dependencies before retrying.</returns>
@@ -68,11 +71,11 @@ public sealed class AssetPackAllPlan
 
     /// <summary>Plans a batch without modifying files, opening editors or registering engine resources.</summary>
     /// <param name="scope">Working directory whose definitions and inbound references should be inspected.</param>
-    /// <param name="archivePath">New or existing GAF. Only exact typed matches can be replaced.</param>
+    /// <param name="archivePath">New or existing GAF for root files. Each participating subdirectory gets its own namesake GAF.</param>
     /// <param name="activeDefinitionTypes">Native document types with active editor registrations.</param>
     /// <param name="includeSubdirectories">Allow nested loose definitions and media to move.
     /// The full working directory is always checked for references to moved files.</param>
-    /// <param name="credentials">Password provider for protected archives and the new destination.</param>
+    /// <param name="credentials">Password provider for protected archives and each new destination.</param>
     /// <param name="encryptEmptyArchive">Known protection setting for an existing, empty destination.</param>
     /// <param name="cancellation">Cancels the scan or plan before any files change.</param>
     /// <returns>A reviewable plan. Resolve outside loose dependencies before retrying.</returns>
@@ -102,14 +105,12 @@ public sealed class AssetPackAllPlan
 
         string? Password(string path)
         {
-            bool target = DefinitionReferenceDiscovery.Paths.Equals(path, destination);
-
-            if (target && !existing)
+            if (!File.Exists(path))
                 return credentials?.Invoke(path);
 
             using var zip = new ZipFile(path);
 
-            if (target && zip.Count == 0 && encryptEmptyArchive.HasValue)
+            if (DefinitionReferenceDiscovery.Paths.Equals(path, destination) && zip.Count == 0 && encryptEmptyArchive.HasValue)
             {
                 var password = credentials?.Invoke(path);
 
@@ -139,9 +140,8 @@ public sealed class AssetPackAllPlan
         var skipped = loose.Where(location => !active.Contains(location.AssetType)).ToArray();
         var preview = new List<string>
         {
-            $"Destination: {destination}",
             includeSubdirectories
-                ? "Move files from the working directory and its subdirectories."
+                ? "Move files into a separate GAF for each directory with selected content."
                 : "Move files from the working directory only. Nested references are still checked.",
             $"Loose definitions: {selected.Length}. Skipped (inactive editor): {skipped.Length}."
         };
@@ -160,8 +160,20 @@ public sealed class AssetPackAllPlan
             };
         }
 
-        AssetLocation Packed(AssetLocation source) => new(
-            source.AssetType, destination, Path.GetRelativePath(scan.Scope, source.Path).Replace('\\', '/'));
+        var outputs = new Dictionary<string, string>(DefinitionReferenceDiscovery.Paths);
+
+        AssetLocation Packed(AssetLocation source)
+        {
+            var directory = Path.GetDirectoryName(source.Path)!;
+            var archive = InRoot(source.Path)
+                ? destination
+                : Path.Combine(directory, Path.GetFileName(directory) + ".gaf");
+
+            if (!outputs.TryAdd(archive, directory) && !DefinitionReferenceDiscovery.Paths.Equals(outputs[archive], directory))
+                throw new InvalidDataException($"Choose a different root GAF. A subdirectory already targets {destination}.");
+
+            return new(source.AssetType, archive, Path.GetFileName(source.Path));
+        }
 
         // Discover referenced media only after the complete set of incoming documents is visible.
         foreach (var document in selected)
@@ -206,13 +218,20 @@ public sealed class AssetPackAllPlan
             .Select(source => new ReferenceRelocation(source, Packed(source)))
             .ToArray();
 
+        var destinations = outputs.Keys
+            .OrderByDescending(path => DefinitionReferenceDiscovery.Paths.Equals(path, destination))
+            .ThenBy(path => path, StringComparer.Ordinal)
+            .ToArray();
+
+        foreach (var path in destinations)
+            preview.Add($"Destination: {path}");
+
         foreach (var group in mappings.GroupBy(mapping => mapping.Source.AssetType).OrderBy(group => group.Key))
             preview.Add($"{group.Key}: {group.Count()}");
 
         sources.UnionWith(media);
-        var relocation = existing
-            ? AssetRelocationPlan.CreateArchiveMove(scan, destination, mappings, sources, encryptEmptyArchive, cancellation)
-            : AssetRelocationPlan.Create(scan, mappings, Password, cancellation);
+        var relocation = AssetRelocationPlan.CreateArchiveMove(
+            scan, destination, mappings, sources, encryptEmptyArchive, cancellation, Password);
 
         preview.Add($"Original files to remove: {relocation.RetiredFiles.Count}. Entries to replace: {relocation.ReplacementCount}.");
 
@@ -225,8 +244,9 @@ public sealed class AssetPackAllPlan
 
         preview.AddRange(relocation.Preview);
 
-        return new(scan, destination)
+        return new(scan, destinations[0])
         {
+            Destinations = Array.AsReadOnly(destinations),
             DefinitionCount = selected.Length,
             SkippedDefinitionCount = skipped.Length,
             MediaCount = media.Count,

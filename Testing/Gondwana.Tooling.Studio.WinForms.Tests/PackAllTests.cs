@@ -44,8 +44,9 @@ public sealed partial class CompositionTests
         int index = file.DropDownItems.IndexOf(item);
         Assert.Equal("Save &As…", file.DropDownItems[index - 2].Text);
         Assert.IsType<ToolStripSeparator>(file.DropDownItems[index - 1]);
-        Assert.IsType<ToolStripSeparator>(file.DropDownItems[index + 1]);
-        Assert.Equal("Reload document from disk", file.DropDownItems[index + 2].Text);
+        Assert.Equal("Unpack All", file.DropDownItems[index + 1].Text);
+        Assert.IsType<ToolStripSeparator>(file.DropDownItems[index + 2]);
+        Assert.Equal("Reload document from disk", file.DropDownItems[index + 3].Text);
         string? selected = null;
         studio.PackAllDestination = options =>
         {
@@ -290,13 +291,58 @@ public sealed partial class CompositionTests
         Assert.False(AwaitUi(studio.PackAllAsync()));
     });
 
+    [Fact]
+    public void PackAllReviewsRootAndNestedOutputsTogetherAndChoosesProtectionOnce() => RunSta(root =>
+    {
+        var child = Directory.CreateDirectory(Path.Combine(root, "actors")).FullName;
+        var destination = Path.Combine(root, "game.gaf");
+        var nested = Path.Combine(child, "actors.gaf");
+        var serializer = SpriteDefinitionSerializer.Instance;
+        serializer.Save(Path.Combine(root, "tower.gspr"), new SpriteDefinition { Key = "tower" });
+        serializer.Save(Path.Combine(child, "guard.gspr"), new SpriteDefinition { Key = "guard" });
+        using var studio = PackAllHost(root);
+        studio.PackAllDestination = options =>
+        {
+            options.IncludeSubdirectories.Checked = true;
+            return destination;
+        };
+
+        int prompts = 0;
+        studio.NewArchiveProtection = () =>
+        {
+            prompts++;
+            return (true, "secret");
+        };
+
+        int reviews = 0;
+        studio.ReviewPackAll = preview =>
+        {
+            reviews++;
+            var text = Assert.Single(preview.Controls.OfType<ValidationTextBox>()).Text;
+            Assert.Contains(destination, text);
+            Assert.Contains(nested, text);
+            Assert.Equal("Move files to GAFs", PackAllButton(preview).Text);
+            return DialogResult.OK;
+        };
+
+        Assert.True(AwaitUi(studio.PackAllAsync()));
+        Assert.Equal(1, prompts);
+        Assert.Equal(1, reviews);
+        Assert.Equal(destination, Assert.Single(studio.Documents).Document.Path());
+        using var game = StudioArchiveSnapshot.Open(destination, "secret");
+        using var actors = StudioArchiveSnapshot.Open(nested, "secret");
+        Assert.Equal("tower.gspr", Assert.Single(game.Archive.GetAllEntries()).AssetName);
+        Assert.Equal("guard.gspr", Assert.Single(actors.Archive.GetAllEntries()).AssetName);
+    });
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void PackAllReopensAndLoadsTheMovedGameWithoutItsLooseInputs(bool video) => RunSta(root =>
     {
         var content = Directory.CreateDirectory(Path.Combine(root, "input")).FullName;
-        var destination = Path.Combine(root, "game.gaf");
+        var rootPath = Path.Combine(root, "game.gaf");
+        var destination = Path.Combine(content, "input.gaf");
         var clip = Path.Combine(content, "intro.mp4");
         var videoDocument = Path.Combine(content, "intro.gvid");
         var unrelated = Path.Combine(root, "unused.png");
@@ -348,7 +394,7 @@ public sealed partial class CompositionTests
             studio.PackAllDestination = options =>
             {
                 options.IncludeSubdirectories.Checked = true;
-                return destination;
+                return rootPath;
             };
 
             var ownerThread = Environment.CurrentManagedThreadId;
@@ -363,6 +409,7 @@ public sealed partial class CompositionTests
                 Assert.Equal(ownerThread, Environment.CurrentManagedThreadId);
                 Assert.Equal(1, ++reviews);
                 var text = Assert.Single(preview.Controls.OfType<ValidationTextBox>()).Text;
+                Assert.Contains(destination, text);
                 Assert.Equal(!video, text.Contains("Keep loose:"));
                 Assert.True(PackAllButton(preview).Enabled);
                 return DialogResult.OK;
@@ -385,17 +432,23 @@ public sealed partial class CompositionTests
 
             Assert.True(AwaitUi(move));
             Assert.Equal(1, reviews);
+            Assert.False(File.Exists(rootPath));
             Assert.Equal(destination, Assert.Single(studio.Documents).Document.Path());
             Assert.True(File.Exists(unrelated));
             Assert.Equal(!video, File.Exists(videoDocument));
             Assert.Equal(!video, File.Exists(clip));
-            Assert.Equal(video ? 0 : 2, Directory.GetFiles(content).Length);
-            var group = studio.Browser.Tree.Nodes[0].Nodes["gaf"]!;
+            Assert.Equal(video ? 1 : 3, Directory.GetFiles(content).Length);
+            var input = studio.Browser.Tree.Nodes[0].Nodes.Cast<TreeNode>()
+                .Single(node => node.Tag is DirectoryInfo info && info.FullName == content);
+            input.Expand();
+            var group = input.Nodes["gaf"]!;
             Assert.Contains(group.Nodes.Cast<TreeNode>(), node => Equals(node.Tag, destination));
         }
 
+        var portable = Path.Combine(root, "input.gaf");
+        File.Move(destination, portable);
         Directory.Move(content, content + "-retired");
-        using var saved = StudioArchiveSnapshot.Open(destination, null);
+        using var saved = StudioArchiveSnapshot.Open(portable, null);
         var entries = saved.Archive.GetAllEntries().ToArray();
         Assert.Single(entries, entry => entry.AssetType == AssetTypes.Image);
         Assert.Single(entries, entry => entry.AssetType == AssetTypes.Audio);
@@ -409,7 +462,7 @@ public sealed partial class CompositionTests
             var tower = SpriteManager.Instance.GetTemplate("pack.tower");
             Assert.NotNull(tower);
             Assert.Same(Assert.Single(loaded.Tilesheets), tower.Frame.Tilesheet);
-            Assert.Equal("input/click.wav", Assert.Single(Assert.Single(loaded.AudioDefinitions).Resources).AssetEntryName);
+            Assert.Equal("click.wav", Assert.Single(Assert.Single(loaded.AudioDefinitions).Resources).AssetEntryName);
 
             foreach (string id in new[] { "pack.main", "pack.harbor" })
             {
@@ -417,8 +470,8 @@ public sealed partial class CompositionTests
                 Assert.Same(tower, Assert.Single(SpriteManager.Instance.AllSprites, sprite => sprite.SceneLayer.Scene == scene).Template);
                 var source = Assert.Single(serializers.Scenes.FromScene(scene).SpriteSources);
                 Assert.Equal("pack.tower", source.TemplateKey);
-                Assert.Equal(destination, source.AssetsFilePath);
-                Assert.Equal("input/actors.gspr", source.AssetEntryName);
+                Assert.Equal(portable, source.AssetsFilePath);
+                Assert.Equal("actors.gspr", source.AssetEntryName);
             }
         }
         finally
