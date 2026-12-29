@@ -337,28 +337,43 @@ public static class ToolingAppearance
                         if (e.Node is null)
                             return;
 
+                        const TextFormatFlags labelFlags = TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+                        var font = e.Node.NodeFont ?? tree.Font;
+                        var bounds = e.Bounds;
+
+                        // WinForms measures OwnerDrawText using the tree font and treats '&' as
+                        // a mnemonic. Reserve the full literal label width in the actual font.
+                        if (e.Node.NodeFont is not null || e.Node.Text.Contains('&'))
+                        {
+                            var measured = TextRenderer.MeasureText(
+                                e.Graphics,
+                                e.Node.Text,
+                                font,
+                                new Size(int.MaxValue, int.MaxValue),
+                                labelFlags);
+
+                            bounds.Width = Math.Max(bounds.Width, measured.Width);
+                        }
+
                         bool selected = e.Node == tree.SelectedNode && (tree.Focused || !tree.HideSelection);
                         using var brush = new SolidBrush(selected ? Palette.Selection : Palette.Background);
 
-                        e.Graphics.FillRectangle(brush, e.Bounds);
+                        e.Graphics.FillRectangle(brush, bounds);
 
-                        // The native TreeView has already measured the label. Additional GDI
-                        // padding can clip the last glyph, especially at larger display scales.
                         TextRenderer.DrawText(
                             e.Graphics,
                             e.Node.Text,
-                            e.Node.NodeFont ?? tree.Font,
-                            e.Bounds,
+                            font,
+                            bounds,
                             !tree.Enabled ? Palette.DisabledForeground :
                             selected ? Palette.SelectionForeground :
                             e.Node.ForeColor.IsEmpty ? tree.ForeColor : e.Node.ForeColor,
-                            TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter |
-                            TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+                            labelFlags | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
 
                         if (selected && tree.Focused)
                             ControlPaint.DrawFocusRectangle(
                                 e.Graphics,
-                                e.Bounds,
+                                bounds,
                                 Palette.SelectionForeground,
                                 Palette.Selection);
                     };

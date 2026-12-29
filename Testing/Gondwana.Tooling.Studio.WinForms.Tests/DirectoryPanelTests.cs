@@ -174,6 +174,54 @@ public sealed partial class CompositionTests
     });
 
     [Fact]
+    public void BrowserPaintsTheEntireAnimationLabelAtEveryIconSize() => RunSta(directory =>
+    {
+        using var panel = new DirectoryPanel(_ => { });
+        panel.SetDirectory(directory);
+        var tree = panel.Tree;
+        ToolingAppearance.Apply(tree);
+        var node = tree.Nodes[0].Nodes["gani"]!;
+        Assert.Equal("Animations & State Machines (.gani)", node.Text);
+        var drawNode = typeof(TreeView).GetMethod("OnDrawNode", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        const TextFormatFlags flags = TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding |
+                                      TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter;
+
+        foreach (var size in Enum.GetValues<NavigationIconSize>())
+        {
+            panel.ApplyIconSize(size);
+            tree.SelectedNode = null;
+            using var expected = new Bitmap(1024, tree.ItemHeight);
+            using var actual = new Bitmap(expected.Width, expected.Height);
+            using var reference = Graphics.FromImage(expected);
+            using var graphics = Graphics.FromImage(actual);
+            reference.Clear(tree.BackColor);
+            graphics.Clear(tree.BackColor);
+            TextRenderer.DrawText(reference, node.Text, tree.Font, new Rectangle(Point.Empty, expected.Size), tree.ForeColor, flags);
+
+            // Reproduce a narrow OwnerDrawText rectangle even if this machine's font
+            // padding happens to compensate for the missing ampersand width.
+            int end = TextRenderer.MeasureText(graphics, node.Text[..^1], tree.Font, actual.Size, flags).Width;
+            int width = Math.Min(end, TextRenderer.MeasureText(node.Text, tree.Font).Width);
+            var bounds = new Rectangle(0, 0, width, tree.ItemHeight);
+            drawNode.Invoke(tree, [new DrawTreeNodeEventArgs(graphics, node, bounds, TreeNodeStates.Default)]);
+
+            bool foundClosingParenthesis = false;
+
+            for (int x = width; x < actual.Width; x++)
+            {
+                for (int y = 0; y < actual.Height; y++)
+                {
+                    var pixel = expected.GetPixel(x, y);
+                    Assert.Equal(pixel, actual.GetPixel(x, y));
+                    foundClosingParenthesis |= x >= end && pixel.ToArgb() != tree.BackColor.ToArgb();
+                }
+            }
+
+            Assert.True(foundClosingParenthesis, $"Missing closing parenthesis at {size} icon size.");
+        }
+    });
+
+    [Fact]
     public void BrowserTargetsPhysicalGafOrLooseFileAndClearsStaleActions() => RunSta(directory =>
     {
         string path = Path.Combine(directory, "game.GAF");
