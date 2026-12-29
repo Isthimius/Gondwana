@@ -125,6 +125,30 @@ public sealed partial class SemanticAssetPackTests
     }
 
     [Fact]
+    public void UnpackRewritesSharedAndDistinctTargetsInOneDocument()
+    {
+        var sheets = new[] { Sheet("wall", ""), Sheet("gate", ""), Sheet("tower", "") };
+        sheets[0].Image = new() { AssetEntryName = "shared.png" };
+        sheets[1].Image = new() { AssetEntryName = "shared.png" };
+        sheets[2].Image = new() { AssetEntryName = "tower.png" };
+        var serializer = TilesheetDefinitionSerializer.Instance;
+        var json = serializer.ToDocumentJson(new() { Definitions = [.. sheets] });
+        Archive(
+            (AssetTypes.TilesheetDefinition, "tiles.gts", Encoding.UTF8.GetBytes(json)),
+            (AssetTypes.Image, "shared.png", [1]),
+            (AssetTypes.Image, "tower.png", [2]),
+            (AssetTypes.Image, "unrelated.png", [3]));
+
+        AssetUnpackPlan.Create(Output).Commit();
+
+        var root = Path.GetDirectoryName(Output)!;
+        var copy = serializer.FromDocumentJson(File.ReadAllText(Path.Combine(root, "tiles.gts")));
+        Assert.Equal(new[] { "shared.png", "shared.png", "tower.png" }, copy.Definitions.Select(sheet => sheet.Image.FilePath));
+        Assert.All(copy.Definitions, sheet => Assert.Null(sheet.Image.AssetEntryName));
+        Assert.Equal(new byte[] { 3 }, File.ReadAllBytes(Path.Combine(root, "unrelated.png")));
+    }
+
+    [Fact]
     public void UnpackAllRollsBackAcrossFoldersIncludingEncryptedPackages()
     {
         Archive((AssetTypes.Misc, "existing.txt", [1]));

@@ -35,6 +35,11 @@ internal sealed class AssetUnpackPlan
         // One mapping set lets loose copies refer to each other across the per-directory
         // packages. An archive reached only as a dependency is never selected for export.
         scan.Analyze();
+        var bySource = mappings.ToDictionary(mapping => DefinitionReferenceDiscovery.Key(mapping.Source));
+        var references = scan.References.ToLookup(
+            reference => DefinitionReferenceDiscovery.Key(reference.Document),
+            reference => DefinitionReferenceDiscovery.Key(reference.Target));
+
         var dependencies = scan.Files.Keys.ToHashSet(DefinitionReferenceDiscovery.Paths);
         var targets = new HashSet<string>(StringComparer.Ordinal);
 
@@ -47,8 +52,14 @@ internal sealed class AssetUnpackPlan
             if (Directory.Exists(target) || (File.Exists(target) && AssetArchiveFormat.IsArchive(target)))
                 throw new IOException($"Cannot unpack over an archive or directory: {target}.");
 
-            var content = scan.Contents[DefinitionReferenceDiscovery.Key(mapping.Source)];
-            var bytes = content.Document?.Relocate(mapping.Source, mapping.Destination, mappings,
+            // The relocator checks mappings pairwise. Validate only this document's
+            // exported dependencies, once per physical target even if several members share it.
+            var key = DefinitionReferenceDiscovery.Key(mapping.Source);
+            var content = scan.Contents[key];
+            var bytes = content.Document?.Relocate(
+                mapping.Source,
+                mapping.Destination,
+                references[key].Distinct().Where(bySource.ContainsKey).Select(id => bySource[id]),
                 requireAllMappings: false) ?? content.Bytes;
 
             if (!targets.Add(target))
@@ -56,7 +67,6 @@ internal sealed class AssetUnpackPlan
                 plan._preview.Add($"Reuse identical bytes: {mapping.Source} → {target}");
                 continue;
             }
-
 
             bool exists = File.Exists(target);
 
