@@ -5,7 +5,7 @@ using Gondwana.Tooling.Studio.Shared.WinForms.Theming;
 namespace Gondwana.Tooling.Studio.Assets.WinForms;
 
 /// <summary>Common review and credential prompts for physical asset operations.</summary>
-internal static class AssetOperationDialog
+public static class AssetOperationDialog
 {
     /// <summary>Creates a per-operation credential provider without sharing passwords between archives.</summary>
     /// <param name="owner">Dialog owner.</param>
@@ -62,7 +62,14 @@ internal static class AssetOperationDialog
         return preview.ShowDialog(owner) == DialogResult.OK && blocker is null;
     }
 
-    internal static Form CreateReview(string title, IEnumerable<string> lines, string action, int dpi, string? blocker = null)
+    /// <summary>Creates a review window for a host-managed asset operation, with Cancel as the default.</summary>
+    /// <param name="title">Window caption.</param>
+    /// <param name="lines">Prepared changes to display.</param>
+    /// <param name="action">Label for the explicit confirmation button.</param>
+    /// <param name="dpi">Host display resolution.</param>
+    /// <param name="blocker">Optional reason confirmation is unavailable.</param>
+    /// <returns>A review dialog owned and disposed by the caller.</returns>
+    public static Form CreateReview(string title, IEnumerable<string> lines, string action, int dpi, string? blocker = null)
     {
         var preview = new Form();
         ConfigureReview(preview, title, lines, action, dpi, blocker);

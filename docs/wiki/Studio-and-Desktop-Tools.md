@@ -206,7 +206,7 @@ Drag a loose file from Studio’s **Working Directory**, the standalone **Asset 
 - **Move…** updates references within the receiving editor’s scope, saves to disk and removes only the selected loose files after successful writes. Save the archive and close other authoring documents first. Move clears archive Undo history.
 - Matching types and destination names trigger a warning. Review **Add and replace** or **Move and replace** before confirming. **Cancel** leaves files unchanged.
 
-**Export** writes a copy immediately. **Rename / Move…** and **Delete** review a scope and commit to disk. **Save As** copies and rebases outgoing references without changing inbound references to the original.
+**Export** writes a copy immediately. Drag a grid header to reorder columns. **Rename…** (also on the right-click menu and **F2**), **Move…** and **Delete** review a scope and commit to disk. Studio also offers [Pack All](Gondwana-Studio#pack-all) and [Unpack All](Gondwana-Studio#unpack-all) under **File**. **Save As** copies and rebases outgoing references without changing inbound references to the original.
 
 See [Assets Files](Assets-Files) for the workflow overview and [Reference Relocation](Reference-Relocation#shared-tooling-and-safety) for discovery, transactions, credentials, and intentional limitations. CLI adapters use those same shared planners, rather than UI code.
 

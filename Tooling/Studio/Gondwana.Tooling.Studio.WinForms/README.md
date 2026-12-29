@@ -249,21 +249,37 @@ The existing reference-aware relocation transaction rewrites discovered referenc
 within that scope and retires the original file; logical definition keys are
 unchanged. Existing destinations and case-only renames are rejected. Packed entry
 nodes do not offer this physical-file command; use the archive editor's
-**Rename / Move…** for individual entries. References outside the selected scope
+**Rename…** (toolbar, context menu or **F2**) or **Move…** for individual entries.
+Drag grid headers to reorder columns. References outside the selected scope
 and arbitrary game code are not rewritten.
+
+Use **Open directory** on the Working Directory toolbar to open File Explorer.
+Right-click a loose file and choose **Add to .GAF** to select an existing GAF.
+**Add…** keeps the original and stages the copy until Save. **Move…** commits
+the change to disk after reviewing references.
 
 ## Pack All
 
 **File → Pack All** moves loose native definitions and their referenced local
 media from the Working Directory into a new or existing GAF. **Include
 subdirectories** starts unchecked. Check it to move nested definitions and
-their media. Studio checks nested references in either case and shows any
+their media into a separate `<folder>/<folder>.gaf` for each participating
+subdirectory. The chosen GAF receives only root files. Empty folders produce
+no archive. Studio checks nested references in either case and shows any
 updates or loose dependencies in the review. Save and close
 other documents first. Check the files to remove, references to update and any
 exact replacements before confirming. The move commits directly to disk and
-opens or reloads the destination. Use **Add / Import → Add** to keep originals.
+opens the root or first participating archive. Use **Add / Import → Add** to keep originals.
 See the [Pack All walkthrough](../../../docs/wiki/Gondwana-Studio.md#pack-all)
 for scope, video support and recovery.
+
+## Unpack All
+
+**File → Unpack All** writes loose copies beside each GAF in the working
+directory and its subdirectories. Right-click a GAF and choose **Unpack** for
+one archive. The [review](../../../docs/wiki/Gondwana-Studio.md#unpack-all)
+shows replacements and how filename conflicts are resolved. Extracted
+definitions point at the corresponding loose copies. The GAFs remain intact.
 
 ## Editing packed definitions
 

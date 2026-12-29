@@ -1,6 +1,8 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Gondwana.Assets;
+using Gondwana.Tooling.Assets;
 using Gondwana.Tooling.Studio.Shared.WinForms;
 using Gondwana.Tooling.Studio.Shared.WinForms.Dpi;
 using Gondwana.Tooling.Studio.Shared.WinForms.Navigation;
@@ -29,6 +31,8 @@ public sealed partial class DirectoryPanel : UserControl
     internal NavigationIconSize IconSize => _sizing.Size ?? NavigationIconSize.Small;
     private readonly ContextMenuStrip _fileMenu = new();
     private readonly ToolStripMenuItem _renameFileItem = new("Rename file…");
+    private readonly ToolStripMenuItem _unpackItem = new("Unpack");
+    private readonly ToolStripMenuItem _addToGafItem = new("Add to .GAF");
     private readonly ContextMenuStrip _categoryMenu = new();
     private string? _menuCategoryFormat;
     private string? _menuCategoryDirectory;
@@ -37,6 +41,8 @@ public sealed partial class DirectoryPanel : UserControl
     private AssetLocation? _activeDocumentLocation;
     internal event Action<PackedAssetNodeIdentity>? PackedFileActivated;
     internal event Action<string>? RenameFileRequested;
+    internal event Action<string>? UnpackRequested;
+    internal event Action<string>? AddToGafRequested;
     internal event Action<AssetLocation, string>? CliRequested;
     internal event Action? CliDiagnosticsRequested;
     private CancellationTokenSource _archiveRefresh = new();
@@ -49,6 +55,15 @@ public sealed partial class DirectoryPanel : UserControl
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Action<string> OpenExternal { get; set; }
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal Action<string> OpenDirectory { get; set; } = path =>
+    {
+        if (!Directory.Exists(path))
+            throw new DirectoryNotFoundException($"Cannot find the working directory {path}.");
+
+        using var explorer = Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+    };
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Func<string, string?> ResolveFormat { get; init; } = StudioDocument.FormatFor;
@@ -163,6 +178,21 @@ public sealed partial class DirectoryPanel : UserControl
         ToolbarGlyphs.SetEditingGlyph(_renameFileItem, ToolbarGlyphs.EditingCommand.Rename);
         _fileMenu.Items.Add(_renameFileItem);
 
+        _unpackItem.Click += (_, _) =>
+        {
+            if (_menuPath is { } path && IsGaf(path) && File.Exists(path))
+                UnpackRequested?.Invoke(path);
+        };
+        _addToGafItem.Click += (_, _) =>
+        {
+            if (_menuPath is { } path && !AssetArchiveFormat.IsArchive(path) && File.Exists(path))
+                AddToGafRequested?.Invoke(path);
+        };
+        ToolbarGlyphs.SetEditingGlyph(_unpackItem, ToolbarGlyphs.EditingCommand.Export);
+        ToolbarGlyphs.SetEditingGlyph(_addToGafItem, ToolbarGlyphs.EditingCommand.Import);
+        _fileMenu.Items.Add(_unpackItem);
+        _fileMenu.Items.Add(_addToGafItem);
+
         foreach (var title in new[] { "Find References", "Show Dependencies", "Show Dependents" })
         {
             var item = _fileMenu.Items.Add(
@@ -234,11 +264,16 @@ public sealed partial class DirectoryPanel : UserControl
         var tools = new ToolStrip
         {
             Dock = DockStyle.Top,
+            LayoutStyle = ToolStripLayoutStyle.Flow,
+            CanOverflow = false,
             GripStyle = ToolStripGripStyle.Hidden
         };
 
         var directoryButton = tools.Items.Add("Directory…", null, (_, _) => ChooseDirectoryRequested?.Invoke());
         ToolbarGlyphs.SetFileOperationGlyph(directoryButton, "folder");
+        var openButton = tools.Items.Add("Open directory", null, (_, _) => OpenWorkingDirectory());
+        openButton.ToolTipText = "Open the working directory in File Explorer";
+        ToolbarGlyphs.SetFileOperationGlyph(openButton, "open");
         ToolbarGlyphs.AddEditingButton(tools, "Refresh", ToolbarGlyphs.EditingCommand.Reload, (_, _) => RefreshDirectory());
         ToolbarGlyphs.AddEditingButton(tools, "CLI Project diagnostics", ToolbarGlyphs.EditingCommand.Analyze,
             (_, _) => CliDiagnosticsRequested?.Invoke());
@@ -265,6 +300,19 @@ public sealed partial class DirectoryPanel : UserControl
             if (e.Button == MouseButtons.Left && e.Node is not null)
                 ActivateNode(e.Node);
         };
+    }
+
+    private void OpenWorkingDirectory()
+    {
+        try
+        {
+            OpenDirectory(WorkingDirectory);
+        }
+        catch (Exception ex) when (ex is ExternalException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            _log($"Error: Cannot open {WorkingDirectory} in File Explorer: {ex.Message}");
+            ThemedMessageBox.Show(this, ex.Message, "Open directory", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     /// <summary>Normalizes the browser root and refreshes its contents on the UI thread.</summary>
@@ -661,6 +709,8 @@ public sealed partial class DirectoryPanel : UserControl
         return true;
     }
 
+    private static bool IsGaf(string path) => Path.GetExtension(path).Equals(".gaf", StringComparison.OrdinalIgnoreCase);
+
     internal bool PrepareFileMenu(TreeNode node)
     {
         _categoryMenu.Close();
@@ -670,6 +720,8 @@ public sealed partial class DirectoryPanel : UserControl
         _menuPath = null;
         _menuPacked = null;
         _renameFileItem.Visible = false;
+        _unpackItem.Visible = false;
+        _addToGafItem.Visible = false;
         Tree.SelectedNode = node;
 
         if (node.Tag is PackedAssetNodeIdentity packed)
@@ -685,9 +737,12 @@ public sealed partial class DirectoryPanel : UserControl
             return false;
 
         _menuPath = path;
-        _renameFileItem.Visible = File.Exists(path);
+        bool exists = File.Exists(path);
+        _renameFileItem.Visible = exists;
+        _unpackItem.Visible = exists && IsGaf(path);
+        _addToGafItem.Visible = exists && !AssetArchiveFormat.IsArchive(path);
         _fileMenu.Items[0].Visible = ResolveFormat(path) is not null;
-        _fileMenu.Items[1].Visible = !Path.GetExtension(path).Equals(".gaf", StringComparison.OrdinalIgnoreCase);
+        _fileMenu.Items[1].Visible = !IsGaf(path);
 
         return true;
     }
@@ -734,6 +789,10 @@ public sealed partial class DirectoryPanel : UserControl
 
             AddSharedIcon(images, "directory", "icons8-folder.png");
             AddSharedIcon(images, "directory-open", "icons8-opened-folder.png");
+            AddSharedIcon(images, "misc-image", AssetTypeIcons.FileName(AssetTypes.Image));
+            AddSharedIcon(images, "misc-audio", AssetTypeIcons.FileName(AssetTypes.Audio));
+            AddSharedIcon(images, "misc-video", AssetTypeIcons.FileName(AssetTypes.Video));
+            AddSharedIcon(images, "misc-document", "icons8-create-document.png");
 
             foreach (var category in _categories)
                 AddIcon(

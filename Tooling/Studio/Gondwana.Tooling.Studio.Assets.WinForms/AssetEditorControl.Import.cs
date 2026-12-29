@@ -13,7 +13,11 @@ public sealed partial class AssetEditorControl
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Func<Form, DialogResult> ReviewImportPreview { get; set; }
 
-    // Drops and both toolbar commands share the same two confirmations.
+    /// <summary>Reviews adding or moving a loose file selected in the host's Working Directory.</summary>
+    /// <param name="path">The full path of the loose file.</param>
+    public void ReviewImport(string path) => ReviewFiles([path]);
+
+    // Directory commands, drops and both toolbar commands share the same two confirmations.
     private void ReviewFiles(string[] paths, AssetsFileEntry? target = null)
     {
         try

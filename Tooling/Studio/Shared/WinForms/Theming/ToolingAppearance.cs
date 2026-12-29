@@ -342,15 +342,18 @@ public static class ToolingAppearance
 
                         e.Graphics.FillRectangle(brush, e.Bounds);
 
+                        // The native TreeView has already measured the label. Additional GDI
+                        // padding can clip the last glyph, especially at larger display scales.
                         TextRenderer.DrawText(
                             e.Graphics,
                             e.Node.Text,
-                            tree.Font,
+                            e.Node.NodeFont ?? tree.Font,
                             e.Bounds,
                             !tree.Enabled ? Palette.DisabledForeground :
                             selected ? Palette.SelectionForeground :
                             e.Node.ForeColor.IsEmpty ? tree.ForeColor : e.Node.ForeColor,
-                            TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter);
+                            TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter |
+                            TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
 
                         if (selected && tree.Focused)
                             ControlPaint.DrawFocusRectangle(

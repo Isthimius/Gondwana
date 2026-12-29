@@ -270,7 +270,9 @@ From the repository root on Windows:
 dotnet run --project Tooling/Studio/Gondwana.Tooling.Studio.WinForms --configuration Release
 ```
 
-Choose **File > Open working directory…** to select an authoring directory. Directories are expanded lazily in the working-directory browser.
+Choose **File > Open working directory…** to select an authoring directory. Directories are expanded lazily in the working-directory browser. Use **Open directory** on the pane toolbar to open the current Working Directory in File Explorer.
+
+Right-click a loose file and choose **Add to .GAF** to select an existing archive. The [Add / Import review](#semantic-gaf-add--import) offers **Add…** to keep the source or **Move…** to retire it after updating references. Right-click a `.gaf` under **Assets** and choose **Unpack** to [extract that archive](#unpack-all). The **Misc** group uses available artwork for images, sound, video and documents, with a generic icon for unknown types.
 
 Double-click a supported file, or use **File > Open…**, to open it as a Studio document. Opening a path that is already open activates the existing document.
 
@@ -604,15 +606,15 @@ The shared `Gondwana.Tooling.Assets` library prepares the additions and replacem
 
 ## Pack All
 
-Use **File → Pack All** to move the saved content in the current **Working Directory** into one new or existing `.gaf`. You can start with no open documents. Pack All works with or without a scene and preserves your existing asset keys.
+Use **File → Pack All** to move the saved content in the current **Working Directory** into new or existing GAFs. You can start with no open documents. Pack All works with or without a scene and preserves your existing asset keys.
 
 1. Save and close your authoring documents. The destination GAF can stay open if it is saved and current. Close affected files in other applications too.
 2. Choose **File → Pack All**. Leave **Include subdirectories** unchecked to move only files directly in the Working Directory. Check it to include nested definitions and their referenced media.
-3. Select **Choose GAF…** and pick a destination. Choosing an existing file preserves unrelated entries. Studio can ask for a password when opening a protected archive or creating a new one.
-4. Check the preview. It identifies the destination, counts by type, originals to remove, exact entries to replace, references to update and skipped content. Check any dependent archives listed for updates. If the files change, review the new preview before continuing.
-5. Choose **Move files to GAF** or **Move files to GAF and replace entries**. **Cancel** keeps the files as they are. To keep the loose originals and add copies, use [Add / Import → Add](#semantic-gaf-add--import) instead.
+3. Select **Choose GAF…** and pick the destination for files directly in the Working Directory. Each nested directory with files to move gets a GAF named after the folder. Studio skips empty outputs, including the root if only nested folders contribute. Newly created archives share one protection choice. Existing archives keep their own credentials and unrelated entries.
+4. Check the preview. It identifies all destinations, counts by type, originals to remove, exact entries to replace, references to update and skipped content. Check any dependent archives listed for updates. If the files change, review the new preview before continuing.
+5. Choose **Move files to GAF** or **Move files to GAFs**. The button also says **and replace entries** when replacements are planned. **Cancel** keeps the files as they are. To keep the loose originals and add copies, use [Add / Import → Add](#semantic-gaf-add--import) instead.
 
-With **Include subdirectories** checked, if `levels/harbor.gscn` and `levels/main.gscn` use the same tower, both scenes can reference the same packed `actors/tower.gspr`. Studio preserves their scene IDs, template keys and individual placements. The relative folder names become part of each entry name.
+With **Include subdirectories** checked, `levels/harbor.gscn` and `levels/main.gscn` become `harbor.gscn` and `main.gscn` in `levels/levels.gaf`. Their shared tower template becomes `tower.gspr` in `actors/actors.gaf`. Studio updates both scenes to reference that archive and keeps the scene IDs, template keys and placements.
 
 | Content in the Working Directory | What Pack All does |
 | --- | --- |
@@ -624,13 +626,21 @@ With **Include subdirectories** checked, if `levels/harbor.gscn` and `levels/mai
 
 Resolve missing, ambiguous or inaccessible inputs before retrying. If a required loose file falls outside the working directory, relocate it and update its references, or choose a broader working directory and review everything that would move. **Review paths in game code and external projects separately.** Studio cannot discover arbitrary C# file references.
 
-Confirmation writes the reviewed changes directly to disk, outside Undo. Studio installs the destination and dependent updates before removing the originals, then refreshes the Working Directory and opens or reloads the destination GAF. If Studio reports that the move committed but refresh failed, reopen the saved archive and refresh the Working Directory. See [transaction recovery](Reference-Relocation#transactions-and-recovery) for interrupted writes.
+Confirmation writes the reviewed changes directly to disk, outside Undo. Studio installs all destinations and dependent updates before removing originals. It then refreshes the Working Directory and opens or reloads the root GAF, or the first nested output if the root contributed no files. If Studio reports that the move committed but refresh failed, reopen the saved archive and refresh the Working Directory. See [transaction recovery](Reference-Relocation#transactions-and-recovery) for interrupted writes.
+
+## Unpack All
+
+Choose **File → Unpack All** to extract saved GAFs throughout the Working Directory, including nested folders. To extract one archive, right-click its `.gaf` file under **Assets** and choose **Unpack**. Studio leaves every archive intact. Entry paths start beside the source archive, so `images/tower.png` inside `actors/actors.gaf` becomes `actors/images/tower.png`.
+
+Loose definitions point to the other files exported in the same operation, including copies from sibling GAFs. Dependencies outside the selection stay at their original locations. When multiple entries need the same filename, identical media can share a copy. Studio adds the archive name to conflicting filenames such as `tower.blue.gts` and `tower.red.gts` and updates the loose references.
+
+Review the paths before confirming. **Unpack and replace files** explicitly lists differing loose files for replacement. Identical copies stay untouched. Save and close any output document before replacing it. Cancel leaves the files unchanged. If the inputs or destinations change during review, start a fresh review.
 
 ## Reference-aware content moves
 
-Use **File → Move / rename content…** for closed loose files and whole GAFs. Use the hosted GAF editor’s **Rename / Move…** for packed entries. Studio suggests its working directory as the discovery scope, but you must review it. Save/close other authoring documents first. The shared transaction updates only inspected Gondwana references, refreshes the workspace and package catalog, and preserves logical member identities. Reopen moved documents at their new paths. Save As remains a copy, with portable outbound references and no inbound updates.
+Use **File → Move / rename content…** for closed loose files and whole GAFs. For a packed file, use **Rename…** on the Assets toolbar or right-click the file row, or press **F2**. Enter the new filename with its original extension. **Move…** also lets you change the entry folder or destination. Drag the grid’s column headers to rearrange them. Studio suggests its working directory as the discovery scope, but you must review it. Save/close other authoring documents first. The shared transaction updates only inspected Gondwana references, refreshes the workspace and package catalog, and preserves logical member identities. Reopen moved documents at their new paths. Save As remains a copy, with portable outbound references and no inbound updates.
 
-See [Assets Files — reference-aware moves](https://github.com/Isthimius/Gondwana/wiki/Assets-Files#reference-aware-rename-and-move) for all storage transitions, scope boundaries, encryption, rollback and interrupted-commit recovery. Outside-scope references and arbitrary C# are not rewritten. Existing pack/unpack semantics are unchanged.
+See [Assets Files — reference-aware moves](https://github.com/Isthimius/Gondwana/wiki/Assets-Files#reference-aware-rename-and-move) for all storage transitions, scope boundaries, encryption, rollback and interrupted-commit recovery. Outside-scope references and arbitrary C# are not rewritten.
 
 ## Reference-aware deletion
 
