@@ -150,7 +150,7 @@ public sealed partial class SemanticAssetPackTests
     }
 
     [Fact]
-    public void PackAllPreservesSubdirectoriesWithoutScenesAndIgnoresUnrelatedContent()
+    public void PackAllSeparatesSiblingFoldersAndSkipsDirectoriesWithoutSelectedContent()
     {
         foreach (var folder in new[] { "North", "South" })
         {
@@ -167,20 +167,86 @@ public sealed partial class SemanticAssetPackTests
         var plan = AssetPackAllPlan.Create(Source, destination, ActiveDefinitions, includeSubdirectories: true);
         Assert.Equal(2, plan.DefinitionCount);
         Assert.Equal(2, plan.MediaCount);
+        Assert.Equal(2, plan.Destinations.Count);
+        Assert.Equal(Path.Combine(Source, "North", "North.gaf"), plan.Destination);
         Assert.IsType<AssetRelocationPlan>(plan.Relocation).Commit();
+        Assert.False(File.Exists(destination));
+        Assert.False(File.Exists(Path.Combine(excluded.FullName, "bin.gaf")));
         Assert.True(File.Exists(Path.Combine(excluded.FullName, "ignored.gts")));
         Assert.True(File.Exists(Path.Combine(Source, "Game.cs")));
-        using var archive = AssetsFile.LoadOrCreate(destination, null, false, register: false);
-        Assert.Equal(4, archive.GetAllEntries().Count());
 
         foreach (var folder in new[] { "North", "South" })
         {
-            var sheet = TilesheetDefinitionSerializer.Instance.Load(archive, folder + "/tower.gts");
+            var path = Path.Combine(Source, folder, folder + ".gaf");
+            Assert.Contains(path, plan.Destinations);
+            Assert.True(File.Exists(path));
+            using var archive = AssetsFile.LoadOrCreate(path, null, false, register: false);
+            Assert.Equal(2, archive.GetAllEntries().Count());
+            var sheet = TilesheetDefinitionSerializer.Instance.Load(archive, "tower.gts");
             Assert.Equal(folder, sheet.Name);
-            Assert.Equal(folder + "/tower.png", sheet.Image.AssetEntryName);
+            Assert.Equal("tower.png", sheet.Image.AssetEntryName);
         }
 
         Assert.Null(AssetPackAllPlan.Create(Source, destination, ActiveDefinitions).Relocation);
+    }
+
+    [Fact]
+    public void PackAllUpdatesCrossFolderReferencesAndRollsBackEveryArchiveTogether()
+    {
+        var art = Directory.CreateDirectory(Path.Combine(Source, "art")).FullName;
+        var media = Directory.CreateDirectory(Path.Combine(art, "images")).FullName;
+        var destination = Path.Combine(Source, "game.gaf");
+        var sheetsPath = Path.Combine(art, "art.gaf");
+        var imagesPath = Path.Combine(media, "images.gaf");
+        var sheets = TilesheetDefinitionSerializer.Instance;
+        var image = Path.Combine(media, "shared.png");
+        Image(Path.Combine("art", "images", "shared.png"));
+        var root = Path.Combine(Source, "root.gts");
+        var nested = Path.Combine(art, "nested.gts");
+        sheets.Save(root, Sheet("root", "art/images/shared.png"));
+        sheets.Save(nested, Sheet("nested", "images/shared.png"));
+
+        using (var existing = AssetsFile.LoadOrCreate(sheetsPath, "secret", true, register: false))
+        {
+            using var keep = new MemoryStream([7]);
+            existing.Add(AssetTypes.Misc, "keep", keep);
+            existing.Add(AssetTypes.TilesheetDefinition, nested, "nested.gts");
+            existing.Save();
+        }
+
+        var before = File.ReadAllBytes(sheetsPath);
+        Assert.Throws<InvalidDataException>(() =>
+            AssetPackAllPlan.Create(Source, sheetsPath, ActiveDefinitions, _ => "secret"));
+
+        var plan = AssetPackAllPlan.Create(Source, destination, ActiveDefinitions, path => path == sheetsPath ? "secret" : null);
+        Assert.Equal(new[] { destination, sheetsPath, imagesPath }, plan.Destinations);
+        Assert.Equal(1, plan.MediaCount);
+        Assert.Equal(1, plan.ReplacementCount);
+        var relocation = Assert.IsType<AssetRelocationPlan>(plan.Relocation);
+        Assert.Throws<IOException>(() => relocation.CommitCore((phase, count) =>
+        {
+            if (phase == "retire" && count == 2)
+                throw new IOException("Fail after installing all three outputs.");
+        }, default));
+
+        Assert.Equal(before, File.ReadAllBytes(sheetsPath));
+        Assert.False(File.Exists(destination));
+        Assert.False(File.Exists(imagesPath));
+        Assert.True(File.Exists(root));
+        Assert.True(File.Exists(nested));
+        Assert.True(File.Exists(image));
+        relocation.Commit();
+        Assert.False(File.Exists(image));
+        Assert.True(DefinitionReferenceDiscovery.Scan(Source, path => path == sheetsPath ? "secret" : null).IsComplete);
+        using var rootArchive = AssetsFile.LoadOrCreate(destination, null, false, register: false);
+        using var artArchive = AssetsFile.LoadOrCreate(sheetsPath, "secret", true, register: false);
+        using var images = AssetsFile.LoadOrCreate(imagesPath, null, false, register: false);
+        Assert.Equal("shared.png", Assert.Single(images.GetAllEntries()).AssetName);
+        Assert.Contains(artArchive.GetAllEntries(), entry => entry.AssetName == "keep");
+        Assert.Equal(imagesPath, Path.GetFullPath(sheets.Load(rootArchive, "root.gts").Image.AssetsFilePath!, Source));
+        Assert.Equal(imagesPath, Path.GetFullPath(sheets.Load(artArchive, "nested.gts").Image.AssetsFilePath!, art));
+        using var zip = new ZipFile(sheetsPath);
+        Assert.All(zip.Cast<ZipEntry>(), entry => Assert.True(entry.AESKeySize > 0));
     }
 
     [Theory]

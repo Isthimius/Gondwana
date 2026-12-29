@@ -281,8 +281,11 @@ if (plan.Relocation is { } move && ConfirmMove(plan.Preview))
 
 `ConfirmMove` represents the host's review dialog. A null `Relocation` means
 there is nothing to move. Show `Preview` before committing, including any exact
-typed replacements and original files to retire. Each selected source keeps
-its working-directory-relative entry name. A surviving document that shares
+typed replacements and original files to retire. Each file uses its basename.
+Recursive runs use the selected GAF for root files and a separate
+`<folder>/<folder>.gaf` for each subdirectory with selected definitions or media.
+`Destinations` lists the outputs. `Destination` selects the root when used or
+the first nested output otherwise. A surviving document that shares
 media gets its reference updated, even when its editor is inactive. Unrelated
 media and existing packed dependencies stay in place. Outside or excluded
 loose dependencies must be relocated or brought inside the scope before retrying.

@@ -118,26 +118,36 @@ public sealed partial class AssetRelocationPlan
         return CreateArchiveMove(scan, archivePath, mappings, paths, encryptEmptyArchive, cancellation);
     }
 
-    /// <summary>Accepts an already scanned destination and the reviewed set of loose paths to retire.</summary>
+    /// <summary>Prepares one reviewed move to new and existing archives using the same scan and rollback boundary.</summary>
     internal static AssetRelocationPlan CreateArchiveMove(
         DefinitionReferenceDiscovery scan,
         string archivePath,
         IEnumerable<ReferenceRelocation> mappings,
         HashSet<string> paths,
         bool? encryptEmptyArchive,
-        CancellationToken cancellation)
+        CancellationToken cancellation,
+        Func<string, string?>? credentials = null)
     {
         var plan = new AssetRelocationPlan(scan, mappings);
-        var archive = plan.WritableArchive(archivePath);
 
-        // An empty ZIP has no entry headers from which to recover the original AES choice.
-        if (archive.Entries.Count == 0)
-            plan._archiveWrites[archivePath] = archive with
+        // Keep the incoming overlay intact. Including an existing destination again would
+        // reintroduce replaced entries during logical member discovery.
+        foreach (var path in plan._mappings.Select(mapping => mapping.Destination.Path).Distinct(DefinitionReferenceDiscovery.Paths))
+        {
+            if (!scan.Archives.ContainsKey(path))
+                continue;
+
+            var archive = plan.WritableArchive(path);
+
+            // An empty ZIP has no entry headers from which to recover the original AES choice.
+            if (archive.Entries.Count == 0)
             {
-                Encrypt = encryptEmptyArchive ?? !string.IsNullOrEmpty(archive.Password)
-            };
+                var setting = DefinitionReferenceDiscovery.Paths.Equals(path, archivePath) ? encryptEmptyArchive : null;
+                plan._archiveWrites[path] = archive with { Encrypt = setting ?? !string.IsNullOrEmpty(archive.Password) };
+            }
+        }
 
-        plan.Prepare(null, cancellation, paths);
+        plan.Prepare(credentials, cancellation, paths);
         return plan;
     }
 
