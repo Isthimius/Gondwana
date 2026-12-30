@@ -10,6 +10,12 @@ namespace Gondwana.Navigation;
 /// </summary>
 public sealed class NavigationGrid
 {
+    /// <summary>
+    /// Leaves room for a diagonal step (less than twice the cost) through every
+    /// cell of the largest possible grid without overflowing the route total.
+    /// </summary>
+    public const double MaximumTraversalCost = double.MaxValue / (2d * int.MaxValue * int.MaxValue);
+
     private static readonly CardinalDirections[] Directions = Enum.GetValues<CardinalDirections>();
     private readonly HashSet<Point> _blocked = [];
     private readonly Dictionary<Point, double> _costs = [];
@@ -93,8 +99,8 @@ public sealed class NavigationGrid
     {
         CheckBounds(tile);
 
-        if (!double.IsFinite(cost) || cost < 1)
-            throw new ArgumentOutOfRangeException(nameof(cost), "Use a finite cost of at least one.");
+        if (!double.IsFinite(cost) || cost < 1 || cost > MaximumTraversalCost)
+            throw new ArgumentOutOfRangeException(nameof(cost), "Cost must be between 1 and MaximumTraversalCost.");
 
         if (cost == GetTraversalCost(tile))
             return;

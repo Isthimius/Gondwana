@@ -9,6 +9,40 @@ namespace Gondwana.Tests;
 public sealed class NavigationGridTests
 {
     [Fact]
+    public void AcceptedCostsStayFiniteOnStraightAndDiagonalRoutes()
+    {
+        var grid = new NavigationGrid(3, 2) { AllowDiagonals = true };
+        Assert.Throws<ArgumentOutOfRangeException>(() => grid.SetTraversalCost(1, 0, 1e308));
+
+        for (int x = 0; x < grid.Width; x++)
+        {
+            for (int y = 0; y < grid.Height; y++)
+                grid.SetTraversalCost(x, y, NavigationGrid.MaximumTraversalCost);
+        }
+
+        Assert.True(double.IsFinite(grid.FindPath(Point.Empty, new Point(2, 0)).TotalCost));
+        Assert.True(double.IsFinite(grid.FindPath(Point.Empty, new Point(2, 1)).TotalCost));
+    }
+
+    [Fact]
+    public void WrappedSearchRevalidatesAfterProjectionAndTileSizeChanges()
+    {
+        using var scene = new Scene();
+        var layer = scene.AddLayer(6, 4);
+        layer.WrapHorizontally = true;
+        var grid = new NavigationGrid(layer);
+        var goal = new Point(5, 0);
+        Assert.Equal(1, grid.FindPath(Point.Empty, goal).TotalCost);
+
+        layer.CoordinateSystemType = CoordinateSystemTypes.HexAxialFlatTop;
+        layer.SetTileSize(31, 32);
+        Assert.Throws<InvalidOperationException>(() => grid.FindPath(Point.Empty, goal));
+
+        layer.SetTileSize(32, 32);
+        Assert.Equal(1, grid.FindPath(Point.Empty, goal).TotalCost);
+    }
+
+    [Fact]
     public void ALongerRouteCanCostLessThanTheDirectRoute()
     {
         var grid = new NavigationGrid(5, 3);
