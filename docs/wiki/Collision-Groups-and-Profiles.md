@@ -6,6 +6,8 @@ Gondwana separates **collision classification** from **collision filtering**:
 - A **Collision Profile** identifies one group and the groups with which it is allowed to interact.
 - A **sprite template, sprite, or scene tile** selects a profile by name. The destination scene resolves that name into the runtime collider's integer masks.
 
+For terrain access and route costs, see [[Navigation Profiles]]. A sprite can have both a collision profile and a navigation profile. Changing one leaves the other unchanged.
+
 ## Collision structure at a glance
 
 [![Scene groups and profiles, sprite/tile assignments, and runtime colliders](diagrams/collision-structure-diagram.svg)](https://github.com/Isthimius/Gondwana/blob/master/docs/wiki/diagrams/collision-structure-diagram.svg)

@@ -455,6 +455,15 @@ player.Movement.MoveToward(
     snapEpsilon: 0.01f);
 ```
 
+### Navigate around obstacles
+
+```csharp
+var grid = new Gondwana.Navigation.NavigationGrid(player.SceneLayer);
+player.Movement.NavigateTo(grid, new System.Drawing.Point(4, 1), speed: 3f);
+```
+
+The player uses the terrain rules named by `player.NavigationProfileName`, or the grid defaults if no name is set. Its template can supply a default, and a placement can override it. Call `player.SetNavigationProfile("Swimmer")` to select an existing scene profile for future trips, or pass `null` to clear the choice. Preview the same rules with the **Profile** dropdown in [[Navigation in Studio]]. See [[Navigation Profiles]] for the lookup order.
+
 ### Integrated velocity and acceleration
 
 ```csharp
@@ -777,7 +786,7 @@ Sprite secondGuard = SpriteManager.Instance.CloneSprite(
 
 A cross-layer clone is attached to the requested layer from construction onward. Its new `MovementController` therefore uses the destination layer's coordinate system, dimensions, and wrapping rules.
 
-A clone receives a new sprite identity and fresh manager registration. Treat cloning as a visual-and-placement template, then explicitly configure the clone's nickname, movement, animation playback, event subscriptions, and collision policy.
+A clone receives a new sprite identity and fresh manager registration. It copies the navigation profile name and resolves it in the destination scene. Treat cloning as a visual-and-placement template, then explicitly configure the clone's nickname, movement, animation playback, event subscriptions, and collision policy.
 
 `SpriteManager` also provides:
 
@@ -1009,6 +1018,8 @@ Correct. Jiggle is deliberately visual-only. Use actual movement when gameplay g
 | Start named animation | `TileAnimator.StartAnimation(key)` |
 | Pause frame cycling | `PauseAnimation` |
 | Script movement | `Movement.MoveTo`, `MoveBy`, `MoveToward` |
+| Navigate around obstacles | `Movement.NavigateTo`, `Movement.FollowPath` |
+| Select terrain rules | `SetNavigationProfile(name)` |
 | Integrated movement | `Movement.SetVelocity`, `SetAcceleration` |
 | Stop movement | `Movement.StopAllMovement()` |
 | Enable collisions | `CollisionsEnabled = true` |

@@ -17,9 +17,12 @@ or `GameHost`.
 ## Navigation
 
 Set terrain, entry and exit sides, walkability and traversal cost on a GTS region or frame.
-In a GSCN, open **Navigation** to paint exceptions, choose route endpoints and check
-which cells are reachable. The [navigation guide](https://github.com/Isthimius/Gondwana/wiki/Navigation-in-Studio)
-walks through a detour you can reproduce with a blank layer.
+With a GSCN document active, use **View → Navigation Profiles** to define a unit's
+terrain rules and **View → Navigation** to paint exceptions and preview routes.
+Change **Profile** to compare reachable cells for different units on the same map.
+Assign **NavigationProfileName** under **Navigation** in GSPR **Properties** or GSCN
+**Sprite properties**. The [navigation guide](https://github.com/Isthimius/Gondwana/wiki/Navigation-in-Studio)
+walks through a river crossing.
 
 ## Document navigation
 

@@ -1,4 +1,4 @@
-A Scene is Gondwana’s top-level world container. It owns a set of SceneLayer instances, owns its own collision groups and profiles, and acts as the unit a render surface binds to when the engine draws a frame.
+A Scene is Gondwana’s top-level world container. It owns its layers, collision groups, collision profiles and navigation profiles. A render surface binds to a Scene when the engine draws a frame.
 
 A SceneLayer is where most playable world content actually lives. Each layer has:
 - its own tile grid
@@ -33,6 +33,7 @@ Think of a Scene as a folder, and each SceneLayer as a transparent sheet inside 
 - layer origin is in world pixels
 - tile addressing is still layer-local
 - collision groups live at scene level, but layers expose them as a convenience
+- `scene.NavigationProfiles` defines [terrain rules for sprites](Navigation-Profiles) across all its layers
 
 ---
 
@@ -77,7 +78,7 @@ dispose their grid tiles and unregister their animations. Independent tools use
 
 ## Drawable queries and local ownership
 
-A Scene owns its layers, collision groups, and collision profiles. Each SceneLayer owns its private fixed-tile grid, collider registry, collision resolver, and refresh queue. Coordinate conversions delegate to its coordinate-system implementation.
+A Scene owns its layers, collision groups, collision profiles and navigation profiles. Each SceneLayer owns its private fixed-tile grid, collider registry, collision resolver, and refresh queue. Coordinate conversions delegate to its coordinate-system implementation.
 
 The layer's virtual drawable-query entry points delegate selection and ordering to internal static `SceneLayerRenderQuery`. This helper combines grid tiles, sprites, and layer drawings without owning their collections. Fixed-grid snapshot eligibility and its invalidation remain on SceneLayer; bitmap dirty-region rendering and GPU full-frame recording retain their existing behavior.
 
@@ -85,4 +86,4 @@ See the [core class diagram](Architecture-Diagrams#core-class-relationships) and
 
 ## Authored sprite placements
 
-Each GSCN layer owns a `Sprites` collection. Every placement specifies a GSPR template key, its grid position, optional ID and nickname, and optional explicit overrides. GSPR owns the reusable sprite configuration; GSCN owns where its instances are placed. Loading a scene creates its placements after the scene's collision profiles exist. Capturing a live scene requires every sprite's exact originating template to remain registered. See [[GSCN Files]] for the placement contract.
+Each GSCN layer owns a `Sprites` collection. Every placement specifies a GSPR template key, its grid position, optional ID and nickname, and optional explicit overrides. GSPR owns the reusable sprite configuration; GSCN owns where its instances are placed. Loading a scene creates its placements after the scene's collision and navigation profiles exist. Capturing a live scene requires every sprite's exact originating template to remain registered. See [[GSCN Files]] for the placement contract.

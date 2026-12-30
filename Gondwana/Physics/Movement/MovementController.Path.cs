@@ -39,7 +39,8 @@ public sealed partial class MovementController
     }
 
     /// <summary>
-    /// Finds and follows a route, searching again if the next step becomes impassable.
+    /// Finds and follows a route using the sprite's selected scene profile, if any.
+    /// Searches again with the same rules when the next step becomes impassable.
     /// If there is no route, the next movement update raises <see cref="PathBlocked"/>.
     /// </summary>
     /// <param name="navigation">The grid to query for the initial path and any detours.</param>
@@ -47,9 +48,12 @@ public sealed partial class MovementController
     /// <param name="speed">Positive, finite speed in grid units per second.</param>
     /// <returns>This controller for fluent configuration.</returns>
     public MovementController NavigateTo(NavigationGrid navigation, Point destination, float speed) =>
-        NavigateTo(navigation, destination, speed, null);
+        NavigateTo(navigation, destination, speed, (_mover as Sprite)?.NavigationProfile);
 
-    /// <summary>Uses the same unit profile for the initial route and subsequent detours.</summary>
+    /// <summary>
+    /// Overrides the sprite's profile for this trip and its detours. Pass null
+    /// explicitly to use the grid's own rules without changing the sprite.
+    /// </summary>
     public MovementController NavigateTo(
         NavigationGrid navigation,
         Point destination,

@@ -121,6 +121,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             "Scene structure",
             "Scene preview",
             "Navigation",
+            "Navigation Profiles",
             "Tilesheets",
             "Animations",
             "Sprites",
@@ -145,6 +146,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
     private readonly PropertyGrid _selectionProperties = CreatePropertyGrid();
 
     private readonly ScenePreviewControl _preview = new();
+    private readonly SceneNavigationRules _navigationRules;
+    private readonly NavigationProfilesPane _navigationProfilePane;
 
     private readonly TreeView _sourceTree;
     private readonly ListView _sourceFrames;
@@ -237,6 +240,9 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         _packages = packages ?? PackedResourcePicker.CreateCatalog(this);
         _ownsPackages = packages is null;
         Document = document ?? throw new ArgumentNullException(nameof(document));
+        _navigationRules = new SceneNavigationRules(Document, key => ContentTemplate(key).Template?.NavigationProfileName);
+        _navigationProfilePane = new NavigationProfilesPane(this, _navigationRules);
+        _navigationProfilePane.Enter += (_, _) => _preview.CancelGesture();
 
         var shortcuts = UndoRedoMenu.Route(
             this,
@@ -468,6 +474,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
         var collisions = new SceneCollisionRules(Document, key => ContentTemplate(key).Template?.CollisionProfileName);
         lines.AddRange(collisions.PlacementErrors().Select(error => "ERROR: " + error));
+        lines.AddRange(_navigationRules.InheritedPlacementErrors().Select(error => "ERROR: " + error));
         lines.AddRange(_placementDiagnostics.Values.SelectMany(messages => messages));
         lines.AddRange(_spriteSourceDiagnostics);
         lines.AddRange(_sourceDiagnostics);
@@ -617,6 +624,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             BuildPreviewToolbar());
 
         var navigation = _workspace.AddPane("navigation", "Navigation", BuildNavigationPane());
+        var profiles = _workspace.AddPane("navigation-profiles", "Navigation Profiles", _navigationProfilePane);
 
         var gts = _workspace.AddPane(
             "gts-sources",
@@ -682,6 +690,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                      structure,
                      preview,
                      navigation,
+                     profiles,
                      gts,
                      animations,
                      sprites,
@@ -717,6 +726,15 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
 
             if (keepLayerVisible)
                 layerProperties.Show(layerProperties.Pane, null);
+        });
+        _workspace.Place(profiles, () =>
+        {
+            // Keep the active tab on existing layouts when introducing the profiles pane.
+            var active = animations.Pane.ActiveContent;
+            profiles.Show(animations.Pane, null);
+
+            if (active is not null && !active.DockHandler.IsHidden)
+                active.DockHandler.Activate();
         });
         _workspace.Place(validation, () => validation.Show(selectionProperties.Pane, DockAlignment.Bottom, .28));
         _workspace.Place(selectionPreview, () => selectionPreview.Show(animations.Pane, DockAlignment.Right, .5));
@@ -1860,6 +1878,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             (int)_tileX.Value,
             (int)_tileY.Value);
 
+        _navigationProfilePane.Reload();
         RefreshNavigation();
         InvalidateSpriteOwners();
     }

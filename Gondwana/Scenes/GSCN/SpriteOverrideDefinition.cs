@@ -133,6 +133,24 @@ public sealed class SpriteOverrideDefinition
     [JsonIgnore, System.ComponentModel.Browsable(false)]
     public bool CollisionProfileNameSpecified { get; set; }
 
+    private string? _navigationProfileName;
+
+    /// <summary>Overrides the template's navigation profile. An explicit null selects the grid's own rules.</summary>
+    [JsonProperty(NullValueHandling = NullValueHandling.Include)]
+    public string? NavigationProfileName
+    {
+        get => NavigationProfileNameSpecified ? _navigationProfileName : null;
+        set
+        {
+            _navigationProfileName = value;
+            NavigationProfileNameSpecified = true;
+        }
+    }
+
+    /// <summary>Clear this flag to inherit the template's navigation profile again.</summary>
+    [JsonIgnore, System.ComponentModel.Browsable(false)]
+    public bool NavigationProfileNameSpecified { get; set; }
+
     private CollisionAdjust? _adjustCollisionArea;
 
     /// <summary>Overrides AdjustCollisionArea, including an explicit null.</summary>
@@ -223,6 +241,7 @@ public sealed class SpriteOverrideDefinition
                 changedMachine || ValidStates is not null ? null : defaults.CurrentState,
             StartAnimation = StartAnimation ?? (defaults.StartAnimation && !(changedMachine && machine is null && cycle is null)),
             CollisionProfileName = CollisionProfileNameSpecified ? CollisionProfileName : defaults.CollisionProfileName,
+            NavigationProfileName = NavigationProfileNameSpecified ? NavigationProfileName : defaults.NavigationProfileName,
             AdjustCollisionArea = AdjustCollisionAreaSpecified ? AdjustCollisionArea : defaults.AdjustCollisionArea,
             AdjustCollisionAreaByFrame = AdjustCollisionAreaByFrame ?? defaults.AdjustCollisionAreaByFrame,
             CollisionType = CollisionTypeSpecified ? CollisionType : defaults.CollisionType,

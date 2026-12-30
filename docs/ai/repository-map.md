@@ -14,6 +14,8 @@ Important top-level entry points include `Engine`, `EngineDispatcher`, `EngineMa
 `EngineSerializers`. Managers expose independent singleton ownership; serializers own persistence.
 See the [registry inventory](runtime-collection-inventory.md#registry-ownership-consolidation).
 
+`Gondwana/Navigation` contains the pathfinder, terrain profiles and per-scene `NavigationProfileRegistry`. `Scenes/GSCN/SceneNavigationProfileDefinition.cs` converts saved terrain rules for the game and Studio. `Physics/Movement/MovementController.Path.cs` chooses the sprite's profile or a per-trip override. The GSCN editor's `NavigationProfilesPane.cs` edits rules and `NavigationPreview.cs` applies them to routes and reachable cells.
+
 ### `Gondwana.Hosting/`
 
 Platform-neutral hosting and lifecycle orchestration.

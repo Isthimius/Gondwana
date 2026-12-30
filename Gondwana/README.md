@@ -16,8 +16,9 @@ into .NET applications.
 -   Camera / view system
 -   [Weighted A* pathfinding](https://github.com/Isthimius/Gondwana/wiki/Pathfinding) on scene layers and standalone grids
 -   [FollowPath and NavigateTo](https://github.com/Isthimius/Gondwana/wiki/Movement-and-Controllers#movement-collision-and-pathfinding) with waypoint events and replanning
--   [Navigation profiles, movement budgets and shared distance fields](https://github.com/Isthimius/Gondwana/wiki/Pathfinding#which-search-should-i-use)
--   [Studio navigation editing](https://github.com/Isthimius/Gondwana/wiki/Navigation-in-Studio) with GTS defaults, scene overrides and previews of paths and reachable cells
+-   [Navigation profiles](https://github.com/Isthimius/Gondwana/wiki/Navigation-Profiles) stored per scene and selected by sprite templates or individual placements
+-   [Movement budgets and shared distance fields](https://github.com/Isthimius/Gondwana/wiki/Pathfinding#which-search-should-i-use)
+-   [Studio navigation editing](https://github.com/Isthimius/Gondwana/wiki/Navigation-in-Studio) with GTS defaults, a terrain cost matrix and previews by profile
 -   Collision detection
 -   Particle effects
 -   SkiaSharp-based rendering

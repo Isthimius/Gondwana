@@ -265,6 +265,11 @@ sprite named `tower` can use the tilesheet `stone` if the GAF supplies that
 tilesheet and its image. Missing dependencies and duplicate resource keys
 fail validation. Keys stay unchanged and require no prefix.
 
+`--pack` also checks the navigation profile each placed sprite inherits from
+its resolved GSPR template. A missing profile in the scene produces a
+`pack.navigation` diagnostic. An explicit placement override, including `null`,
+replaces the template default.
+
 Use `--password` for a protected GAF or supply `--credentials` with a JSON
 map from absolute archive paths to passwords. A matching entry overrides
 `--password`. Store the credential file outside the source directory.
@@ -430,6 +435,11 @@ logical members, including sprite scene/layer references. URI-backed audio
 sources are not fetched. They do not recursively validate every dependency,
 verify artwork frame bounds against decoded media, or materialize runtime objects. Exit code 0
 means these checks passed; 1 indicates a failure. No files are modified.
+
+`gondwana scene validate` checks inherited navigation profile names against
+the scene after resolving the sprite templates. `gondwana sprite validate`
+checks the template independently, so its profile name need only exist when
+a scene uses it.
 
 ### Serve an existing published browser build
 

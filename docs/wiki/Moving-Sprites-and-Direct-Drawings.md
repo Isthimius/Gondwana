@@ -589,7 +589,7 @@ sprite.Movement.Unfollow();
 sprite.Movement.NavigateTo(grid, new System.Drawing.Point(2, 0), speed: 2f);
 ```
 
-Use `FollowPath` for a route you have already calculated. Both commands require a grid-space mover. A pixel-space drawing can track the moving sprite using `FollowTileHard` or `FollowTileSoft`.
+The three-argument `NavigateTo` call uses the sprite's assigned [[navigation profile|Navigation Profiles]] when present. Use `FollowPath` for a route you have already calculated. Both commands require a grid-space mover. A pixel-space drawing can track the moving sprite using `FollowTileHard` or `FollowTileSoft`.
 
 See [[Pathfinding]], [[Movement and Controllers]] and [[Collision Detection]] for search, movement and collision behavior.
 

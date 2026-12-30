@@ -83,8 +83,8 @@ Editor-specific behavior remains with the editor. Examples include:
   independent zoom and frame, padding, overhang, and collision overlay controls;
 - GANI tilesheet browsing, cycle playback, and sprite state-machine preview
 - GSND portable audio-source editing without requiring a backend just to edit;
-- GSCN scene/layer editing, GTS/GANI source browsing, sparse tile editing, and definition-driven preview;
-- GSPR has Template preview, Tilesheets, Animations, Properties and Validation panes, with definition management in the outer toolbar. Sources belong to the selected definition. Assign AnimationKey through Properties and place saved templates using the preview toolbar's Drag template handle. Preview overlays share the GTS legend and color preferences. The GSCN editor owns layer placements and their overrides.
+- GSCN provides scene and layer editing, GTS/GANI source browsing, sparse tile editing and previews. Use **View → Navigation Profiles** to edit terrain rules and **View → Navigation** to [compare routes](Navigation-in-Studio#compare-two-profiles).
+- GSPR has Template preview, Tilesheets, Animations, Properties and Validation panes, with definition management in the outer toolbar. Sources belong to the selected definition. Assign AnimationKey and NavigationProfileName through Properties and place saved templates using the preview toolbar's Drag template handle. Preview overlays share the GTS legend and color preferences. The GSCN editor owns layer placements and their overrides.
 
 GANI and GSCN share the **Tilesheets** pane: select a region in the tree to browse
 its numbered frame thumbnails. Both use the same source toolbar, transparency

@@ -150,7 +150,7 @@ public sealed class DockLayoutTests
     [InlineData("gts", 6, 6)]
     [InlineData("gani", 8, 6)]
     [InlineData("gsnd", 4, 4)]
-    [InlineData("gscn", 12, 10)]
+    [InlineData("gscn", 13, 10)]
     [InlineData("gspr", 5, 5)]
     public void EditorSplitTabsSizingVisibilityRecoveryAndResetSurviveNewInstances(string kind, int count, int defaultPaneGroups) => Sta(() =>
     {
@@ -330,7 +330,7 @@ public sealed class DockLayoutTests
         }
 
         using var restored = Editor(kind);
-        Assert.Equal(kind == "gspr" ? 5 : 12, Panes(restored.Model).Length);
+        Assert.Equal(kind == "gspr" ? 5 : 13, Panes(restored.Model).Length);
         Assert.True(restored.Model.IsPaneVisible(kind == "gspr" ? "Tilesheets" : "Animations"));
         Assert.Equal(fault != "unknown", restored.Model.IsPaneVisible("Validation"));
         restored.Model.ShowAllPanes();

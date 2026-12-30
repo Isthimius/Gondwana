@@ -8,8 +8,8 @@ lifecycle; managers and registries own live resources; applications own gameplay
 | GAF | Typed asset archive, including media and definitions | `AssetsFile` creation, loading, entry streams, and saving |
 | GTS | Tilesheet media and region layout | `TilesheetDefinitionSerializer`, `TilesheetRegistry` |
 | GANI | Animations & State Machines (cycles for tiles and sprites, state machines for sprites) | `AnimationDefinitionSerializer` |
-| GSCN | Scene layers, tiles, sprite placements and collision definitions | `SceneDefinitionSerializer` |
-| GSPR | Reusable sprite template defaults, artwork, animation and collisions | `SpriteDefinitionSerializer` |
+| GSCN | Scene layers, tiles, sprite placements, collision settings and navigation profiles | `SceneDefinitionSerializer` |
+| GSPR | Reusable sprite template defaults, artwork, animation, collisions and navigation profile names | `SpriteDefinitionSerializer` |
 | GSND | Audio sources and portable playback settings | `AudioDefinitionSerializer`, `AudioResourceManager` |
 | [GVID](#video-definitions-gvid) | Named video clips, media sources and playback defaults | `VideoDefinitionSerializer` in Core, `VideoSource` in `Gondwana.Video` |
 
@@ -156,6 +156,8 @@ materialization resolves canonical cycles internally, while game-facing
 `Engine.Instance.Managers.Animations.GetCycle` continues to return playback clones. Failed single or multi-cycle
 materialization restores the prior canonical object references and case-insensitive keys.
 GSPR registers templates with per-member provenance. Failed registration removes the exact templates added by the operation. GSCN materialization creates ordinary sprites on their enclosing layers. If a placement fails, the serializer removes already-created placements, their colliders and animation memberships, and the scenes it created.
+
+GSCN registers the scene's named terrain rules before creating sprite placements. A GSPR template can supply a profile name, and a placement can override or clear it. Scene capture stores the terrain rules and the names used by placements. Runtime callbacks such as `AdjustCost` stay in C#. See [[Navigation Profiles]].
 
 ## Runtime-generated content
 

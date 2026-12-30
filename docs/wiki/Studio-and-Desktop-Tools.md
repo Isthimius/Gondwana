@@ -111,8 +111,8 @@ Studio and the standalone editors operate on the same native formats consumed by
 | GTS | Tilesheet definitions | `Gondwana.Tooling.Studio.Tilesheets.WinForms` | [[.gts Files|GTS-Files]] |
 | GANI | Animations & State Machines | `Gondwana.Tooling.Studio.Animations.WinForms` | [[Animations & State Machines (.gani)|GANI-Files]] |
 | GSND | Audio definitions | `Gondwana.Tooling.Studio.Audio.WinForms` | [[.gsnd Files|GSND-Files]] |
-| GSCN | Scene definitions | `Gondwana.Tooling.Studio.Scenes.WinForms` | [[.gscn Files|GSCN-Files]] |
-| GSPR | Reusable sprite templates | `Gondwana.Tooling.Studio.Sprites.WinForms` | [[.gspr Files|GSPR-Files]] |
+| GSCN | Scene definitions and [navigation profiles](Navigation-in-Studio) | `Gondwana.Tooling.Studio.Scenes.WinForms` | [[.gscn Files|GSCN-Files]] |
+| GSPR | Reusable sprite templates and their [default navigation profile names](GSPR-Files#navigation-profile-default) | `Gondwana.Tooling.Studio.Sprites.WinForms` | [[.gspr Files|GSPR-Files]] |
 | GVID | Video sources and playback defaults | `Gondwana.Tooling.Studio.Plugin.Video` | [Video definitions](Native-Content-Serialization#video-definitions-gvid) |
 
 The format pages remain authoritative for serialization, runtime behavior, provenance, dependency rules, and validation semantics. Tooling documentation explains how those formats are edited.

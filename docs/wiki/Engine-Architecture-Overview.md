@@ -77,6 +77,8 @@ Core supplies audio resource management and playback contracts. [[Audio]] descri
 
 `SpriteManager` registers reusable [[SpriteTemplate]] objects and live [[Sprites]]. A [[GSPR file|GSPR-Files]] defines templates. A [[GSCN file|GSCN-Files]] places sprites on layers by template key and can override instance properties. Each live sprite has its own rendering, movement, collision and animation state.
 
+Each scene owns its [[Navigation Profiles]]. A template stores an optional name. The sprite resolves that name in its current scene when planning a route.
+
 ## Reading the source
 
 | Question | Where to start |

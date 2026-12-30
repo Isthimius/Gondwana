@@ -36,6 +36,13 @@ public sealed class SceneDefinition
     [Description("Named collision rules available to the scene's tiles and sprites.")]
     public List<SceneCollisionProfileDefinition> CollisionProfiles { get; set; } = [];
 
+    /// <summary>Named movement rules edited in the Navigation Profiles pane.</summary>
+    [Browsable(false)]
+    public List<SceneNavigationProfileDefinition> NavigationProfiles { get; set; } = [];
+
+    /// <summary>Keep older scene files unchanged when no navigation profiles are defined.</summary>
+    public bool ShouldSerializeNavigationProfiles() => NavigationProfiles is { Count: > 0 };
+
     /// <summary>
     /// Gets or sets authoring-time locations for logical GTS dependencies used by this scene.
     /// Runtime materialization continues to resolve frames through registered tilesheet names.

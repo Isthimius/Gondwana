@@ -87,7 +87,7 @@ var swimming = map.FindPath(new Point(0, 1), new Point(4, 1), amphibian);
 
 The infantry takes six steps. The amphibian crosses the water for a total of 4.5. Unlisted terrain keeps the grid price. Names ignore case. A hard block on the grid applies to all units, so use a terrain label for a restriction that only affects some of them.
 
-Pass the same profile to `sprite.Movement.NavigateTo(map, goal, speed: 3f, profile: infantry)`. When a step closes, a detour still respects the unit's terrain rules. Costs decide which route to take. Speed determines how quickly the sprite follows it.
+Use `sprite.Movement.NavigateTo(map, goal, speed: 3f, profile: infantry)` for one trip. To make this the sprite's usual behavior, define the profile in its scene and assign the name to its template or placement. Then `sprite.Movement.NavigateTo(map, goal, speed: 3f)` uses the assigned rules, including for detours. Costs decide which route to take. Speed determines how quickly the sprite follows it. See [[Navigation Profiles]] for a worked example.
 
 An optional `AdjustCost` function can implement one-way edges or penalties. It receives the actual travel direction, including during reverse search. Return positive infinity to forbid that step. For an allowed step return a value from one through `NavigationGrid.MaximumTraversalCost`. The grid applies the diagonal multiplier afterwards.
 

@@ -21,6 +21,7 @@ internal interface ISpriteSettings
     string? CurrentState { get; }
     bool StartAnimation { get; }
     string? CollisionProfileName { get; }
+    string? NavigationProfileName { get; }
     CollisionAdjust? AdjustCollisionArea { get; }
     bool AdjustCollisionAreaByFrame { get; }
     TileCollisionType? CollisionType { get; }

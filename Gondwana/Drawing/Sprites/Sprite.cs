@@ -2,6 +2,7 @@ using System.Drawing;
 using System.Numerics;
 using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Collisions;
+using Gondwana.Navigation;
 using Gondwana.Physics.Collisions;
 using Gondwana.Physics.Movement;
 using Gondwana.Rendering.Backbuffers;
@@ -76,12 +77,22 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
         SceneLayer sceneLayer,
         Frame frame,
         string collisionProfileName)
+        : this(sceneLayer, frame, collisionProfileName, null)
+    {
+    }
+
+    internal Sprite(
+        SceneLayer sceneLayer,
+        Frame frame,
+        string collisionProfileName,
+        string? navigationProfileName)
     {
         _sceneLayer = sceneLayer
                       ?? throw new ArgumentNullException(
                           nameof(sceneLayer),
                           "Sprite must be attached to a SceneLayer.");
 
+        SetNavigationProfile(navigationProfileName);
         animator = new Animator(this);
         pauseAnimation = false;
         _horizAlign = HorizontalAlignment.Center;
@@ -127,6 +138,8 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
                           nameof(sceneLayer),
                           "Sprite must be attached to a SceneLayer.");
 
+        // Clones share a name, but their destination scenes can define different rules.
+        SetNavigationProfile(sprite.NavigationProfileName);
         animator = new Animator(this);
 
         Template = sprite.Template;
@@ -321,6 +334,46 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
     /// Gets the controller that manages sprite movement.
     /// </summary>
     public MovementController Movement { get; private set; } = null!;
+
+    /// <summary>Gets the name used for new navigation commands, or null for the grid's own terrain rules.</summary>
+    public string? NavigationProfileName { get; private set; }
+
+    /// <summary>Resolves the selected profile in the sprite's current scene, or returns null when none is selected.</summary>
+    /// <exception cref="InvalidOperationException">A named profile requires a layer attached to a scene.</exception>
+    /// <exception cref="KeyNotFoundException">The current scene does not define the selected profile.</exception>
+    public NavigationProfile? NavigationProfile
+    {
+        get
+        {
+            if (NavigationProfileName is not { } name)
+                return null;
+
+            var scene = _sceneLayer.Scene
+                ?? throw new InvalidOperationException($"Navigation profile '{name}' requires a scene.");
+
+            return scene.NavigationProfiles.Get(name);
+        }
+    }
+
+    /// <summary>
+    /// Chooses the scene profile for future navigation commands. A trip already
+    /// underway keeps its original rules, including for any detours.
+    /// </summary>
+    /// <param name="name">A scene profile name. Pass null or whitespace to clear the selection.</param>
+    /// <exception cref="KeyNotFoundException">The attached scene does not define the requested profile.</exception>
+    public void SetNavigationProfile(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            NavigationProfileName = null;
+            return;
+        }
+
+        // Validate before changing the current selection. A detached layer can
+        // retain the name until the next trip resolves it in the new scene.
+        _sceneLayer.Scene?.NavigationProfiles.Get(name);
+        NavigationProfileName = name;
+    }
 
     /// <inheritdoc/>
     public override Frame CurrentFrame

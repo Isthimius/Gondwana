@@ -47,6 +47,7 @@
 - [[Tile Animation]]
   - [[Animations & State Machines (.gani)|GANI-Files]]
 - [[Pathfinding]]
+  - [[Navigation Profiles]]
 - [[Movement and Controllers]]
   - [[Moving Sprites and Direct Drawings]]
 - [[Input Handling]]

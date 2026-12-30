@@ -818,6 +818,12 @@ sprite.Movement.NavigateTo(grid, goal, speed: 2f)
 
 On an otherwise open, four-way grid without wrapping, the sprite takes four steps. It goes down one row, right twice and back up. At two grid units per second the trip takes two seconds. A 0.75-second update gives the sprite 1.5 units to spend. It reaches (0, 1), turns, and finishes the update at (0.5, 1). Carrying the remaining distance into the next step keeps the speed steady across corners.
 
+### Choose the rules for a trip
+
+`NavigateTo(grid, goal, speed)` looks up the sprite's selected profile in its scene. With no profile assigned, the grid's own rules apply. A fourth argument supplies a profile just for this trip. Passing `profile: null` explicitly uses the grid's rules even if the sprite has a profile.
+
+A detour uses the same profile as the original search. Calling `sprite.SetNavigationProfile("Infantry")` affects subsequent commands. Issue a new command to change course immediately. See [[Navigation Profiles]] for template and placement defaults.
+
 ### Choose who decides on a detour
 
 Use `NavigateTo` when a newly closed gate should trigger another search. If a step becomes impassable while the sprite is partway through it, the sprite retraces that portion to the last waypoint before taking the new route. If no route exists, it stops and raises `PathBlocked`. This also covers an initial failed search on the next positive movement update.
@@ -825,13 +831,13 @@ Use `NavigateTo` when a newly closed gate should trigger another search. If a st
 Use `FollowPath` when the game has already picked a route and wants to approve any change. For example, a player may have confirmed a preview in a turn-based game.
 
 ```csharp
-var path = grid.FindPath(Point.Empty, goal);
+var path = grid.FindPath(Point.Empty, goal, sprite.NavigationProfile);
 
 if (path.Found)
     sprite.Movement.FollowPath(path, speed: 2f);
 ```
 
-Both commands check each step against the grid as the sprite moves. `FollowPath` stops and raises `PathBlocked` when a step closes. Changes to the cost of a legal step leave an active route alone. To reconsider costs, issue a new command. Traversal cost influences route selection. The positive, finite `speed` argument sets the actual pace. A square diagonal covers √2 grid units. Each hex edge covers one unit even if both the column and row change.
+`FollowPath` uses the prepared path's profile. Both commands check each step against the grid as the sprite moves. `FollowPath` stops and raises `PathBlocked` when a step closes. Changes to the cost of a legal step leave an active route alone. To reconsider costs, issue a new command. Traversal cost influences route selection. The positive, finite `speed` argument sets the actual pace. A square diagonal covers √2 grid units. Each hex edge covers one unit even if both the column and row change.
 
 ### Coordinates, events and cancellation
 

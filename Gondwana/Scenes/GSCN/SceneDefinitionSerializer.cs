@@ -126,6 +126,9 @@ public sealed partial class SceneDefinitionSerializer
         var definition = new SceneDefinition
         {
             ID = scene.ID,
+            NavigationProfiles = scene.NavigationProfiles.GetProfileNames()
+                .Select(name => SceneNavigationProfileDefinition.FromProfile(name, scene.NavigationProfiles.Get(name)))
+                .ToList(),
             CollisionGroups = scene.CollisionGroups.GetGroupNames().ToList(),
             CollisionProfiles = scene.CollisionProfiles.GetProfileNames()
                 .Select(name =>
@@ -282,6 +285,10 @@ public sealed partial class SceneDefinitionSerializer
                     profile.CollidesWithAll);
             }
 
+            // Sprites resolve their template or placement name as each layer is created.
+            foreach (var profile in definition.NavigationProfiles ?? [])
+                scene.NavigationProfiles.Define(profile.Name, profile.ToProfile());
+
             foreach (var layerDefinition in definition.Layers ?? [])
                 MaterializeLayer(scene, layerDefinition);
 
@@ -360,6 +367,7 @@ public sealed partial class SceneDefinitionSerializer
             definition.DiscardedAuthoringSources = discardedSources;
             definition.CollisionGroups ??= [];
             definition.CollisionProfiles ??= [];
+            definition.NavigationProfiles ??= [];
             definition.TilesheetSources ??= [];
             definition.AnimationSources ??= [];
             definition.SpriteSources ??= [];
@@ -389,6 +397,17 @@ public sealed partial class SceneDefinitionSerializer
                     throw new InvalidDataException("GSCN CollisionProfiles cannot contain null entries.");
 
                 profile.CollidesWith ??= [];
+            }
+
+            foreach (var profile in definition.NavigationProfiles)
+            {
+                if (profile is null)
+                    throw new InvalidDataException("GSCN NavigationProfiles cannot contain null entries.");
+
+                profile.Rules ??= [];
+
+                if (profile.Rules.Any(rule => rule is null))
+                    throw new InvalidDataException($"GSCN navigation profile '{profile.Name}' contains a null rule.");
             }
 
             foreach (var layer in definition.Layers)

@@ -225,8 +225,8 @@ public sealed class SpriteManager : IDisposable
     /// <returns>A new, independently configurable sprite.</returns>
     /// <remarks>
     /// The template must be registered with this manager; the sprite retains its identity and copies its settings. Animation keys are resolved
-    /// through the animation manager, and collision profiles are resolved in the destination
-    /// scene. SpriteCreated is raised after configuration and optional animation startup.
+    /// through the animation manager. The destination scene resolves collision and navigation
+    /// profiles. SpriteCreated is raised after configuration and optional animation startup.
     /// </remarks>
     public Sprite CreateSprite(
         SpriteTemplate template,
@@ -313,7 +313,7 @@ public sealed class SpriteManager : IDisposable
             ? DefaultCollisionProfile
             : settings.CollisionProfileName;
 
-        var sprite = new Sprite(sceneLayer, frame, profileName);
+        var sprite = new Sprite(sceneLayer, frame, profileName, settings.NavigationProfileName);
 
         try
         {

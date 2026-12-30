@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Drawing;
 using Gondwana.Drawing.Coordinates;
 using Gondwana.Drawing.Sprites;
+using Gondwana.Navigation;
 using Gondwana.Physics.Collisions;
 using Gondwana.Rendering;
 using Gondwana.Serialization;
@@ -273,6 +274,9 @@ public class Scene : IEnumerable<SceneLayer>, IDisposable
     /// this scene. Profiles resolve their group names through <see cref="CollisionGroups"/>.
     /// </summary>
     public CollisionProfileRegistry CollisionProfiles { get; private set; } = new();
+
+    /// <summary>Named terrain rules available to sprite templates and placements in this scene.</summary>
+    public NavigationProfileRegistry NavigationProfiles { get; } = new();
 
     #endregion public properties
 

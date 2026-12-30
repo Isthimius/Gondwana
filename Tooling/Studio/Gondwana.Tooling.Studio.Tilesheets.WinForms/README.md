@@ -52,8 +52,10 @@ in its help text. Changing one property leaves all others independent.
 - **Entry** and **Exit** accept compass sides, including multiple values such as `N, S`.
   A one-way passage heading east uses entry `W` and exit `E`. Use `All` to allow every side.
 
-Save the tilesheet, then use the [scene editor](../Gondwana.Tooling.Studio.Scenes.WinForms/README.md)
-to override individual placements and preview routes. The
+For a river that blocks infantry but permits swimmers, keep **Walkable** true and
+set **Terrain** to `Water`. Save the tilesheet, then use **View → Navigation Profiles**
+in the [scene editor](../Gondwana.Tooling.Studio.Scenes.WinForms/README.md#navigation)
+to block water for infantry and preview each unit's route. The
 [GTS reference](../../../docs/wiki/GTS-Files.md#navigation-defaults) includes a bridge example.
 
 ## Workflow

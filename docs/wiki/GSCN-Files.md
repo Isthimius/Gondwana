@@ -108,6 +108,7 @@ The format is designed to be usable by both the runtime and scene-editing toolin
 - [Animations and GANI](#animations-and-gani)
 - [Authoring dependency sources](#authoring-dependency-sources)
 - [Navigation overrides](#navigation-overrides)
+- [Navigation profiles](#navigation-profiles)
 - [Collision settings](#collision-settings)
 - [Loading and saving](#loading-and-saving)
 - [Sparse tile definitions](#sparse-tile-definitions)
@@ -152,6 +153,8 @@ and include:
 | `SpritePlacementDefinition` | Template key, placement and instance overrides |
 | `SceneFrameDefinition` | Lightweight tilesheet/frame reference |
 | `SceneCollisionProfileDefinition` | Named scene collision profile |
+| `SceneNavigationProfileDefinition` | Named terrain rules for sprites in this scene |
+| `NavigationTerrainRuleDefinition` | A terrain name and its blocked state or entry cost |
 | `SceneDefinitionSerializer` | JSON, file, stream, runtime conversion, and materialization |
 | `SceneDefinitionValidator` | Structural authoring diagnostics |
 | `SceneDefinitionSource` | Definition provenance |
@@ -172,6 +175,7 @@ At the root, `SceneDefinition` stores:
 - the scene `ID`
 - collision group names
 - collision profiles
+- named navigation profiles shared across all layers
 - authoring-time GTS source locations
 - authoring-time GANI source locations
 - authoring-time GSPR template source locations
@@ -374,6 +378,29 @@ preserves that distinction.
 See [[Navigation in Studio]] for painting, previewing routes and checking reachability
 and [[Pathfinding]] for the runtime API.
 
+## Navigation profiles
+
+A scene member can define `NavigationProfiles` alongside `Layers`. For example, add this array to the scene definition to let swimmers cross water while infantry walks around it.
+
+```json
+{
+  "NavigationProfiles": [
+    {
+      "Name": "Infantry",
+      "Rules": [{ "Terrain": "Water", "Blocked": true }]
+    },
+    {
+      "Name": "Swimmer",
+      "Rules": [{ "Terrain": "Water", "Cost": 1.5 }]
+    }
+  ]
+}
+```
+
+`Blocked` defaults to false. `Cost` defaults to one and replaces the base entry cost for a matching terrain. A blocked rule prevents entry regardless of cost. Unlisted terrain keeps the cell's base cost. A cell marked unwalkable stays closed to all units.
+
+Gondwana creates the scene's registry before loading sprite placements. Profiles belong to a single scene definition, even when several definitions share a file. Scene capture saves terrain rules only. Supply any `AdjustCost` callback from game code. See [[Navigation Profiles]] for the runtime APIs and [[Navigation in Studio]] for the editor.
+
 ## Collision settings
 
 A scene tile's explicit collision behavior is stored with `CollisionType`:
@@ -516,6 +543,8 @@ IReadOnlyList<string> errors =
 Validation checks include:
 
 - duplicate collision groups and profiles
+- empty or duplicate navigation profile names, repeated or empty terrain names within a profile, and invalid rule costs
+- explicit sprite overrides referencing unknown navigation profiles
 - unknown collision-profile group references
 - invalid grid or tile dimensions
 - duplicate layer IDs
@@ -543,7 +572,8 @@ Each scene editor owns an inner DockPanelSuite workspace with:
 - Sprites
 - Selection preview
 - Paint source preview
-- [Navigation](Navigation-in-Studio)
+- [Navigation](Navigation-in-Studio) previews routes and reachable cells for the selected profile.
+- [Navigation Profiles](Navigation-in-Studio#compare-two-profiles) edits the scene's terrain rules.
 - **Scene properties** shows the active scene definition, including its ID, collision groups, and collision profiles.
 - **Scene Layer properties** shows the active layer, including its grid, parallax, and content collections.
 - **Tile properties** shows the selected cell. This pane becomes **Sprite properties** when you select a sprite placement.
@@ -755,6 +785,18 @@ Each layer owns an ordered `Sprites` collection. Every placement supplies a nonb
 ```
 
 A missing override inherits the template’s value at instantiation. Explicit false, zero, an empty size, or a null optional resource persists as an authored choice even if the template currently agrees.
+
+### Sprite navigation overrides
+
+Double-click a placement and expand **Navigation** in **Sprite properties**. The **NavigationProfileName** dropdown lists the scene's profiles. Choose **(No profile)** to use base grid rules for this sprite. **Reset to template** restores the GSPR assignment.
+
+| Placement JSON | Result |
+| --- | --- |
+| `{ "TemplateKey": "Guard" }` | Inherits the GSPR template's profile name. |
+| `{ "TemplateKey": "Guard", "Overrides": { "NavigationProfileName": "Swimmer" } }` | Selects the scene's Swimmer profile for this guard. |
+| `{ "TemplateKey": "Guard", "Overrides": { "NavigationProfileName": null } }` | Clears the profile for this guard. |
+
+Run `gondwana scene validate worlds.gscn` or `gondwana assets validate game.gaf --pack` to check inherited names after the templates resolve. Standalone sprite validation has no scene registry to check. If the effective name is missing from the scene, add the profile or change the assignment before loading the scene. See the [CLI cheatsheet](Gondwana-CLI-Cheatsheet#native-definition-inspection) for input options.
 
 ### Sprite state overrides
 
