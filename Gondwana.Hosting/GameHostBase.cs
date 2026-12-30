@@ -3,6 +3,7 @@ using Gondwana.Configuration;
 using Gondwana.Logging;
 using Gondwana.Rendering;
 using Gondwana.Scenes;
+using Gondwana.Serialization;
 using Gondwana.Widgets;
 using Microsoft.Extensions.Logging;
 

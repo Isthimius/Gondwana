@@ -3,6 +3,7 @@ using Gondwana.Assets;
 using Gondwana.Drawing.Sprites;
 using Gondwana.Hosting;
 using Gondwana.Scenes;
+using Gondwana.Serialization;
 using MyGame.Shared;
 
 namespace Gondwana.Tests.Templates;

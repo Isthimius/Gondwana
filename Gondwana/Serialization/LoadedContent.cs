@@ -7,7 +7,7 @@ using Gondwana.Drawing.Tilesheets;
 using Gondwana.Scenes;
 using Gondwana.Video.GVID;
 
-namespace Gondwana;
+namespace Gondwana.Serialization;
 
 /// <summary>Results of one archive load. Runtime objects remain owned by their existing managers.</summary>
 public sealed class LoadedContent
