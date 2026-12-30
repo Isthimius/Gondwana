@@ -234,6 +234,105 @@ public sealed class PathMovementTests : IDisposable
         Assert.False(_movement.IsScripted);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PublicRemovalAtAWaypointStopsTheRemainingFrame(bool removeThroughManager)
+    {
+        var waypoints = new List<Point>();
+        bool completed = false;
+        _movement.PathCompleted += _ => completed = true;
+
+        _movement.WaypointReached += cell =>
+        {
+            waypoints.Add(cell);
+
+            if (removeThroughManager)
+                SpriteManager.Instance.Remove(_sprite);
+            else
+                _sprite.Dispose();
+        };
+
+        _movement.NavigateTo(_grid, new Point(3, 0), speed: 3f).OnComplete(() => completed = true);
+        _movement.AdvanceMovement(1f);
+
+        Assert.Equal(new Point(1, 0), Assert.Single(waypoints));
+        Assert.Equal(Vector2.UnitX, _sprite.GetPosition());
+        Assert.False(_movement.IsScripted);
+        Assert.False(completed);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DisplacementDuringArrivalBlocksTheRouteBeforeCompletion(bool onSpriteMoved)
+    {
+        var goal = new Point(1, 0);
+        var blocked = new List<Point>();
+        var waypoints = new List<Point>();
+        bool completed = false;
+        _movement.PathBlocked += blocked.Add;
+        _movement.PathCompleted += _ => completed = true;
+        _movement.WaypointReached += waypoints.Add;
+
+        if (onSpriteMoved)
+        {
+            _sprite.SpriteMoved += _ =>
+            {
+                if (_sprite.GetPosition() == Vector2.UnitX)
+                    _sprite.SetPosition(Vector2.Zero);
+            };
+        }
+        else
+        {
+            _movement.WaypointReached += _ => _sprite.SetPosition(Vector2.Zero);
+        }
+
+        _movement.NavigateTo(_grid, goal, speed: 1f).OnComplete(() => completed = true);
+        _movement.AdvanceMovement(1f);
+
+        Assert.Equal(goal, Assert.Single(blocked));
+        Assert.Equal(onSpriteMoved ? 0 : 1, waypoints.Count);
+        Assert.Equal(Vector2.Zero, _sprite.GetPosition());
+        Assert.False(_movement.IsScripted);
+        Assert.False(completed);
+    }
+
+    [Theory]
+    [InlineData(CoordinateSystemTypes.HexAxialPointedTop, true)]
+    [InlineData(CoordinateSystemTypes.HexAxialPointedTop, false)]
+    [InlineData(CoordinateSystemTypes.HexAxialFlatTop, true)]
+    [InlineData(CoordinateSystemTypes.HexAxialFlatTop, false)]
+    public void TwoCellHexSeamKeepsTheLocalEdgeAcrossUpdates(CoordinateSystemTypes projection, bool reverse)
+    {
+        bool horizontal = projection == CoordinateSystemTypes.HexAxialPointedTop;
+        var layer = _scene.AddLayer(2, 2, coordinateSystem: projection);
+        layer.WrapHorizontally = horizontal;
+        layer.WrapVertically = !horizontal;
+        var grid = new NavigationGrid(layer);
+        var sprite = SpriteManager.Instance.CreateSprite(layer, default);
+
+        try
+        {
+            sprite.SetPosition(reverse ? Vector2.Zero : Vector2.One);
+            var goal = reverse ? new Point(1, 1) : Point.Empty;
+            sprite.Movement.NavigateTo(grid, goal, speed: 1f);
+            sprite.Movement.AdvanceMovement(0.25f);
+            sprite.Movement.AdvanceMovement(0.25f);
+
+            var midpoint = horizontal ? new Vector2(1.5f, 0.5f) : new Vector2(0.5f, 1.5f);
+            Assert.Equal(midpoint, sprite.GetPosition());
+
+            sprite.Movement.AdvanceMovement(0.5f);
+            Assert.Equal(new Vector2(goal.X, goal.Y), sprite.GetPosition());
+            Assert.False(sprite.Movement.IsScripted);
+        }
+        finally
+        {
+            SpriteManager.Instance.RemoveImmediately(sprite);
+        }
+    }
+
     [Fact]
     public void InvalidCommandsPreserveTheCurrentScript()
     {
