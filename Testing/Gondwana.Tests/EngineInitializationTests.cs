@@ -69,6 +69,7 @@ public sealed class EngineInitializationTests
             double tickTolerance = 1d / Gondwana.Timers.HighResTimer.TicksPerSecond;
             Assert.All(deltas, delta => Assert.InRange(delta, 1d / 60d - tickTolerance, 1d / 60d + tickTolerance));
             Assert.Equal(3, history.Sum(s => s.Sources[0].Metrics["cycle.cpu.ms"].Count));
+            Assert.Equal(3, history.Sum(s => s.Sources[0].Metrics["background.cpu.ms"].Count));
             Assert.Equal(1, history.Sum(s => s.Sources[0].Metrics["foreground.cpu.ms"].Count));
         }
         finally

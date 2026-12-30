@@ -205,7 +205,6 @@ public class AvaloniaGpuRenderSurfaceControl : OpenGlControlBase, IDisposable
         }
 
         _grContext.Flush();
-        _gpuBackbuffer.RecordFrame();
 
         if (telemetryGeneration != 0)
             telemetry?.Record(telemetryGeneration, "presentation.count", 1);

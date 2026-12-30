@@ -76,14 +76,4 @@ public sealed class XInputGamepadManager : IGamepadManager<XInputGamepadAdapter>
         foreach (var adapter in _activeAdapters.Values)
             adapter.Poll();
     }
-
-    /// <summary>
-    /// Performs the legacy combined connection and state refresh.
-    /// </summary>
-    [Obsolete("Use UpdateConnections() and Poll() separately.")]
-    public void Update()
-    {
-        UpdateConnections();
-        Poll();
-    }
 }

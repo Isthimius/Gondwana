@@ -6,7 +6,6 @@ using Gondwana.Input.Mouse;
 using Gondwana.Input.Touch;
 using Gondwana.Logging;
 using Gondwana.Rendering;
-using Gondwana.Rendering.Backbuffers;
 using Gondwana.Timers;
 using Microsoft.Extensions.Logging;
 
@@ -59,7 +58,6 @@ public sealed class Engine : IDisposable
     #region private fields
 
     private long _startTick;
-    private long _lastCPSSamplingTick;
     private long _lastBackgroundTick = HighResTimer.GetCurrentTick();
     private long _lastForegroundTick = HighResTimer.GetCurrentTick();
     private long _lastCycleTick = HighResTimer.GetCurrentTick();
@@ -68,11 +66,6 @@ public sealed class Engine : IDisposable
     private long _lastTimerDrivenForegroundDriverTick;
     private int _timerDrivenForegroundTargetFps;
     private bool _isTimerDriven;
-
-    private long _grossCyclesThisMeasure = 0;
-    private long _netCyclesThisMeasure = 0;
-    private double _grossCPS = 0;
-    private double _netFPS = 0;
 
     private Task? _cycleTask;
     private IEngineConfigurationStore? _configurationStore;
@@ -214,7 +207,7 @@ public sealed class Engine : IDisposable
 
     private readonly Diagnostics.TelemetrySource _engineTelemetry;
 
-    /// <summary>Opt-in runtime CPU measurements and bounded history, independent of CPS notifications.</summary>
+    /// <summary>Opt-in runtime CPU measurements and bounded history.</summary>
     /// <remarks>Each consumer owns a disposable collection request. Queries return detached data.</remarks>
     public Diagnostics.RuntimeProfiler Profiler { get; } = new();
 
@@ -462,8 +455,8 @@ public sealed class Engine : IDisposable
     /// <para>
     /// The <paramref name="uiContext"/> argument establishes the <see cref="UiDispatcher"/> used for 
     /// posting events and callbacks to the UI thread. All UI-bound events such as 
-    /// <see cref="PreInitialization"/>, <see cref="PostInitialization"/>, 
-    /// <see cref="InitializationComplete"/>, and <see cref="CPSCalculated"/> 
+    /// <see cref="PreInitialization"/>, <see cref="PostInitialization"/>, and
+    /// <see cref="InitializationComplete"/>
     /// will be marshalled through this dispatcher when available.
     /// </para>
     /// <para>
@@ -526,7 +519,6 @@ public sealed class Engine : IDisposable
         IsRunning = true;
 
         _startTick = HighResTimer.GetCurrentTick();
-        _lastCPSSamplingTick = _startTick;
         _lastCycleTick = _startTick;
 
         _cycleTask = Task.Run(() =>
@@ -595,7 +587,6 @@ public sealed class Engine : IDisposable
         EngineDispatcher.BindToCurrentThread();
 
         _startTick = HighResTimer.GetCurrentTick();
-        _lastCPSSamplingTick = _startTick;
         _lastCycleTick = _startTick;
         _lastBackgroundTick = _startTick;
         _lastForegroundTick = _startTick;
@@ -858,8 +849,8 @@ public sealed class Engine : IDisposable
     /// or default values.
     /// </para>
     /// <para>
-    /// Configuration settings control behavior such as target frame rate, logging mode,
-    /// sampling intervals, and other core engine parameters.
+    /// Configuration settings include the target frame rate, logging mode,
+    /// and gamepad discovery and polling frequencies.
     /// </para>
     /// </remarks>
     public EngineConfiguration Configuration
@@ -978,8 +969,6 @@ public sealed class Engine : IDisposable
         if (render)
             RenderFrame(renderTick, frameDelta);
 
-        _grossCyclesThisMeasure++;
-
         EnginePluginRegistry.InvokePostCycle(this, simulationDelta);
 
         if (telemetryGeneration != 0)
@@ -1038,7 +1027,6 @@ public sealed class Engine : IDisposable
         EnginePluginRegistry.InvokePostFrameRender(this, delta);
 
         _lastForegroundTick = tick;
-        _netCyclesThisMeasure++;
 
         if (telemetryGeneration != 0)
             _engineTelemetry.Record(

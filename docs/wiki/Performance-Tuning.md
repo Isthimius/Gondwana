@@ -60,7 +60,7 @@ Debug builds, active profilers, development overlays, and console output are val
 
 ## Understand Gondwana's runtime metrics
 
-Use `Engine.Instance.Profiler` or `ProfilerWidget` for new performance work. The
+Use `Engine.Instance.Profiler` or `ProfilerWidget` to measure performance. The
 profiler is opt-in and publishes detached windows with a measured elapsed duration.
 
 For throughput, divide a metric's sample count by the snapshot duration:
@@ -80,13 +80,9 @@ display. A bitmap scene may be clean and skip rendering. Desktop GPU hosts produ
 renders synchronously when a new Scene frame is due, while other browser paints can
 re-present the existing GPU backbuffer.
 
-The per-render-source `presentation.count` measurement is therefore the preferred
-presentation-rate signal and avoids the legacy CPS sampler's cross-surface GPU
-aggregation.
-
-The old `Engine.CyclesPerSecond`, `Engine.FramesPerSecond`,
-`Engine.CPSCalculated`, and `SamplingTimeForCPS` APIs remain functional but are
-warning-only obsolete as `GOND0001`. See [[Runtime Telemetry]] for migration.
+Read `presentation.count` from the GPU surface you are investigating. Adding
+counts across surfaces can hide a slow display. See [[Runtime Telemetry]] for
+details on reading a snapshot.
 
 ### Reading the symptoms
 

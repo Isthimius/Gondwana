@@ -300,9 +300,6 @@ public sealed class WinFormGpuRenderSurfaceAdapter : RenderSurfaceAdapterBase, I
         if (collectDiagnostics)
             flushTicks = flushEndTick - flushStartTick;
 
-        // Record the completed frame so the engine's CPS sampler can compute actual rendered FPS.
-        _gpuBackbuffer?.RecordFrame();
-
         if (collectDiagnostics)
         {
             long callbackEndTick = HighResTimer.GetCurrentTick();

@@ -6,7 +6,7 @@ using Xunit.Abstractions;
 
 namespace Gondwana.Tooling.Studio.SceneViewer.WinForms.Tests;
 
-/// <summary>Opt-in comparable baseline/revised native workload; reflection keeps it compilable on master.</summary>
+/// <summary>Opt-in measurements of the engine loop with and without profiler collection.</summary>
 /// <param name="output">Test output for measured results, without performance assertions.</param>
 public sealed class RuntimeTelemetryOverheadTests(ITestOutputHelper output)
 {
@@ -17,27 +17,14 @@ public sealed class RuntimeTelemetryOverheadTests(ITestOutputHelper output)
         string mode = Environment.GetEnvironmentVariable("GONDWANA_TELEMETRY_MODE") ?? "disabled";
         var engine = (Engine)Activator.CreateInstance(typeof(Engine), nonPublic: true)!;
 
-        typeof(Engine).Assembly
-            .GetType("Gondwana.Configuration.EngineConfiguration")?
-            .GetProperty("LegacyCpsSamplingTime", BindingFlags.Instance | BindingFlags.NonPublic)?
-            .SetValue(engine.Configuration, 0d);
-
-        typeof(Engine).Assembly
-            .GetType("Gondwana.Configuration.EngineConfiguration")?
-            .GetProperty("SamplingTimeForCPS")?
-            .SetValue(engine.Configuration, 0d);
-
         var cycle = typeof(Engine)
             .GetMethod("RunSimulationCycle", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .CreateDelegate<Action<long, double, bool, long, double, bool>>(engine);
+            .CreateDelegate<Action<long, double, bool, long, double>>(engine);
 
         IDisposable? request = null;
 
         if (mode == "collecting")
-        {
-            dynamic profiler = typeof(Engine).GetProperty("Profiler")!.GetValue(engine)!;
-            request = profiler.Start();
-        }
+            request = engine.Profiler.Start();
 
         try
         {
@@ -47,8 +34,7 @@ public sealed class RuntimeTelemetryOverheadTests(ITestOutputHelper output)
                     .001,
                     false,
                     i,
-                    .001,
-                    false);
+                    .001);
 
             for (int run = 0; run < 3; run++)
             {
@@ -61,8 +47,7 @@ public sealed class RuntimeTelemetryOverheadTests(ITestOutputHelper output)
                         .001,
                         false,
                         i,
-                        .001,
-                        false);
+                        .001);
 
                 double ns = (Stopwatch.GetTimestamp() - tick) * 1000d / Stopwatch.Frequency;
 

@@ -96,6 +96,8 @@ public sealed class GamepadInputTests
         try
         {
             input.GamepadManager = manager;
+            Assert.Equal(1, manager.ConnectionUpdateCount);
+            Assert.Equal(1, manager.PollCount);
             manager.ResetCounts();
 
             long start = HighResTimer.GetCurrentTick();
@@ -148,6 +150,7 @@ public sealed class GamepadInputTests
             input.RefreshGamepads(tick, configuration);
 
             Assert.Equal(1, manager.ConnectionUpdateCount);
+            Assert.Equal(0, manager.PollCount);
             Assert.Same(poller, input.GamepadEventPoller);
             Assert.Contains(secondAdapter, poller.Adapters!);
 
@@ -311,8 +314,7 @@ public sealed class GamepadInputTests
                 1d / 60d,
                 false,
                 renderTick,
-                1d / 60d,
-                false
+                1d / 60d
             ]);
     }
 
@@ -364,15 +366,6 @@ public sealed class GamepadInputTests
             PollCount++;
             OnPoll?.Invoke();
         }
-
-#pragma warning disable CS0618
-        /// <inheritdoc/>
-        public void Update()
-        {
-            UpdateConnections();
-            Poll();
-        }
-#pragma warning restore CS0618
 
         /// <summary>
         /// Adds adapter.

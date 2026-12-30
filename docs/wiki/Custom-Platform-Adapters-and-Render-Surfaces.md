@@ -632,8 +632,6 @@ public sealed class MyGpuRenderSurfaceAdapter
         DrawImage(windowCanvas, image, SKColors.Black);
 
         grContext.Flush();
-
-        _backbuffer.RecordFrame();
     }
 
     // The normal bitmap presentation path is not used by

@@ -52,7 +52,7 @@ else (no)
   :Reuse current GPU backbuffer;
 endif
 :Present image with aspect-preserving transform;
-:Flush GL and RecordFrame;
+:Flush GL;
 stop
 
 note right

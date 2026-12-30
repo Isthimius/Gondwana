@@ -67,7 +67,7 @@ alt Foreground render due
   Engine -> Sim : Managers.Timers.RaiseEvents(PostCycle, tick)
   Engine -> Sim : Plugin post-frame
 end
-Engine -> Sim : CPS / plugin post-cycle
+Engine -> Sim : Plugin post-cycle
 
 == Desktop GPU GL paint (independent of engine cycle) ==
 GL -> GPU : EnsureInitialized(current GRContext)
@@ -86,7 +86,6 @@ else No snapshot or stale dimensions
 end
 Host --> GL : GPU-backed image
 GL -> GL : Draw image on GL framebuffer; dispose image
-GL -> GPU : RecordFrame()
 
 == Browser GPU path (no desktop snapshot mailbox) ==
 participant "SKGLView paint callback" as Browser
@@ -101,7 +100,7 @@ else Presentation without a new scene frame
   Browser -> Host : GlDrawCurrentFrameToCanvas(browserCanvas)
   Host -> Browser : Draw existing GPU surface into canvas
 end
-Browser -> GPU : RecordFrame() on successful presentation
+Browser -> Browser : FramePresented(renderScene)
 
 note over Browser,Host
   Blazor bitmap instead uses host OnAnimationFrame()

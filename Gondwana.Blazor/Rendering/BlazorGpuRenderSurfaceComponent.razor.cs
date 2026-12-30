@@ -183,10 +183,7 @@ public sealed partial class BlazorGpuRenderSurfaceComponent : BlazorRenderSurfac
         if (renderScene)
             _backbufferNeedsRender = false;
 
-        // Count successful WebGL paint/presentation callbacks. This intentionally measures the
-        // browser GPU presentation cadence, which may differ from the engine's TargetFPS.
-        backbuffer.RecordFrame();
-
+        // Count successful presentations, including paints that reuse the previous frame.
         if (telemetryGeneration != 0)
             telemetry?.Record(telemetryGeneration, "presentation.count", 1);
 

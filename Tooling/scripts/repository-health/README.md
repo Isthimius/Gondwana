@@ -115,8 +115,9 @@ a single bounded numeric notice per job, including the run ID and attempt.
 MSBuild warnings-only file loggers cover the core and editor builds. Doxygen
 uses a warning file outside generated HTML and still writes warning messages to
 the Actions job log. The MSBuild total includes uncoded and unrecognized
-warnings. Only approved codes appear in the breakdown, including the exact
-IDs `EnableGenerateDocumentationFile`, `xUnit1031` and `GOND0001`. Compare
+warnings. Only approved codes appear in the breakdown, including
+`EnableGenerateDocumentationFile` and `xUnit1031`. The collector still recognizes
+`GOND0001` in older reports from before the CPS API was removed. Compare
 the total with the build summary for the same job and run attempt. Notices
 contain only job identities, approved suite and diagnostic IDs, and counts.
 

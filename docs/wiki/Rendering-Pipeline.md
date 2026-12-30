@@ -89,7 +89,7 @@ emitter membership uses `AddEmitter`, `RemoveEmitter` and `ClearEmitters`; see [
 
 On the normal desktop engine loop, `Engine.Cycle()` performs simulation/background work and then, when the foreground interval is due, enters `DoForegroundTasks(tick)`.
 
-The loop drains `EngineDispatcher`, then refreshes gamepad hardware state on its cadence. Each simulation cycle raises `SimulationUpdating`, invokes the plugin pre-cycle hook, and enters background work: `BeforeBackgroundTasksExecute`, pre-cycle timers, keyboard/mouse/touch/gamepad polling, `Managers.Animations.Update`, `Managers.Sprites.MoveSprites`, scene-layer collision resolution, camera updates, and `AfterBackgroundTasksExecute`. A due frame runs next; cycle counters and the plugin post-cycle hook follow.
+The loop drains `EngineDispatcher`, then refreshes gamepad hardware state on its cadence. Each simulation cycle raises `SimulationUpdating`, invokes the plugin pre-cycle hook, and enters background work: `BeforeBackgroundTasksExecute`, pre-cycle timers, keyboard/mouse/touch/gamepad polling, `Managers.Animations.Update`, `Managers.Sprites.MoveSprites`, scene-layer collision resolution, camera updates, and `AfterBackgroundTasksExecute`. The engine renders any due frame before invoking the plugin post-cycle hook.
 
 Foreground work performs the rendering-state update and then treats CPU and GPU surfaces differently:
 
@@ -161,7 +161,8 @@ Engine foreground pass
               -> BeginFrame()
            -> apply PresentationTransform
            -> GPU-to-GPU draw into native framebuffer
-           -> RecordFrame()
+           -> flush
+           -> record presentation.count if profiling
 ```
 
 Ordinary adapter resize changes the presentation transform only. It does not recreate the logical `GpuBackbuffer`. An explicit logical resolution change, such as a `RenderScale` change, is queued and applied by `GpuBackbuffer.EnsureInitialized()` on the owning GL callback. A changed `MsaaSampleCount` also causes `EnsureInitialized()` to recreate the GPU surface at the same logical dimensions.
@@ -186,7 +187,7 @@ SKGLView / browser requestAnimationFrame
           RenderSurfaceHost.GlRenderToCanvas()
         else:
           RenderSurfaceHost.GlDrawCurrentFrameToCanvas()
-     -> RecordFrame()
+     -> record presentation.count if profiling
 ```
 
 This gives Gondwana two related but distinct cadences:

@@ -642,7 +642,7 @@ Concrete managers include:
 
 Assigning a manager through `Engine.Input.GamepadManager` performs one initial discovery/state refresh and initializes `GamepadEventPoller` against its adapter collection.
 
-Implement both split operations in new managers. The interface also requires the obsolete `Update()` method. Older managers can inherit a no-op `UpdateConnections()` and the default `Poll()` that calls `Update()`.
+Custom managers must implement both methods. If the controller list is fixed, `UpdateConnections()` can have an empty body. Keep state polling in `Poll()` so it runs at the configured input rate.
 
 ## Gamepad adapter
 

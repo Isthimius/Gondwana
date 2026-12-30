@@ -104,14 +104,4 @@ public sealed class SdlGamepadManager : IGamepadManager<SdlGamepadAdapter>
         foreach (var adapter in _connected.Values)
             adapter.Poll();
     }
-
-    /// <summary>
-    /// Performs the legacy combined connection and state refresh.
-    /// </summary>
-    [Obsolete("Use UpdateConnections() and Poll() separately.")]
-    public void Update()
-    {
-        UpdateConnections();
-        Poll();
-    }
 }

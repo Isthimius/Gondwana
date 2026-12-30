@@ -288,12 +288,16 @@ Changing `Engine.Instance.Configuration.LoggingMode` after initialization does n
 
 ## Runtime performance samples
 
-For new performance logging, collect `RuntimeProfiler` snapshots and log them at a
-deliberate cadence rather than writing on every cycle:
+Start collecting [[Runtime Telemetry]] when diagnostics begin. Keep the request
+alive while the engine runs.
 
 ```csharp
 using var request = Engine.Instance.Profiler.Start();
+```
 
+Read completed snapshots from a periodic callback.
+
+```csharp
 TelemetrySnapshot? snapshot = Engine.Instance.Profiler.GetLatestSnapshot();
 TelemetrySourceSnapshot? engine = snapshot?.Sources
     .FirstOrDefault(source => source.Backend == "Core");
@@ -313,11 +317,6 @@ if (snapshot is not null &&
 For GPU presentation cadence, read `presentation.count` from the appropriate render
 source. Keep the logging cadence lower than the profiler window cadence when the
 output is only for human inspection.
-
-The former `Engine.CPSCalculated` logging pattern remains source-compatible but is
-warning-only obsolete under `GOND0001`. Existing compatibility handlers can still
-use `CyclesPerSecondCalculatedEventArgs`; new code should use `Engine.Profiler`.
-
 
 ---
 

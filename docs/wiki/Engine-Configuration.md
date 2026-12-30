@@ -84,7 +84,6 @@ The outer JSON property must be named `EngineConfig`, because that is the sectio
     "TargetFPS": 60,
     "VSync": true,
     "MsaaSampleCount": 1,
-    "SamplingTimeForCPS": 1.5,
     "GamepadConnectionUpdateFrequencyHz": 0.2,
     "GamepadPollFrequencyHz": 60.0,
     "TimeBetweenKeyboardEvents": 0.03,
@@ -227,13 +226,7 @@ Timer-driven hosts such as Blazor can run several simulation updates in one rend
 
 ### Performance sampling
 
-| Setting | Default | Behavior |
-| --- | ---: | --- |
-| `SamplingTimeForCPS` | `1.5` seconds | **Legacy / obsolete (`GOND0001`).** Controls the compatibility CPS/FPS sampler only. New telemetry uses `Engine.Profiler.Configure(...)`; `0` disables the legacy sampler. |
-
-The compatibility sampler converts this value to high-resolution timer ticks through the read-only `SamplingTimeForCPSTicks` property, which is also obsolete under `GOND0001`.
-
-This is a diagnostic sampling interval, not the update timestep and not the target frame rate.
+Configure the profiler's reporting interval in code with `Engine.Instance.Profiler.Configure(...)` before starting collection. The interval affects only how often the profiler publishes measurements. See [[Runtime Telemetry]] for an example.
 
 ### Gamepad refresh cadence
 
@@ -419,7 +412,6 @@ Some configuration properties are read continuously or propagate changes. Others
 | `TargetFPS` | Takes effect without restarting and updates registered GPU backbuffers. |
 | `VSync` | WinForms applies the request on a later GL paint. |
 | `MsaaSampleCount` | Stores and propagates the request; the GPU render target is recreated automatically on the next owning GL/WebGL callback. |
-| `SamplingTimeForCPS` | Legacy compatibility value read by the old CPS/FPS sampler; prefer `Engine.Profiler`. |
 | Gamepad refresh frequencies | Read continuously by the simulation/input scheduler; runtime changes affect the next due calculation. |
 | Input intervals | Used as defaults when monitors are created or reconfigured. Existing monitor settings remain unchanged. |
 | Logging settings | Mode and queue capacity are applied during initialization. Later configuration-only assignments do not rebuild the active logger. |

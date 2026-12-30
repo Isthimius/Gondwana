@@ -329,7 +329,7 @@ Call this from an appropriate game update or periodic timer. A newly attached co
 
 Do not put `UpdateConnections()` or `Poll()` in an unbounded loop. The engine schedules them independently through `GamepadConnectionUpdateFrequencyHz` and `GamepadPollFrequencyHz`.
 
-The engine calls the split operations. Custom managers must also implement the obsolete `Update()` member of `IGamepadManager<T>` for compatibility.
+Custom `IGamepadManager<T>` implementations must provide both methods. Discover devices in `UpdateConnections()` and read the connected controllers in `Poll()`.
 
 ---
 
