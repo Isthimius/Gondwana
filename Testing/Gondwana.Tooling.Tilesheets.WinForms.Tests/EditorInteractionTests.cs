@@ -480,7 +480,7 @@ public sealed partial class EditorInteractionTests
             new[] { "Name", "Image Size", "PremultiplyAlpha" },
             Children(Category(details, "Definition")));
 
-        Assert.Equal(new[] { "Region", "Collision", "Geometry" }, Categories(region));
+        Assert.Equal(new[] { "Region", "Collision", "Geometry", "Navigation" }, Categories(region));
         Assert.Equal(new[] { "Name" }, Children(Category(region, "Region")));
 
         Assert.Equal(
@@ -508,12 +508,16 @@ public sealed partial class EditorInteractionTests
 
         geometry.Expanded = true;
         Assert.Equal(new[] { "X", "Y", "Width", "Height" }, Children(geometry));
-        Assert.Equal(new[] { "Coordinates (read only)", "Collision" }, Categories(frame));
+        Assert.Equal(new[] { "Coordinates (read only)", "Collision", "Navigation" }, Categories(frame));
         Assert.Equal(new[] { "XTile", "YTile" }, Children(Category(frame, "Coordinates (read only)")));
 
         Assert.Equal(
             new[] { "CollisionAdjust mode", "CollisionType", "Top", "Right", "Bottom", "Left" },
             Children(Category(frame, "Collision")));
+
+        var navigationFields = new[] { "Terrain", "Walkable", "TraversalCost", "Entry", "Exit" };
+        Assert.Equal(navigationFields, Children(Category(region, "Navigation")));
+        Assert.Equal(navigationFields, Children(Category(frame, "Navigation")));
     });
 
     /// <summary>

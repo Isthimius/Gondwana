@@ -48,7 +48,7 @@ Open **Region → Navigation** for defaults, then select an individual frame and
 in its help text. Changing one property leaves all others independent.
 
 - **Terrain** names the surface for movement profiles. **Walkable** controls access.
-- **TraversalCost** sets the base cost of entering a cell. Supply a finite number of at least 1.
+- **TraversalCost** sets the base cost of entering a cell. Use 1 through `NavigationGrid.MaximumTraversalCost`.
 - **Entry** and **Exit** accept compass sides, including multiple values such as `N, S`.
   A one-way passage heading east uses entry `W` and exit `E`. Use `All` to allow every side.
 

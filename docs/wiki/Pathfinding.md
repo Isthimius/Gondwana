@@ -89,7 +89,7 @@ The infantry takes six steps. The amphibian crosses the water for a total of 4.5
 
 Pass the same profile to `sprite.Movement.NavigateTo(map, goal, speed: 3f, profile: infantry)`. When a step closes, a detour still respects the unit's terrain rules. Costs decide which route to take. Speed determines how quickly the sprite follows it.
 
-An optional `AdjustCost` function can implement one-way edges or penalties. It receives the actual travel direction, including during reverse search. Return positive infinity to forbid that step. For an allowed step return a finite number of at least one. The grid applies the diagonal multiplier afterwards.
+An optional `AdjustCost` function can implement one-way edges or penalties. It receives the actual travel direction, including during reverse search. Return positive infinity to forbid that step. For an allowed step return a value from one through `NavigationGrid.MaximumTraversalCost`. The grid applies the diagonal multiplier afterwards.
 
 ```csharp
 var eastbound = new NavigationProfile

@@ -711,8 +711,12 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         });
         _workspace.Place(navigation, () =>
         {
+            // Older layouts may already have a hidden Layer properties tab.
+            bool keepLayerVisible = !layerProperties.IsHidden;
             navigation.Show(layerProperties.Pane, null);
-            layerProperties.Show(layerProperties.Pane, null);
+
+            if (keepLayerVisible)
+                layerProperties.Show(layerProperties.Pane, null);
         });
         _workspace.Place(validation, () => validation.Show(selectionProperties.Pane, DockAlignment.Bottom, .28));
         _workspace.Place(selectionPreview, () => selectionPreview.Show(animations.Pane, DockAlignment.Right, .5));

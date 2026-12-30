@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Numerics;
+using Gondwana.Drawing.Sprites;
 using Gondwana.Navigation;
 using Gondwana.Physics.Movement.Scripted;
 
@@ -108,39 +109,39 @@ public sealed partial class MovementController
         // remaining distance along the next edge instead of cutting across it.
         float distanceLeft = _state.Script.SpeedPerSec * dt;
 
+        if (!CanContinuePath(route))
+            return true;
+
         while (distanceLeft > 0)
         {
-            bool canContinue = _mover.GetPosition() == route.Position && route.PrepareNextStep();
+            bool stepOpen = route.PrepareNextStep();
 
-            if (_path != route)
+            if (!CanContinuePath(route, stepOpen))
                 break;
-
-            if (!canContinue)
-            {
-                CancelScript();
-                PathBlocked?.Invoke(route.Destination);
-                break;
-            }
 
             bool arrived = route.MoveTowardWaypoint(ref distanceLeft);
 
             if (_mover.GetPosition() != route.Position)
                 _mover.SetPosition(route.Position);
 
-            // SpriteMoved and WaypointReached handlers may cancel or replace this script.
-            if (_path != route || !arrived)
+            // SpriteMoved and WaypointReached may each move or remove the sprite,
+            // even on the last step. Recheck before sending the next notification.
+            if (!CanContinuePath(route) || !arrived)
                 break;
 
             if (route.NextIndex > 0)
                 WaypointReached?.Invoke(route.Waypoint);
 
-            if (_path != route)
+            if (!CanContinuePath(route))
                 break;
 
             if (route.AtLastWaypoint)
             {
                 CompleteScript();
-                PathCompleted?.Invoke(route.Destination);
+
+                if (_mover is not Sprite { _pendingDispose: true })
+                    PathCompleted?.Invoke(route.Destination);
+
                 break;
             }
 
@@ -148,5 +149,25 @@ public sealed partial class MovementController
         }
 
         return true;
+    }
+
+    private bool CanContinuePath(PathFollowMovementScript route, bool stepOpen = true)
+    {
+        // A callback may already have started a different script. Leave it alone.
+        if (_path != route)
+            return false;
+
+        // Public sprite removal is deferred until the end of the movement pass.
+        bool removing = _mover is Sprite { _pendingDispose: true };
+
+        if (!removing && stepOpen && _mover.GetPosition() == route.Position)
+            return true;
+
+        CancelScript();
+
+        if (!removing)
+            PathBlocked?.Invoke(route.Destination);
+
+        return false;
     }
 }
