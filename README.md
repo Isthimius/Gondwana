@@ -149,6 +149,7 @@ Gondwana is an engine and framework rather than an all-encompassing visual game-
 - **Reusable game UI widgets** with lifecycle events, automatic input registration, focus, keyboard and pointer routing, dragging, hit testing, and components such as `SplashScreen`
 - **Tile animation** with reusable one-shot, repeating, and ping-pong cycles. Sprites can also bind a state machine defined in C# or loaded from GANI. [Tile Animation](https://github.com/Isthimius/Gondwana/wiki/Tile-Animation)
 - **Sprite and camera movement** with easing, target following, interpolation, scripted paths, and reusable visual effects
+- **[Pathfinding](https://github.com/Isthimius/Gondwana/wiki/Pathfinding)** with weighted A*, runtime obstacles, corner checks, hex maps and wrapping
 - **Collision detection and kinematic resolution**, including per-frame and per-tile collision adjustments for more precise collision geometry
 - **High-resolution timing** and thread-safe drawable management with stable z-order sorting
 - **Asset support** for tilesheets, sprites, fonts, audio, and packaged Gondwana asset files
@@ -337,7 +338,7 @@ _Gondwana is actively evolving, with an emphasis on strengthening the engine, au
 * [x] WebGL-backed Blazor rendering adapter
 * [x] External content import tooling for TMX/TSX tile maps, Godot 3/4 TileSets, and Aseprite assets
 * [ ] Expanded 2D physics, including momentum, elasticity, and additional collision shapes
-* [ ] Native, first-class pathfinding
+* [x] Native, first-class pathfinding
 * [ ] Initial client/server networking support
 * [ ] Android and iOS support via .NET MAUI adapters
 

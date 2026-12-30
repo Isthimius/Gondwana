@@ -177,11 +177,11 @@ This system draws flat-topped hexagons using an **even-column offset layout** (e
 - odd columns are shifted down by `TileHeight / 2`
 - rows within a column advance by `TileHeight`
 
-A hex has six direct neighbors. For flat-top hexes they are `E`, `W`, `NE`, `NW`, `SE`, and `SW`. `N` and `S` are not direct neighbors and return `null`.
+A hex has six direct neighbors. For flat-top hexes they are `N`, `S`, `NE`, `NW`, `SE`, and `SW`. `E` and `W` are not direct neighbors and return `null`.
 
 Pixel-to-grid conversion first estimates the nearby cell, then uses the hex polygons and nearest centers to resolve the containing tile. This avoids treating transparent corners of a hex's rectangular image bounds as part of the wrong tile.
 
-Use flat-top hexes when the map's strongest visual axis should run horizontally through the flat sides.
+Use flat-top hexes when the map's strongest visual axis should run vertically through the flat sides.
 
 ---
 
@@ -195,11 +195,11 @@ This system draws pointed-top hexagons using an **even-row offset layout** (even
 - odd rows are shifted right by `TileWidth / 2`
 - columns within a row advance by `TileWidth`
 
-Its six direct neighbors are `N`, `S`, `NE`, `NW`, `SE`, and `SW`. `E` and `W` are not direct neighbors and return `null`.
+Its six direct neighbors are `E`, `W`, `NE`, `NW`, `SE`, and `SW`. `N` and `S` are not direct neighbors and return `null`.
 
 Like the flat-top implementation, reverse conversion uses polygon hit testing and nearest-center selection so the result follows the actual hex footprint.
 
-Use pointed-top hexes when the map's strongest visual axis should run vertically through the pointed ends.
+Use pointed-top hexes when the map's strongest visual axis should run horizontally through the flat sides.
 
 ---
 

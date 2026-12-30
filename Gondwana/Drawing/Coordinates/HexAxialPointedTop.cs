@@ -186,7 +186,7 @@ internal sealed class HexAxialPointedTop : ISceneLayerCoordinates
 
     /// <summary>
     /// Gets the adjacent scene layer tile in the specified cardinal direction.
-    /// For pointed-top hexagons, valid directions are N, S, NE, NW, SE, SW. E and W return null.
+    /// For pointed-top hexagons, rows run east to west. North and south face vertices.
     /// </summary>
     /// <param name="gp">The source tile.</param>
     /// <param name="dir">The cardinal direction to search.</param>
@@ -200,14 +200,12 @@ internal sealed class HexAxialPointedTop : ISceneLayerCoordinates
 
         return dir switch
         {
-            CardinalDirections.N => m.ResolveWrappedTile(x, y - 1),
-            CardinalDirections.S => m.ResolveWrappedTile(x, y + 1),
+            CardinalDirections.E => m.ResolveWrappedTile(x + 1, y),
+            CardinalDirections.W => m.ResolveWrappedTile(x - 1, y),
             CardinalDirections.NE => m.ResolveWrappedTile(x + (even ? 0 : 1), y - 1),
             CardinalDirections.NW => m.ResolveWrappedTile(x - (even ? 1 : 0), y - 1),
             CardinalDirections.SE => m.ResolveWrappedTile(x + (even ? 0 : 1), y + 1),
             CardinalDirections.SW => m.ResolveWrappedTile(x - (even ? 1 : 0), y + 1),
-            CardinalDirections.E => null,
-            CardinalDirections.W => null,
             _ => null
         };
     }

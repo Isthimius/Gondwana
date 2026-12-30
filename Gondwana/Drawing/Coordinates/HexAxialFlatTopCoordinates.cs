@@ -208,7 +208,7 @@ internal sealed class HexAxialFlatTopCoordinates : ISceneLayerCoordinates
 
     /// <summary>
     /// Gets the adjacent scene layer tile in the specified cardinal direction.
-    /// For flat-top hexagons, valid directions are E, W, NE, SE, NW, SW. N and S return null.
+    /// For flat-top hexagons, columns run north to south. East and west face vertices.
     /// </summary>
     /// <param name="gp">The source tile.</param>
     /// <param name="dir">The cardinal direction to search.</param>
@@ -222,14 +222,12 @@ internal sealed class HexAxialFlatTopCoordinates : ISceneLayerCoordinates
 
         return dir switch
         {
-            CardinalDirections.E => m.ResolveWrappedTile(x + 1, y),
-            CardinalDirections.W => m.ResolveWrappedTile(x - 1, y),
+            CardinalDirections.N => m.ResolveWrappedTile(x, y - 1),
+            CardinalDirections.S => m.ResolveWrappedTile(x, y + 1),
             CardinalDirections.NE => m.ResolveWrappedTile(x + 1, y - (even ? 1 : 0)),
             CardinalDirections.SE => m.ResolveWrappedTile(x + 1, y + (even ? 0 : 1)),
             CardinalDirections.NW => m.ResolveWrappedTile(x - 1, y - (even ? 1 : 0)),
             CardinalDirections.SW => m.ResolveWrappedTile(x - 1, y + (even ? 0 : 1)),
-            CardinalDirections.N => null, // not a direct neighbor in hex grid
-            CardinalDirections.S => null,
             _ => null
         };
     }

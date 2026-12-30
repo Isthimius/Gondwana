@@ -14,6 +14,7 @@ into .NET applications.
 -   Layered scenes with z-ordering
 -   Parallax support
 -   Camera / view system
+-   [Weighted A* pathfinding](https://github.com/Isthimius/Gondwana/wiki/Pathfinding) on scene layers and standalone grids
 -   Collision detection
 -   Particle effects
 -   SkiaSharp-based rendering
