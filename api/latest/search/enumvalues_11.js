@@ -1,12 +1,12 @@
 var searchData=
 [
-  ['s_0',['S',['../namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a5dbc98dcc983a70728bd082d1a47546e',1,'Gondwana::Drawing::Coordinates']]],
+  ['s_0',['S',['../namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a5dbc98dcc983a70728bd082d1a47546e',1,'Gondwana.Drawing.Coordinates.S'],['../namespaceGondwana_1_1Navigation.html#a3bdaab88150f10bcce4211755a541570a5dbc98dcc983a70728bd082d1a47546e',1,'Gondwana.Navigation.S']]],
   ['sample_1',['Sample',['../namespaceGondwana_1_1Diagnostics.html#a83bcf6215eb3efdc1a78a71718381455ac5dd1b2697720fe692c529688d3f4f8d',1,'Gondwana::Diagnostics']]],
   ['scene_2',['Scene',['../namespaceGondwana_1_1Widgets_1_1Hud.html#aa54c6ede40bfda28c589c2ff03d4bd93a9ead0d38e06ec253ca0ecbf6ea56e59b',1,'Gondwana::Widgets::Hud']]],
   ['scenedefinition_3',['SceneDefinition',['../namespaceGondwana_1_1Assets.html#ad9ccdf6978e9837ddaa40da0e669cdb1a7fd64fb5bc53100c381715f071885f66',1,'Gondwana::Assets']]],
   ['scenelayer_4',['SceneLayer',['../namespaceGondwana_1_1Drawing_1_1Direct.html#a8700c7fb68e73aae545e0fb474b37e31a79a5a478b986b73453513a38cb3b4b3c',1,'Gondwana::Drawing::Direct']]],
   ['scrolllock_5',['ScrollLock',['../namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a7d7902d5e2998e4fb2b8694a2de4ff65',1,'Gondwana::Blazor::Input::Keyboard']]],
-  ['se_6',['SE',['../namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5af003c44deab679aa2edfaff864c77402',1,'Gondwana::Drawing::Coordinates']]],
+  ['se_6',['SE',['../namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5af003c44deab679aa2edfaff864c77402',1,'Gondwana.Drawing.Coordinates.SE'],['../namespaceGondwana_1_1Navigation.html#a3bdaab88150f10bcce4211755a541570af003c44deab679aa2edfaff864c77402',1,'Gondwana.Navigation.SE']]],
   ['selected_7',['Selected',['../namespaceGondwana_1_1Widgets_1_1Hud.html#aa20853aeb845a675c81bc11a783d2742a91b442d385b54e1418d81adc34871053',1,'Gondwana::Widgets::Hud']]],
   ['semicolon_8',['Semicolon',['../namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a9806fa37a3ecd39bf637c203aa011ed0',1,'Gondwana::Blazor::Input::Keyboard']]],
   ['shift_9',['Shift',['../namespaceGondwana_1_1Input_1_1Keyboard.html#a9a26020facee161978f965f4c451a92ea825a3d98017bab11815ad2817201324c',1,'Gondwana::Input::Keyboard']]],
@@ -26,7 +26,7 @@ var searchData=
   ['stretch_23',['Stretch',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectImage.html#afadff1139e7f66fda31ae528c1bc9bc3afbb09a82eafab60150d0996e8fe46560',1,'Gondwana.Drawing.Direct.DirectImage.Stretch'],['../classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#abb215c806adc4c504524cca236740751afbb09a82eafab60150d0996e8fe46560',1,'Gondwana.Drawing.Direct.DirectRectangle.Stretch']]],
   ['stylus_24',['Stylus',['../namespaceGondwana_1_1Widgets.html#a4f23503be12c54428a2e6fb6efd473feaf9eccd07c9abd3e633298d3239fa3b98',1,'Gondwana::Widgets']]],
   ['svg_25',['Svg',['../namespaceGondwana_1_1Assets.html#ad9ccdf6978e9837ddaa40da0e669cdb1a1a9a612a14f347adfbf122cc7c0e985b',1,'Gondwana::Assets']]],
-  ['sw_26',['SW',['../namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a6f56aa4e2561eb66f17f6d8de8070a77',1,'Gondwana::Drawing::Coordinates']]],
+  ['sw_26',['SW',['../namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a6f56aa4e2561eb66f17f6d8de8070a77',1,'Gondwana.Drawing.Coordinates.SW'],['../namespaceGondwana_1_1Navigation.html#a3bdaab88150f10bcce4211755a541570a6f56aa4e2561eb66f17f6d8de8070a77',1,'Gondwana.Navigation.SW']]],
   ['swipe_27',['Swipe',['../namespaceGondwana_1_1Input_1_1Touch_1_1Gestures.html#ac89a5051928081046ddb6e64f6cf563fa78076ce792c4640bf99c598c92bd69e7',1,'Gondwana::Input::Touch::Gestures']]],
   ['synchronous_28',['Synchronous',['../namespaceGondwana_1_1Logging.html#a13d81980428de8344a144441d03b249da2fe4167817733fec8e6ba1afddf78f1b',1,'Gondwana::Logging']]]
 ];

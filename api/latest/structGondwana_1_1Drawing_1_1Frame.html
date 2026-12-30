@@ -136,6 +136,10 @@ Properties</h2></td></tr>
 <tr class="memdesc:af7a875f002c2a5cb7a984acba8e8074a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the overhang dimensions for this frame.  <br /></td></tr>
 <tr class="memitem:a317a51a9507f49d5589dc999fb7ee447" id="r_a317a51a9507f49d5589dc999fb7ee447"><td class="memItemLeft" align="right" valign="top">readonly <a class="el" href="namespaceGondwana_1_1Drawing.html#a6b8743455b186d888a346c497e7f1068">Spacing</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a317a51a9507f49d5589dc999fb7ee447">TilePadding</a><code> [get]</code></td></tr>
 <tr class="memdesc:a317a51a9507f49d5589dc999fb7ee447"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets untransformed source atlas padding; placement transforms never alter slicing.  <br /></td></tr>
+<tr class="memitem:a9d07b4ade5998dc8f33ddcbd689187ff" id="r_a9d07b4ade5998dc8f33ddcbd689187ff"><td class="memItemLeft" align="right" valign="top">NavigationSettings?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9d07b4ade5998dc8f33ddcbd689187ff">Navigation</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a9d07b4ade5998dc8f33ddcbd689187ff"><td class="mdescLeft">&#160;</td><td class="mdescRight">Explicit navigation overrides shared by all uses of this frame. Assign null to inherit.  <br /></td></tr>
+<tr class="memitem:ac102802b7297bb8bdb7b2fd5ebb65fb8" id="r_ac102802b7297bb8bdb7b2fd5ebb65fb8"><td class="memItemLeft" align="right" valign="top">readonly NavigationSettings&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac102802b7297bb8bdb7b2fd5ebb65fb8">EffectiveNavigation</a><code> [get]</code></td></tr>
+<tr class="memdesc:ac102802b7297bb8bdb7b2fd5ebb65fb8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the frame's navigation settings after applying inherited region defaults.  <br /></td></tr>
 <tr class="memitem:a859e9b4a457c4825977915eee113b37c" id="r_a859e9b4a457c4825977915eee113b37c"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structGondwana_1_1Physics_1_1Collisions_1_1CollisionAdjust.html">CollisionAdjust</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a859e9b4a457c4825977915eee113b37c">CollisionAdjust</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a859e9b4a457c4825977915eee113b37c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the collision adjustment associated with this frame's region coordinates.  <br /></td></tr>
 <tr class="memitem:abd7fb6139c430adec8211e386639caec" id="r_abd7fb6139c430adec8211e386639caec"><td class="memItemLeft" align="right" valign="top">readonly bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abd7fb6139c430adec8211e386639caec">HasCollisionAdjustOverride</a><code> [get]</code></td></tr>
@@ -150,7 +154,7 @@ Properties</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Represents the source Tilesheet and its coordinates to render on a destination. </p>
 
-<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00011">11</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00012">12</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="abb6185314c900dc1669db5aeb8b69538" name="abb6185314c900dc1669db5aeb8b69538"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#abb6185314c900dc1669db5aeb8b69538">&#9670;&#160;</a></span>Frame() <span class="overload">[1/2]</span></h2>
@@ -186,7 +190,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00039">39</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00040">40</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
 
 </div>
 </div>
@@ -230,7 +234,7 @@ Properties</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00054">54</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00055">55</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
 
 </div>
 </div>
@@ -253,7 +257,7 @@ Properties</h2></td></tr>
 <p>Removes this frame's explicit collision adjustment so it once again inherits its region's <a class="el" href="classGondwana_1_1Drawing_1_1Tilesheets_1_1TilesheetRegion.html#a764f33f21e9f8d29079815898647faac" title="Gets or sets the collision adjustment inherited by frames that do not have an explicit frame-level ov...">TilesheetRegion.CollisionAdjust</a>. </p>
 <dl class="section return"><dt>Returns</dt><dd><code>true</code> if an explicit collision adjustment was cleared; otherwise, <code>false</code>.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00131">131</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00151">151</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
 
 </div>
 </div>
@@ -275,7 +279,7 @@ Properties</h2></td></tr>
 <p>Removes this frame's explicit collision type so it once again inherits its region's <a class="el" href="classGondwana_1_1Drawing_1_1Tilesheets_1_1TilesheetRegion.html#a165ac48925714329921e7549b84f5782" title="Gets or sets the collision type inherited by frames that do not have an explicit frame-level override...">TilesheetRegion.CollisionType</a>. </p>
 <dl class="section return"><dt>Returns</dt><dd><code>true</code> if an explicit collision type was cleared; otherwise, <code>false</code>.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00179">179</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00199">199</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
 
 </div>
 </div>
@@ -294,7 +298,7 @@ Properties</h2></td></tr>
 
 <p>The tilesheet region that contains the source bitmap for this frame. </p>
 
-<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00021">21</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00022">22</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
 
 </div>
 </div>
@@ -312,7 +316,7 @@ Properties</h2></td></tr>
 
 <p>The tilesheet that contains the source bitmap for this frame. </p>
 
-<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00016">16</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00017">17</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
 
 </div>
 </div>
@@ -330,7 +334,7 @@ Properties</h2></td></tr>
 
 <p>The horizontal tile coordinate (column index) within the tilesheet. </p>
 
-<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00026">26</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00027">27</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
 
 </div>
 </div>
@@ -348,7 +352,7 @@ Properties</h2></td></tr>
 
 <p>The vertical tile coordinate (row index) within the tilesheet. </p>
 
-<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00031">31</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00032">32</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
 
 </div>
 </div>
@@ -376,7 +380,7 @@ Properties</h2></td></tr>
 <p>Gets or sets the collision adjustment associated with this frame's region coordinates. </p>
 <p>A frame is a lightweight tilesheet reference, so assigning this property updates the authoritative per-frame metadata owned by <a class="el" href="classGondwana_1_1Drawing_1_1Tilesheets_1_1TilesheetRegion.html" title="Represents a rectangular region within a tilesheet that contains a grid of frames.">TilesheetRegion</a> and its cache. </p>
 
-<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00102">102</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00122">122</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
 
 </div>
 </div>
@@ -402,7 +406,7 @@ Properties</h2></td></tr>
 
 <p>Gets the frame-local collision rectangle derived from <a class="el" href="#ae2a542e86b7014e183cda9b15fa4867f" title="Gets the base tile size, without overhang.">TileSize</a> and <a class="el" href="#a859e9b4a457c4825977915eee113b37c" title="Gets or sets the collision adjustment associated with this frame&#39;s region coordinates.">CollisionAdjust</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00144">144</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00164">164</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
 
 </div>
 </div>
@@ -428,7 +432,33 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the effective collision type associated with this frame's region coordinates. </p>
 
-<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00150">150</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00170">170</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+
+</div>
+</div>
+<a id="ac102802b7297bb8bdb7b2fd5ebb65fb8" name="ac102802b7297bb8bdb7b2fd5ebb65fb8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac102802b7297bb8bdb7b2fd5ebb65fb8">&#9670;&#160;</a></span>EffectiveNavigation</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">readonly NavigationSettings Gondwana.Drawing.Frame.EffectiveNavigation</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Gets the frame's navigation settings after applying inherited region defaults. </p>
+
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00111">111</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
 
 </div>
 </div>
@@ -454,7 +484,7 @@ Properties</h2></td></tr>
 
 <p>Gets whether this frame has an explicit collision adjustment rather than inheriting its region's <a class="el" href="classGondwana_1_1Drawing_1_1Tilesheets_1_1TilesheetRegion.html#a764f33f21e9f8d29079815898647faac" title="Gets or sets the collision adjustment inherited by frames that do not have an explicit frame-level ov...">TilesheetRegion.CollisionAdjust</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00120">120</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00140">140</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
 
 </div>
 </div>
@@ -480,7 +510,33 @@ Properties</h2></td></tr>
 
 <p>Gets whether this frame has an explicit collision type rather than inheriting its region's <a class="el" href="classGondwana_1_1Drawing_1_1Tilesheets_1_1TilesheetRegion.html#a165ac48925714329921e7549b84f5782" title="Gets or sets the collision type inherited by frames that do not have an explicit frame-level override...">TilesheetRegion.CollisionType</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00168">168</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00188">188</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+
+</div>
+</div>
+<a id="a9d07b4ade5998dc8f33ddcbd689187ff" name="a9d07b4ade5998dc8f33ddcbd689187ff"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9d07b4ade5998dc8f33ddcbd689187ff">&#9670;&#160;</a></span>Navigation</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">NavigationSettings? Gondwana.Drawing.Frame.Navigation</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Explicit navigation overrides shared by all uses of this frame. Assign null to inherit. </p>
+
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00097">97</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
 
 </div>
 </div>
@@ -506,7 +562,7 @@ Properties</h2></td></tr>
 
 <p>Gets the overhang dimensions for this frame. </p>
 
-<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00090">90</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00091">91</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
 
 </div>
 </div>
@@ -532,7 +588,7 @@ Properties</h2></td></tr>
 
 <p>Gets the <a class="el" href="namespaceGondwana_1_1SkiaSharp.html">SkiaSharp</a> bitmap for this frame. </p>
 
-<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00069">69</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00070">70</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
 
 </div>
 </div>
@@ -558,7 +614,7 @@ Properties</h2></td></tr>
 
 <p>Gets the <a class="el" href="namespaceGondwana_1_1SkiaSharp.html">SkiaSharp</a> image for this frame. </p>
 
-<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00074">74</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00075">75</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
 
 </div>
 </div>
@@ -584,7 +640,7 @@ Properties</h2></td></tr>
 
 <p>Gets untransformed source atlas padding; placement transforms never alter slicing. </p>
 
-<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00093">93</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00094">94</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
 
 </div>
 </div>
@@ -610,7 +666,7 @@ Properties</h2></td></tr>
 
 <p>Gets the base tile size, without overhang. </p>
 
-<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00085">85</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Frame_8cs_source.html#l00086">86</a> of file <a class="el" href="Frame_8cs_source.html">Frame.cs</a>.</p>
 
 </div>
 </div>

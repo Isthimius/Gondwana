@@ -103,7 +103,7 @@ $(function(){initNavTree('classGondwana_1_1Physics_1_1Movement_1_1MovementContro
 <li>
 <b>Follow</b> – hard/soft following of pixel or grid targets. </li>
 <li>
-<b><a class="el" href="namespaceGondwana_1_1Physics_1_1Movement_1_1Scripted.html">Scripted</a></b> – tween or constant-speed motion toward a destination. </li>
+<b><a class="el" href="namespaceGondwana_1_1Physics_1_1Movement_1_1Scripted.html">Scripted</a></b> – tweens, constant-speed moves, and navigation paths. </li>
 <li>
 <b>Integrated</b> – free physics-style integration (velocity and acceleration). </li>
 </ul>
@@ -166,6 +166,12 @@ Grid follower treats <em>snap</em>  as tiles (internally mapped). </li>
 <tr class="memdesc:a77c1ad6d7c58495055833d77ea436540"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the maximum speed for the current state. Only applies to integrated movement.  <br /></td></tr>
 <tr class="memitem:a88b851b4aa17b52842b28fbfa8361bd4" id="r_a88b851b4aa17b52842b28fbfa8361bd4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a88b851b4aa17b52842b28fbfa8361bd4">SetLinearDamping</a> (float dampingPerSec)</td></tr>
 <tr class="memdesc:a88b851b4aa17b52842b28fbfa8361bd4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the linear damping value, which determines the rate at which linear motion is reduced over time.  <br /></td></tr>
+<tr class="memitem:a29fce863ce6d100bacdb2f5b81fba632" id="r_a29fce863ce6d100bacdb2f5b81fba632"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Physics_1_1Movement_1_1MovementController.html">MovementController</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a29fce863ce6d100bacdb2f5b81fba632">FollowPath</a> (<a class="el" href="classGondwana_1_1Navigation_1_1NavigationPath.html">NavigationPath</a> path, float speed)</td></tr>
+<tr class="memdesc:a29fce863ce6d100bacdb2f5b81fba632"><td class="mdescLeft">&#160;</td><td class="mdescRight">Follows a previously calculated route, stopping if a step becomes impassable.  <br /></td></tr>
+<tr class="memitem:a78ac282e57c040a5ea3d553a3f844d0f" id="r_a78ac282e57c040a5ea3d553a3f844d0f"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Physics_1_1Movement_1_1MovementController.html">MovementController</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a78ac282e57c040a5ea3d553a3f844d0f">NavigateTo</a> (<a class="el" href="classGondwana_1_1Navigation_1_1NavigationGrid.html">NavigationGrid</a> navigation, Point destination, float speed)</td></tr>
+<tr class="memdesc:a78ac282e57c040a5ea3d553a3f844d0f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Finds and follows a route, searching again if the next step becomes impassable. If there is no route, the next movement update raises <a class="el" href="#ae41c2e4c9ad7acfa1dd687fe6d234f36" title="Raised with the intended destination when there is no route, the next step is blocked and cannot be r...">PathBlocked</a>.  <br /></td></tr>
+<tr class="memitem:add0754deaa73ceaf49f10a42d416604d" id="r_add0754deaa73ceaf49f10a42d416604d"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Physics_1_1Movement_1_1MovementController.html">MovementController</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#add0754deaa73ceaf49f10a42d416604d">NavigateTo</a> (<a class="el" href="classGondwana_1_1Navigation_1_1NavigationGrid.html">NavigationGrid</a> navigation, Point destination, float speed, <a class="el" href="classGondwana_1_1Navigation_1_1NavigationProfile.html">NavigationProfile</a>? profile)</td></tr>
+<tr class="memdesc:add0754deaa73ceaf49f10a42d416604d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Uses the same unit profile for the initial route and subsequent detours.  <br /></td></tr>
 <tr class="memitem:a61449a632c032cd2ca787eb98aee5feb" id="r_a61449a632c032cd2ca787eb98aee5feb"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Physics_1_1Movement_1_1MovementController.html">MovementController</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a61449a632c032cd2ca787eb98aee5feb">OnBeginning</a> (Action callback)</td></tr>
 <tr class="memdesc:a61449a632c032cd2ca787eb98aee5feb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Invokes a callback for the currently active scripted movement.  <br /></td></tr>
 <tr class="memitem:a8a755e4c936905edc206c52af625ad0d" id="r_a8a755e4c936905edc206c52af625ad0d"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Physics_1_1Movement_1_1MovementController.html">MovementController</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8a755e4c936905edc206c52af625ad0d">OnBeginning</a> (Action&lt; <a class="el" href="structGondwana_1_1Physics_1_1Movement_1_1Scripted_1_1ScriptedMovement.html">ScriptedMovement</a> &gt; callback)</td></tr>
@@ -187,7 +193,7 @@ Grid follower treats <em>snap</em>  as tiles (internally mapped). </li>
 <tr class="memitem:a2581ce7637b7680f48a7e095f58d1a0f" id="r_a2581ce7637b7680f48a7e095f58d1a0f"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Physics_1_1Movement_1_1MovementController.html">MovementController</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2581ce7637b7680f48a7e095f58d1a0f">MoveToward</a> (Vector2 target, float speedPerSec, float snapEpsilon=0.5f)</td></tr>
 <tr class="memdesc:a2581ce7637b7680f48a7e095f58d1a0f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Begins scripted motion toward the specified target position at a constant speed.  <br /></td></tr>
 <tr class="memitem:a79b5914378f44f14469611ccb7cacfef" id="r_a79b5914378f44f14469611ccb7cacfef"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a79b5914378f44f14469611ccb7cacfef">CancelScript</a> ()</td></tr>
-<tr class="memdesc:a79b5914378f44f14469611ccb7cacfef"><td class="mdescLeft">&#160;</td><td class="mdescRight">Cancels any active scripted movement and clears the current script state. Raises <a class="el" href="#a9ad4584c88a2843b873a4814d6d12e18" title="Raised when a scripted movement (tween or MoveToward) completes or is explicitly cancelled....">ScriptedMovementStopped</a> if a script was active. Registered completion callbacks are discarded without being invoked.  <br /></td></tr>
+<tr class="memdesc:a79b5914378f44f14469611ccb7cacfef"><td class="mdescLeft">&#160;</td><td class="mdescRight">Cancels any active scripted movement and clears the current script state. Raises <a class="el" href="#a9ad4584c88a2843b873a4814d6d12e18" title="Raised when a scripted movement completes or is explicitly cancelled. Subscribers are notified exactl...">ScriptedMovementStopped</a> if a script was active. Registered completion callbacks are discarded without being invoked.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
@@ -196,7 +202,7 @@ Properties</h2></td></tr>
 <tr class="memitem:ad7db296f67b07825a47e03cd51bb3255" id="r_ad7db296f67b07825a47e03cd51bb3255"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad7db296f67b07825a47e03cd51bb3255">IsFollowing</a><code> [get]</code></td></tr>
 <tr class="memdesc:ad7db296f67b07825a47e03cd51bb3255"><td class="mdescLeft">&#160;</td><td class="mdescRight">Indicates whether the controller is currently engaged in a follow behavior. Returns <code>true</code> if a pixel or grid target is set, or if hard follow is active.  <br /></td></tr>
 <tr class="memitem:a1d0df1f12ea750656b56c4f33359fb45" id="r_a1d0df1f12ea750656b56c4f33359fb45"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1d0df1f12ea750656b56c4f33359fb45">IsScripted</a><code> [get]</code></td></tr>
-<tr class="memdesc:a1d0df1f12ea750656b56c4f33359fb45"><td class="mdescLeft">&#160;</td><td class="mdescRight">Indicates whether a scripted movement (tween or MoveToward) is currently active.  <br /></td></tr>
+<tr class="memdesc:a1d0df1f12ea750656b56c4f33359fb45"><td class="mdescLeft">&#160;</td><td class="mdescRight">Indicates whether a scripted movement is currently active.  <br /></td></tr>
 <tr class="memitem:a5693e6c97f770f010688b7e891af87a7" id="r_a5693e6c97f770f010688b7e891af87a7"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5693e6c97f770f010688b7e891af87a7">IsIntegratedActive</a><code> [get]</code></td></tr>
 <tr class="memdesc:a5693e6c97f770f010688b7e891af87a7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Indicates whether physics-style integration is currently active. Returns <code>true</code> when the controller is not following or scripted, and <a class="el" href="structGondwana_1_1Physics_1_1Movement_1_1MovementState.html#afa202fe5395f81f2b599c14c4ab9834a" title="Gets a value indicating whether the object is in motion.">MovementState.HasMotion</a> is <code>true</code>.  <br /></td></tr>
 <tr class="memitem:a0be3cccdce85d60621c67e07ba848267" id="r_a0be3cccdce85d60621c67e07ba848267"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0be3cccdce85d60621c67e07ba848267">WrapX</a><code> [get, set]</code></td></tr>
@@ -207,16 +213,22 @@ Properties</h2></td></tr>
 <tr class="heading"><td colspan="2"><h2 id="header-events" class="groupheader"><a id="events" name="events"></a>
 Events</h2></td></tr>
 <tr class="memitem:a473089b2ff278e24da8d9678cc50353c" id="r_a473089b2ff278e24da8d9678cc50353c"><td class="memItemLeft" align="right" valign="top">Action&lt; <a class="el" href="structGondwana_1_1Physics_1_1Movement_1_1Scripted_1_1ScriptedMovement.html">ScriptedMovement</a> &gt;?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a473089b2ff278e24da8d9678cc50353c">ScriptedMovementStarted</a></td></tr>
-<tr class="memdesc:a473089b2ff278e24da8d9678cc50353c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Raised when a scripted movement (tween or MoveToward) begins. Subscribers are notified exactly once per script initialization.  <br /></td></tr>
+<tr class="memdesc:a473089b2ff278e24da8d9678cc50353c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Raised when a scripted movement begins. Subscribers are notified exactly once per script initialization.  <br /></td></tr>
 <tr class="memitem:a9ad4584c88a2843b873a4814d6d12e18" id="r_a9ad4584c88a2843b873a4814d6d12e18"><td class="memItemLeft" align="right" valign="top">Action&lt; <a class="el" href="structGondwana_1_1Physics_1_1Movement_1_1Scripted_1_1ScriptedMovement.html">ScriptedMovement</a> &gt;?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9ad4584c88a2843b873a4814d6d12e18">ScriptedMovementStopped</a></td></tr>
-<tr class="memdesc:a9ad4584c88a2843b873a4814d6d12e18"><td class="mdescLeft">&#160;</td><td class="mdescRight">Raised when a scripted movement (tween or MoveToward) completes or is explicitly cancelled. Subscribers are notified exactly once per script termination.  <br /></td></tr>
+<tr class="memdesc:a9ad4584c88a2843b873a4814d6d12e18"><td class="mdescLeft">&#160;</td><td class="mdescRight">Raised when a scripted movement completes or is explicitly cancelled. Subscribers are notified exactly once per script termination.  <br /></td></tr>
+<tr class="memitem:a21fc369110ae35aa28a867e46494c774" id="r_a21fc369110ae35aa28a867e46494c774"><td class="memItemLeft" align="right" valign="top">Action&lt; Point &gt;?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a21fc369110ae35aa28a867e46494c774">WaypointReached</a></td></tr>
+<tr class="memdesc:a21fc369110ae35aa28a867e46494c774"><td class="mdescLeft">&#160;</td><td class="mdescRight">Raised on arrival at each waypoint after the start, including the destination.  <br /></td></tr>
+<tr class="memitem:a113a00092ed17ca265f8c7ef4ab6896c" id="r_a113a00092ed17ca265f8c7ef4ab6896c"><td class="memItemLeft" align="right" valign="top">Action&lt; Point &gt;?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a113a00092ed17ca265f8c7ef4ab6896c">PathCompleted</a></td></tr>
+<tr class="memdesc:a113a00092ed17ca265f8c7ef4ab6896c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Raised with the destination when the entire route completes successfully.  <br /></td></tr>
+<tr class="memitem:ae41c2e4c9ad7acfa1dd687fe6d234f36" id="r_ae41c2e4c9ad7acfa1dd687fe6d234f36"><td class="memItemLeft" align="right" valign="top">Action&lt; Point &gt;?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae41c2e4c9ad7acfa1dd687fe6d234f36">PathBlocked</a></td></tr>
+<tr class="memdesc:ae41c2e4c9ad7acfa1dd687fe6d234f36"><td class="mdescLeft">&#160;</td><td class="mdescRight">Raised with the intended destination when there is no route, the next step is blocked and cannot be rerouted, or another system has moved the sprite off its route.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Central controller responsible for managing all movement modes for a single <a class="el" href="interfaceGondwana_1_1Physics_1_1Movement_1_1IMovable.html" title="Defines an object that can be moved within a specific coordinate space.">IMovable</a> object. Combines three systems: </p><ul>
 <li>
 <b>Follow</b> – hard/soft following of pixel or grid targets. </li>
 <li>
-<b><a class="el" href="namespaceGondwana_1_1Physics_1_1Movement_1_1Scripted.html">Scripted</a></b> – tween or constant-speed motion toward a destination. </li>
+<b><a class="el" href="namespaceGondwana_1_1Physics_1_1Movement_1_1Scripted.html">Scripted</a></b> – tweens, constant-speed moves, and navigation paths. </li>
 <li>
 <b>Integrated</b> – free physics-style integration (velocity and acceleration). </li>
 </ul>
@@ -242,7 +254,7 @@ Events</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Cancels any active scripted movement and clears the current script state. Raises <a class="el" href="#a9ad4584c88a2843b873a4814d6d12e18" title="Raised when a scripted movement (tween or MoveToward) completes or is explicitly cancelled....">ScriptedMovementStopped</a> if a script was active. Registered completion callbacks are discarded without being invoked. </p>
+<p>Cancels any active scripted movement and clears the current script state. Raises <a class="el" href="#a9ad4584c88a2843b873a4814d6d12e18" title="Raised when a scripted movement completes or is explicitly cancelled. Subscribers are notified exactl...">ScriptedMovementStopped</a> if a script was active. Registered completion callbacks are discarded without being invoked. </p>
 
 <p class="definition">Definition at line <a class="el" href="MovementController_8Scripted_8cs_source.html#l00329">329</a> of file <a class="el" href="MovementController_8Scripted_8cs_source.html">MovementController.Scripted.cs</a>.</p>
 
@@ -266,6 +278,40 @@ Events</h2></td></tr>
 <p>Releases resources and detaches all event handlers. </p>
 
 <p class="definition">Definition at line <a class="el" href="MovementController_8cs_source.html#l00150">150</a> of file <a class="el" href="MovementController_8cs_source.html">MovementController.cs</a>.</p>
+
+</div>
+</div>
+<a id="a29fce863ce6d100bacdb2f5b81fba632" name="a29fce863ce6d100bacdb2f5b81fba632"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a29fce863ce6d100bacdb2f5b81fba632">&#9670;&#160;</a></span>FollowPath()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classGondwana_1_1Physics_1_1Movement_1_1MovementController.html">MovementController</a> Gondwana.Physics.Movement.MovementController.FollowPath </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classGondwana_1_1Navigation_1_1NavigationPath.html">NavigationPath</a></td>          <td class="paramname"><span class="paramname"><em>path</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>speed</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Follows a previously calculated route, stopping if a step becomes impassable. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">path</td><td>A successful path starting at the grid cell nearest the mover.</td></tr>
+    <tr><td class="paramname">speed</td><td>Positive, finite speed in grid units per second.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>This controller for fluent configuration.</dd></dl>
+<p>Use <a class="el" href="#a78ac282e57c040a5ea3d553a3f844d0f" title="Finds and follows a route, searching again if the next step becomes impassable. If there is no route,...">NavigateTo(NavigationGrid, Point, float)</a> to automatically search for a detour.</p>
+
+<p class="definition">Definition at line <a class="el" href="MovementController_8Path_8cs_source.html#l00030">30</a> of file <a class="el" href="MovementController_8Path_8cs_source.html">MovementController.Path.cs</a>.</p>
 
 </div>
 </div>
@@ -976,6 +1022,78 @@ Grid follower → tiles/sec and tiles </li>
 
 </div>
 </div>
+<a id="a78ac282e57c040a5ea3d553a3f844d0f" name="a78ac282e57c040a5ea3d553a3f844d0f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a78ac282e57c040a5ea3d553a3f844d0f">&#9670;&#160;</a></span>NavigateTo() <span class="overload">[1/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classGondwana_1_1Physics_1_1Movement_1_1MovementController.html">MovementController</a> Gondwana.Physics.Movement.MovementController.NavigateTo </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classGondwana_1_1Navigation_1_1NavigationGrid.html">NavigationGrid</a></td>          <td class="paramname"><span class="paramname"><em>navigation</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">Point</td>          <td class="paramname"><span class="paramname"><em>destination</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>speed</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Finds and follows a route, searching again if the next step becomes impassable. If there is no route, the next movement update raises <a class="el" href="#ae41c2e4c9ad7acfa1dd687fe6d234f36" title="Raised with the intended destination when there is no route, the next step is blocked and cannot be r...">PathBlocked</a>. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">navigation</td><td>The grid to query for the initial path and any detours.</td></tr>
+    <tr><td class="paramname">destination</td><td>The goal in grid coordinates.</td></tr>
+    <tr><td class="paramname">speed</td><td>Positive, finite speed in grid units per second.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>This controller for fluent configuration.</dd></dl>
+
+</div>
+</div>
+<a id="add0754deaa73ceaf49f10a42d416604d" name="add0754deaa73ceaf49f10a42d416604d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#add0754deaa73ceaf49f10a42d416604d">&#9670;&#160;</a></span>NavigateTo() <span class="overload">[2/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classGondwana_1_1Physics_1_1Movement_1_1MovementController.html">MovementController</a> Gondwana.Physics.Movement.MovementController.NavigateTo </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classGondwana_1_1Navigation_1_1NavigationGrid.html">NavigationGrid</a></td>          <td class="paramname"><span class="paramname"><em>navigation</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">Point</td>          <td class="paramname"><span class="paramname"><em>destination</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>speed</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classGondwana_1_1Navigation_1_1NavigationProfile.html">NavigationProfile</a>?</td>          <td class="paramname"><span class="paramname"><em>profile</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Uses the same unit profile for the initial route and subsequent detours. </p>
+
+<p class="definition">Definition at line <a class="el" href="MovementController_8Path_8cs_source.html#l00053">53</a> of file <a class="el" href="MovementController_8Path_8cs_source.html">MovementController.Path.cs</a>.</p>
+
+</div>
+</div>
 <a id="a61449a632c032cd2ca787eb98aee5feb" name="a61449a632c032cd2ca787eb98aee5feb"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a61449a632c032cd2ca787eb98aee5feb">&#9670;&#160;</a></span>OnBeginning() <span class="overload">[1/2]</span></h2>
 
@@ -1318,7 +1436,7 @@ Grid follower → tiles/sec and tiles </li>
 </table>
 </div><div class="memdoc">
 
-<p>Indicates whether a scripted movement (tween or MoveToward) is currently active. </p>
+<p>Indicates whether a scripted movement is currently active. </p>
 
 <p class="definition">Definition at line <a class="el" href="MovementController_8cs_source.html#l00105">105</a> of file <a class="el" href="MovementController_8cs_source.html">MovementController.cs</a>.</p>
 
@@ -1403,6 +1521,42 @@ Grid follower → tiles/sec and tiles </li>
 </div>
 </div>
 <a name="doc-event-members" id="doc-event-members"></a><h2 id="header-doc-event-members" class="groupheader">Event Documentation</h2>
+<a id="ae41c2e4c9ad7acfa1dd687fe6d234f36" name="ae41c2e4c9ad7acfa1dd687fe6d234f36"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae41c2e4c9ad7acfa1dd687fe6d234f36">&#9670;&#160;</a></span>PathBlocked</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">Action&lt;Point&gt;? Gondwana.Physics.Movement.MovementController.PathBlocked</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Raised with the intended destination when there is no route, the next step is blocked and cannot be rerouted, or another system has moved the sprite off its route. </p>
+
+<p class="definition">Definition at line <a class="el" href="MovementController_8Path_8cs_source.html#l00023">23</a> of file <a class="el" href="MovementController_8Path_8cs_source.html">MovementController.Path.cs</a>.</p>
+
+</div>
+</div>
+<a id="a113a00092ed17ca265f8c7ef4ab6896c" name="a113a00092ed17ca265f8c7ef4ab6896c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a113a00092ed17ca265f8c7ef4ab6896c">&#9670;&#160;</a></span>PathCompleted</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">Action&lt;Point&gt;? Gondwana.Physics.Movement.MovementController.PathCompleted</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Raised with the destination when the entire route completes successfully. </p>
+
+<p class="definition">Definition at line <a class="el" href="MovementController_8Path_8cs_source.html#l00017">17</a> of file <a class="el" href="MovementController_8Path_8cs_source.html">MovementController.Path.cs</a>.</p>
+
+</div>
+</div>
 <a id="a473089b2ff278e24da8d9678cc50353c" name="a473089b2ff278e24da8d9678cc50353c"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a473089b2ff278e24da8d9678cc50353c">&#9670;&#160;</a></span>ScriptedMovementStarted</h2>
 
@@ -1415,7 +1569,7 @@ Grid follower → tiles/sec and tiles </li>
       </table>
 </div><div class="memdoc">
 
-<p>Raised when a scripted movement (tween or MoveToward) begins. Subscribers are notified exactly once per script initialization. </p>
+<p>Raised when a scripted movement begins. Subscribers are notified exactly once per script initialization. </p>
 
 <p class="definition">Definition at line <a class="el" href="MovementController_8cs_source.html#l00030">30</a> of file <a class="el" href="MovementController_8cs_source.html">MovementController.cs</a>.</p>
 
@@ -1433,9 +1587,27 @@ Grid follower → tiles/sec and tiles </li>
       </table>
 </div><div class="memdoc">
 
-<p>Raised when a scripted movement (tween or MoveToward) completes or is explicitly cancelled. Subscribers are notified exactly once per script termination. </p>
+<p>Raised when a scripted movement completes or is explicitly cancelled. Subscribers are notified exactly once per script termination. </p>
 
 <p class="definition">Definition at line <a class="el" href="MovementController_8cs_source.html#l00036">36</a> of file <a class="el" href="MovementController_8cs_source.html">MovementController.cs</a>.</p>
+
+</div>
+</div>
+<a id="a21fc369110ae35aa28a867e46494c774" name="a21fc369110ae35aa28a867e46494c774"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a21fc369110ae35aa28a867e46494c774">&#9670;&#160;</a></span>WaypointReached</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">Action&lt;Point&gt;? Gondwana.Physics.Movement.MovementController.WaypointReached</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Raised on arrival at each waypoint after the start, including the destination. </p>
+
+<p class="definition">Definition at line <a class="el" href="MovementController_8Path_8cs_source.html#l00014">14</a> of file <a class="el" href="MovementController_8Path_8cs_source.html">MovementController.Path.cs</a>.</p>
 
 </div>
 </div>

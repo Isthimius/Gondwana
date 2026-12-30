@@ -546,277 +546,306 @@ $(function(){initNavTree('SceneLayer_8cs_source.html','',''); });
 <div class="line"><a id="l00838" name="l00838"></a><span class="lineno">  838</span>    }</div>
 </div>
 <div class="line"><a id="l00839" name="l00839"></a><span class="lineno">  839</span> </div>
-<div class="line"><a id="l00840" name="l00840"></a><span class="lineno">  840</span>    <span class="keyword">internal</span> LayerPeriod GetPeriod() =&gt; CoordinateSystem.GetWrapPeriod(<span class="keyword">this</span>);</div>
-<div class="line"><a id="l00841" name="l00841"></a><span class="lineno">  841</span></div>
-<div class="foldopen" id="foldopen00849" data-start="{" data-end="}">
-<div class="line"><a id="l00849" name="l00849"></a><span class="lineno"><a class="line" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a14b741c5327ab5f0b7ef5c6fc58fc5fb">  849</a></span>    <span class="keyword">public</span> <span class="keyword">virtual</span> RectangleF <a class="code hl_function" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a14b741c5327ab5f0b7ef5c6fc58fc5fb">GetLayerBoundsPx</a>()</div>
-<div class="line"><a id="l00850" name="l00850"></a><span class="lineno">  850</span>    {</div>
-<div class="line"><a id="l00851" name="l00851"></a><span class="lineno">  851</span>        <span class="keywordflow">if</span> (<a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a958ed10b48f15930d257d8d7ddb46057">GridColumnCount</a> == 0 || <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a66305751d643a83bd615591eefd480c1">GridRowCount</a> == 0)</div>
-<div class="line"><a id="l00852" name="l00852"></a><span class="lineno">  852</span>            <span class="keywordflow">return</span> RectangleF.Empty;</div>
-<div class="line"><a id="l00853" name="l00853"></a><span class="lineno">  853</span> </div>
-<div class="line"><a id="l00854" name="l00854"></a><span class="lineno">  854</span>        <span class="keywordtype">int</span> maxCol = <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a958ed10b48f15930d257d8d7ddb46057">GridColumnCount</a> - 1;</div>
-<div class="line"><a id="l00855" name="l00855"></a><span class="lineno">  855</span>        <span class="keywordtype">int</span> maxRow = <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a66305751d643a83bd615591eefd480c1">GridRowCount</a> - 1;</div>
+<div class="line"><a id="l00840" name="l00840"></a><span class="lineno">  840</span>    <span class="comment">// A search can visit thousands of edges. Validate the period once per geometry,</span></div>
+<div class="line"><a id="l00841" name="l00841"></a><span class="lineno">  841</span>    <span class="comment">// but never reuse it across changes to the projection, dimensions, origin or axes.</span></div>
+<div class="line"><a id="l00842" name="l00842"></a><span class="lineno">  842</span>    <span class="keyword">private</span> <span class="keyword">sealed</span> record PeriodCache(</div>
+<div class="line"><a id="l00843" name="l00843"></a><span class="lineno">  843</span>        ISceneLayerCoordinates <a class="code hl_namespace" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html">Coordinates</a>,</div>
+<div class="line"><a id="l00844" name="l00844"></a><span class="lineno">  844</span>        Size GridSize,</div>
+<div class="line"><a id="l00845" name="l00845"></a><span class="lineno">  845</span>        Size TileSize,</div>
+<div class="line"><a id="l00846" name="l00846"></a><span class="lineno">  846</span>        Point Origin,</div>
+<div class="line"><a id="l00847" name="l00847"></a><span class="lineno">  847</span>        LayerPeriod Period);</div>
+<div class="line"><a id="l00848" name="l00848"></a><span class="lineno">  848</span> </div>
+<div class="line"><a id="l00849" name="l00849"></a><span class="lineno">  849</span>    <span class="keyword">private</span> PeriodCache? _periodCache;</div>
+<div class="line"><a id="l00850" name="l00850"></a><span class="lineno">  850</span> </div>
+<div class="line"><a id="l00851" name="l00851"></a><span class="lineno">  851</span>    <span class="keyword">internal</span> LayerPeriod GetPeriod()</div>
+<div class="line"><a id="l00852" name="l00852"></a><span class="lineno">  852</span>    {</div>
+<div class="line"><a id="l00853" name="l00853"></a><span class="lineno">  853</span>        var cached = _periodCache;</div>
+<div class="line"><a id="l00854" name="l00854"></a><span class="lineno">  854</span>        var gridSize = <span class="keyword">new</span> Size(<a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a958ed10b48f15930d257d8d7ddb46057">GridColumnCount</a>, <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a66305751d643a83bd615591eefd480c1">GridRowCount</a>);</div>
+<div class="line"><a id="l00855" name="l00855"></a><span class="lineno">  855</span>        var tileSize = <span class="keyword">new</span> Size(<a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#ac678abad69fa8586f5fd16e1b9da3862">TileWidth</a>, <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a69e78c0da41b8b9f48092fcac16a0959">TileHeight</a>);</div>
 <div class="line"><a id="l00856" name="l00856"></a><span class="lineno">  856</span> </div>
-<div class="line"><a id="l00857" name="l00857"></a><span class="lineno">  857</span>        <span class="comment">// Corner tiles</span></div>
-<div class="line"><a id="l00858" name="l00858"></a><span class="lineno">  858</span>        var corners = <span class="keyword">new</span>[]</div>
-<div class="line"><a id="l00859" name="l00859"></a><span class="lineno">  859</span>        {</div>
-<div class="line"><a id="l00860" name="l00860"></a><span class="lineno">  860</span>            _sceneLayerTileArray[0, 0],</div>
-<div class="line"><a id="l00861" name="l00861"></a><span class="lineno">  861</span>            _sceneLayerTileArray[maxCol, 0],</div>
-<div class="line"><a id="l00862" name="l00862"></a><span class="lineno">  862</span>            _sceneLayerTileArray[0, maxRow],</div>
-<div class="line"><a id="l00863" name="l00863"></a><span class="lineno">  863</span>            _sceneLayerTileArray[maxCol, maxRow]</div>
-<div class="line"><a id="l00864" name="l00864"></a><span class="lineno">  864</span>        };</div>
+<div class="line"><a id="l00857" name="l00857"></a><span class="lineno">  857</span>        <span class="keywordflow">if</span> (cached is not <span class="keyword">null</span> &amp;&amp;</div>
+<div class="line"><a id="l00858" name="l00858"></a><span class="lineno">  858</span>            cached.Coordinates == CoordinateSystem &amp;&amp;</div>
+<div class="line"><a id="l00859" name="l00859"></a><span class="lineno">  859</span>            cached.GridSize == gridSize &amp;&amp;</div>
+<div class="line"><a id="l00860" name="l00860"></a><span class="lineno">  860</span>            cached.TileSize == tileSize &amp;&amp;</div>
+<div class="line"><a id="l00861" name="l00861"></a><span class="lineno">  861</span>            cached.Origin == <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a21f256bf1956f7cbf867049dee1d182f">OriginPx</a> &amp;&amp;</div>
+<div class="line"><a id="l00862" name="l00862"></a><span class="lineno">  862</span>            cached.Period.WrapColumns == <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a56c96e2aac98cc844669261aad0fee56">WrapHorizontally</a> &amp;&amp;</div>
+<div class="line"><a id="l00863" name="l00863"></a><span class="lineno">  863</span>            cached.Period.WrapRows == <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a07994ff52aae5a303748d8be3cf3e81b">WrapVertically</a>)</div>
+<div class="line"><a id="l00864" name="l00864"></a><span class="lineno">  864</span>            <span class="keywordflow">return</span> cached.Period;</div>
 <div class="line"><a id="l00865" name="l00865"></a><span class="lineno">  865</span> </div>
-<div class="line"><a id="l00866" name="l00866"></a><span class="lineno">  866</span>        RectangleF result = RectangleF.Empty;</div>
-<div class="line"><a id="l00867" name="l00867"></a><span class="lineno">  867</span>        <span class="keywordtype">bool</span> hasBounds = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00868" name="l00868"></a><span class="lineno">  868</span> </div>
-<div class="line"><a id="l00869" name="l00869"></a><span class="lineno">  869</span>        <span class="keywordflow">foreach</span> (var tile <span class="keywordflow">in</span> corners)</div>
-<div class="line"><a id="l00870" name="l00870"></a><span class="lineno">  870</span>        {</div>
-<div class="line"><a id="l00871" name="l00871"></a><span class="lineno">  871</span>            var px = CoordinateSystem.GetPixelRangeForTile(tile, includeOverhang: <span class="keyword">true</span>);</div>
-<div class="line"><a id="l00872" name="l00872"></a><span class="lineno">  872</span> </div>
-<div class="line"><a id="l00873" name="l00873"></a><span class="lineno">  873</span>            var rf = RectangleF.FromLTRB(</div>
-<div class="line"><a id="l00874" name="l00874"></a><span class="lineno">  874</span>                px.Left,</div>
-<div class="line"><a id="l00875" name="l00875"></a><span class="lineno">  875</span>                px.Top,</div>
-<div class="line"><a id="l00876" name="l00876"></a><span class="lineno">  876</span>                px.Right,</div>
-<div class="line"><a id="l00877" name="l00877"></a><span class="lineno">  877</span>                px.Bottom);</div>
-<div class="line"><a id="l00878" name="l00878"></a><span class="lineno">  878</span> </div>
-<div class="line"><a id="l00879" name="l00879"></a><span class="lineno">  879</span>            <span class="keywordflow">if</span> (!hasBounds)</div>
-<div class="line"><a id="l00880" name="l00880"></a><span class="lineno">  880</span>            {</div>
-<div class="line"><a id="l00881" name="l00881"></a><span class="lineno">  881</span>                result = rf;</div>
-<div class="line"><a id="l00882" name="l00882"></a><span class="lineno">  882</span>                hasBounds = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00883" name="l00883"></a><span class="lineno">  883</span>            }</div>
-<div class="line"><a id="l00884" name="l00884"></a><span class="lineno">  884</span>            <span class="keywordflow">else</span></div>
-<div class="line"><a id="l00885" name="l00885"></a><span class="lineno">  885</span>            {</div>
-<div class="line"><a id="l00886" name="l00886"></a><span class="lineno">  886</span>                result = RectangleF.Union(result, rf);</div>
-<div class="line"><a id="l00887" name="l00887"></a><span class="lineno">  887</span>            }</div>
-<div class="line"><a id="l00888" name="l00888"></a><span class="lineno">  888</span>        }</div>
-<div class="line"><a id="l00889" name="l00889"></a><span class="lineno">  889</span> </div>
-<div class="line"><a id="l00890" name="l00890"></a><span class="lineno">  890</span>        <span class="comment">// Interior placements can extend beyond the corner cells after rotation.</span></div>
-<div class="line"><a id="l00891" name="l00891"></a><span class="lineno">  891</span>        <span class="keywordflow">foreach</span> (var tile <span class="keywordflow">in</span> _transformedTiles)</div>
-<div class="line"><a id="l00892" name="l00892"></a><span class="lineno">  892</span>            result = RectangleF.Union(result, tile.DrawLocationWorld);</div>
-<div class="line"><a id="l00893" name="l00893"></a><span class="lineno">  893</span> </div>
-<div class="line"><a id="l00894" name="l00894"></a><span class="lineno">  894</span>        <span class="keywordflow">return</span> result;</div>
-<div class="line"><a id="l00895" name="l00895"></a><span class="lineno">  895</span>    }</div>
+<div class="line"><a id="l00866" name="l00866"></a><span class="lineno">  866</span>        var period = CoordinateSystem.GetWrapPeriod(<span class="keyword">this</span>);</div>
+<div class="line"><a id="l00867" name="l00867"></a><span class="lineno">  867</span>        _periodCache = <span class="keyword">new</span> PeriodCache(CoordinateSystem, gridSize, tileSize, <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a21f256bf1956f7cbf867049dee1d182f">OriginPx</a>, period);</div>
+<div class="line"><a id="l00868" name="l00868"></a><span class="lineno">  868</span>        <span class="keywordflow">return</span> period;</div>
+<div class="line"><a id="l00869" name="l00869"></a><span class="lineno">  869</span>    }</div>
+<div class="line"><a id="l00870" name="l00870"></a><span class="lineno">  870</span></div>
+<div class="foldopen" id="foldopen00878" data-start="{" data-end="}">
+<div class="line"><a id="l00878" name="l00878"></a><span class="lineno"><a class="line" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a14b741c5327ab5f0b7ef5c6fc58fc5fb">  878</a></span>    <span class="keyword">public</span> <span class="keyword">virtual</span> RectangleF <a class="code hl_function" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a14b741c5327ab5f0b7ef5c6fc58fc5fb">GetLayerBoundsPx</a>()</div>
+<div class="line"><a id="l00879" name="l00879"></a><span class="lineno">  879</span>    {</div>
+<div class="line"><a id="l00880" name="l00880"></a><span class="lineno">  880</span>        <span class="keywordflow">if</span> (<a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a958ed10b48f15930d257d8d7ddb46057">GridColumnCount</a> == 0 || <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a66305751d643a83bd615591eefd480c1">GridRowCount</a> == 0)</div>
+<div class="line"><a id="l00881" name="l00881"></a><span class="lineno">  881</span>            <span class="keywordflow">return</span> RectangleF.Empty;</div>
+<div class="line"><a id="l00882" name="l00882"></a><span class="lineno">  882</span> </div>
+<div class="line"><a id="l00883" name="l00883"></a><span class="lineno">  883</span>        <span class="keywordtype">int</span> maxCol = <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a958ed10b48f15930d257d8d7ddb46057">GridColumnCount</a> - 1;</div>
+<div class="line"><a id="l00884" name="l00884"></a><span class="lineno">  884</span>        <span class="keywordtype">int</span> maxRow = <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a66305751d643a83bd615591eefd480c1">GridRowCount</a> - 1;</div>
+<div class="line"><a id="l00885" name="l00885"></a><span class="lineno">  885</span> </div>
+<div class="line"><a id="l00886" name="l00886"></a><span class="lineno">  886</span>        <span class="comment">// Corner tiles</span></div>
+<div class="line"><a id="l00887" name="l00887"></a><span class="lineno">  887</span>        var corners = <span class="keyword">new</span>[]</div>
+<div class="line"><a id="l00888" name="l00888"></a><span class="lineno">  888</span>        {</div>
+<div class="line"><a id="l00889" name="l00889"></a><span class="lineno">  889</span>            _sceneLayerTileArray[0, 0],</div>
+<div class="line"><a id="l00890" name="l00890"></a><span class="lineno">  890</span>            _sceneLayerTileArray[maxCol, 0],</div>
+<div class="line"><a id="l00891" name="l00891"></a><span class="lineno">  891</span>            _sceneLayerTileArray[0, maxRow],</div>
+<div class="line"><a id="l00892" name="l00892"></a><span class="lineno">  892</span>            _sceneLayerTileArray[maxCol, maxRow]</div>
+<div class="line"><a id="l00893" name="l00893"></a><span class="lineno">  893</span>        };</div>
+<div class="line"><a id="l00894" name="l00894"></a><span class="lineno">  894</span> </div>
+<div class="line"><a id="l00895" name="l00895"></a><span class="lineno">  895</span>        RectangleF result = RectangleF.Empty;</div>
+<div class="line"><a id="l00896" name="l00896"></a><span class="lineno">  896</span>        <span class="keywordtype">bool</span> hasBounds = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00897" name="l00897"></a><span class="lineno">  897</span> </div>
+<div class="line"><a id="l00898" name="l00898"></a><span class="lineno">  898</span>        <span class="keywordflow">foreach</span> (var tile <span class="keywordflow">in</span> corners)</div>
+<div class="line"><a id="l00899" name="l00899"></a><span class="lineno">  899</span>        {</div>
+<div class="line"><a id="l00900" name="l00900"></a><span class="lineno">  900</span>            var px = CoordinateSystem.GetPixelRangeForTile(tile, includeOverhang: <span class="keyword">true</span>);</div>
+<div class="line"><a id="l00901" name="l00901"></a><span class="lineno">  901</span> </div>
+<div class="line"><a id="l00902" name="l00902"></a><span class="lineno">  902</span>            var rf = RectangleF.FromLTRB(</div>
+<div class="line"><a id="l00903" name="l00903"></a><span class="lineno">  903</span>                px.Left,</div>
+<div class="line"><a id="l00904" name="l00904"></a><span class="lineno">  904</span>                px.Top,</div>
+<div class="line"><a id="l00905" name="l00905"></a><span class="lineno">  905</span>                px.Right,</div>
+<div class="line"><a id="l00906" name="l00906"></a><span class="lineno">  906</span>                px.Bottom);</div>
+<div class="line"><a id="l00907" name="l00907"></a><span class="lineno">  907</span> </div>
+<div class="line"><a id="l00908" name="l00908"></a><span class="lineno">  908</span>            <span class="keywordflow">if</span> (!hasBounds)</div>
+<div class="line"><a id="l00909" name="l00909"></a><span class="lineno">  909</span>            {</div>
+<div class="line"><a id="l00910" name="l00910"></a><span class="lineno">  910</span>                result = rf;</div>
+<div class="line"><a id="l00911" name="l00911"></a><span class="lineno">  911</span>                hasBounds = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00912" name="l00912"></a><span class="lineno">  912</span>            }</div>
+<div class="line"><a id="l00913" name="l00913"></a><span class="lineno">  913</span>            <span class="keywordflow">else</span></div>
+<div class="line"><a id="l00914" name="l00914"></a><span class="lineno">  914</span>            {</div>
+<div class="line"><a id="l00915" name="l00915"></a><span class="lineno">  915</span>                result = RectangleF.Union(result, rf);</div>
+<div class="line"><a id="l00916" name="l00916"></a><span class="lineno">  916</span>            }</div>
+<div class="line"><a id="l00917" name="l00917"></a><span class="lineno">  917</span>        }</div>
+<div class="line"><a id="l00918" name="l00918"></a><span class="lineno">  918</span> </div>
+<div class="line"><a id="l00919" name="l00919"></a><span class="lineno">  919</span>        <span class="comment">// Interior placements can extend beyond the corner cells after rotation.</span></div>
+<div class="line"><a id="l00920" name="l00920"></a><span class="lineno">  920</span>        <span class="keywordflow">foreach</span> (var tile <span class="keywordflow">in</span> _transformedTiles)</div>
+<div class="line"><a id="l00921" name="l00921"></a><span class="lineno">  921</span>            result = RectangleF.Union(result, tile.DrawLocationWorld);</div>
+<div class="line"><a id="l00922" name="l00922"></a><span class="lineno">  922</span> </div>
+<div class="line"><a id="l00923" name="l00923"></a><span class="lineno">  923</span>        <span class="keywordflow">return</span> result;</div>
+<div class="line"><a id="l00924" name="l00924"></a><span class="lineno">  924</span>    }</div>
 </div>
-<div class="line"><a id="l00896" name="l00896"></a><span class="lineno">  896</span> </div>
-<div class="line"><a id="l00897" name="l00897"></a><span class="lineno">  897</span><span class="preprocessor">    #endregion public methods</span></div>
-<div class="line"><a id="l00898" name="l00898"></a><span class="lineno">  898</span> </div>
-<div class="line"><a id="l00899" name="l00899"></a><span class="lineno">  899</span><span class="preprocessor">    #region private methods</span></div>
-<div class="line"><a id="l00900" name="l00900"></a><span class="lineno">  900</span> </div>
-<div class="line"><a id="l00901" name="l00901"></a><span class="lineno">  901</span>    [MemberNotNull(nameof(_sceneLayerTileArray), nameof(RefreshQueue))]</div>
-<div class="line"><a id="l00902" name="l00902"></a><span class="lineno">  902</span>    <span class="keyword">private</span> <span class="keywordtype">void</span> InitValues(</div>
-<div class="line"><a id="l00903" name="l00903"></a><span class="lineno">  903</span>        <a class="code hl_class" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html">SceneLayerTile</a>[,] tileArray,</div>
-<div class="line"><a id="l00904" name="l00904"></a><span class="lineno">  904</span>        <span class="keywordtype">int</span> width,</div>
-<div class="line"><a id="l00905" name="l00905"></a><span class="lineno">  905</span>        <span class="keywordtype">int</span> height,</div>
-<div class="line"><a id="l00906" name="l00906"></a><span class="lineno">  906</span>        <span class="keywordtype">float</span> parallax,</div>
-<div class="line"><a id="l00907" name="l00907"></a><span class="lineno">  907</span>        <a class="code hl_enumeration" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#ab877f6c99482c3923c816533c12f9ab3">CoordinateSystemTypes</a> coordinateSystem)</div>
-<div class="line"><a id="l00908" name="l00908"></a><span class="lineno">  908</span>    {</div>
-<div class="line"><a id="l00909" name="l00909"></a><span class="lineno">  909</span>        _sceneLayerTileArray = tileArray;</div>
-<div class="line"><a id="l00910" name="l00910"></a><span class="lineno">  910</span>        _parallax = parallax;</div>
-<div class="line"><a id="l00911" name="l00911"></a><span class="lineno">  911</span>        _tileWidth = width;</div>
-<div class="line"><a id="l00912" name="l00912"></a><span class="lineno">  912</span>        _tileHeight = height;</div>
-<div class="line"><a id="l00913" name="l00913"></a><span class="lineno">  913</span>        _visible = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00914" name="l00914"></a><span class="lineno">  914</span> </div>
-<div class="line"><a id="l00915" name="l00915"></a><span class="lineno">  915</span>        _originPx = Point.Empty; <span class="comment">// layer world origin</span></div>
-<div class="line"><a id="l00916" name="l00916"></a><span class="lineno">  916</span>        EffectOpacity = 1f;</div>
-<div class="line"><a id="l00917" name="l00917"></a><span class="lineno">  917</span>        EffectReveal = 1f;</div>
-<div class="line"><a id="l00918" name="l00918"></a><span class="lineno">  918</span>        EffectRevealDirection = <a class="code hl_enumeration" href="namespaceGondwana_1_1Effects.html#a528d478bb047b0409ec031863d290daa">EffectDirection</a>.FromLeftToRight;</div>
-<div class="line"><a id="l00919" name="l00919"></a><span class="lineno">  919</span>        EffectOffsetFactor = PointF.Empty;</div>
-<div class="line"><a id="l00920" name="l00920"></a><span class="lineno">  920</span>        EffectOffsetPx = PointF.Empty;</div>
-<div class="line"><a id="l00921" name="l00921"></a><span class="lineno">  921</span> </div>
-<div class="line"><a id="l00922" name="l00922"></a><span class="lineno">  922</span>        <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a3bc95f18b0758b5dc81a82c4f9f6683d">CoordinateSystemType</a> = coordinateSystem;</div>
-<div class="line"><a id="l00923" name="l00923"></a><span class="lineno">  923</span> </div>
-<div class="line"><a id="l00924" name="l00924"></a><span class="lineno">  924</span>        <a class="code hl_class" href="classGondwana_1_1Physics_1_1Collisions_1_1ColliderRegistry.html">ColliderRegistry</a> = <span class="keyword">new</span> <a class="code hl_class" href="classGondwana_1_1Physics_1_1Collisions_1_1ColliderRegistry.html">ColliderRegistry</a> { <a class="code hl_class" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a> = <span class="keyword">this</span> };</div>
-<div class="line"><a id="l00925" name="l00925"></a><span class="lineno">  925</span>        CollisionResolver = <span class="keyword">new</span> CollisionResolver(<a class="code hl_class" href="classGondwana_1_1Physics_1_1Collisions_1_1ColliderRegistry.html">ColliderRegistry</a>);</div>
-<div class="line"><a id="l00926" name="l00926"></a><span class="lineno">  926</span> </div>
-<div class="line"><a id="l00927" name="l00927"></a><span class="lineno">  927</span>        <span class="comment">// let each SceneLayerTile in array know its position in the array</span></div>
-<div class="line"><a id="l00928" name="l00928"></a><span class="lineno">  928</span>        SaveGridCoordinatesToSceneLayerTiles();</div>
-<div class="line"><a id="l00929" name="l00929"></a><span class="lineno">  929</span>        _fixedGridRenderEligible = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00930" name="l00930"></a><span class="lineno">  930</span>        _fixedGridRenderEligibilityDirty = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00931" name="l00931"></a><span class="lineno">  931</span>        BuildTileColliders();</div>
-<div class="line"><a id="l00932" name="l00932"></a><span class="lineno">  932</span>        <span class="comment">// Unbound scenes retain dirty regions for a future bitmap host. Once bound,</span></div>
-<div class="line"><a id="l00933" name="l00933"></a><span class="lineno">  933</span>        <span class="comment">// the scene policy disables queue writes for full-frame GL rendering.</span></div>
-<div class="line"><a id="l00934" name="l00934"></a><span class="lineno">  934</span>        RefreshQueue = <span class="keyword">new</span> RefreshQueue(() =&gt; <a class="code hl_class" href="classGondwana_1_1Scenes_1_1Scene.html">Scene</a>?.UsesDirtyRegionRendering ?? <span class="keyword">true</span>);</div>
-<div class="line"><a id="l00935" name="l00935"></a><span class="lineno">  935</span>    }</div>
-<div class="line"><a id="l00936" name="l00936"></a><span class="lineno">  936</span> </div>
-<div class="line"><a id="l00937" name="l00937"></a><span class="lineno">  937</span>    <span class="keyword">private</span> <span class="keywordtype">void</span> SaveGridCoordinatesToSceneLayerTiles()</div>
-<div class="line"><a id="l00938" name="l00938"></a><span class="lineno">  938</span>    {</div>
-<div class="line"><a id="l00939" name="l00939"></a><span class="lineno">  939</span>        <span class="comment">// let each SceneLayerTile in array know its position in the array</span></div>
-<div class="line"><a id="l00940" name="l00940"></a><span class="lineno">  940</span>        <span class="keywordflow">for</span> (<span class="keywordtype">int</span> X = 0; X &lt;= _sceneLayerTileArray.GetUpperBound(0); X++)</div>
-<div class="line"><a id="l00941" name="l00941"></a><span class="lineno">  941</span>        {</div>
-<div class="line"><a id="l00942" name="l00942"></a><span class="lineno">  942</span>            <span class="keywordflow">for</span> (<span class="keywordtype">int</span> Y = 0; Y &lt;= _sceneLayerTileArray.GetUpperBound(1); Y++)</div>
-<div class="line"><a id="l00943" name="l00943"></a><span class="lineno">  943</span>            {</div>
-<div class="line"><a id="l00944" name="l00944"></a><span class="lineno">  944</span>                _sceneLayerTileArray[X, Y] = <span class="keyword">new</span> <a class="code hl_class" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html">SceneLayerTile</a>(<span class="keyword">this</span>, <a class="code hl_class" href="classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html">SceneLayerDefinition</a>.<a class="code hl_function" href="classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a0365752f0a18779532066dc7933c8bf0">GetDefaultTileId</a>(TileIdSeed, X, Y));</div>
-<div class="line"><a id="l00945" name="l00945"></a><span class="lineno">  945</span>                _sceneLayerTileArray[X, Y].sceneLayerCoordinates = <span class="keyword">new</span> Point(X, Y);</div>
-<div class="line"><a id="l00946" name="l00946"></a><span class="lineno">  946</span>            }</div>
-<div class="line"><a id="l00947" name="l00947"></a><span class="lineno">  947</span>        }</div>
-<div class="line"><a id="l00948" name="l00948"></a><span class="lineno">  948</span>    }</div>
-<div class="line"><a id="l00949" name="l00949"></a><span class="lineno">  949</span> </div>
-<div class="line"><a id="l00950" name="l00950"></a><span class="lineno">  950</span>    <span class="keyword">private</span> <span class="keywordtype">void</span> BuildTileColliders()</div>
-<div class="line"><a id="l00951" name="l00951"></a><span class="lineno">  951</span>    {</div>
-<div class="line"><a id="l00952" name="l00952"></a><span class="lineno">  952</span>        <span class="keywordflow">foreach</span> (var tile <span class="keywordflow">in</span> _sceneLayerTileArray)</div>
-<div class="line"><a id="l00953" name="l00953"></a><span class="lineno">  953</span>        {</div>
-<div class="line"><a id="l00954" name="l00954"></a><span class="lineno">  954</span>            <span class="keywordflow">if</span> (tile is <span class="keyword">null</span>)</div>
-<div class="line"><a id="l00955" name="l00955"></a><span class="lineno">  955</span>                <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00956" name="l00956"></a><span class="lineno">  956</span> </div>
-<div class="line"><a id="l00957" name="l00957"></a><span class="lineno">  957</span>            tile.EnsureCollider();</div>
-<div class="line"><a id="l00958" name="l00958"></a><span class="lineno">  958</span>        }</div>
-<div class="line"><a id="l00959" name="l00959"></a><span class="lineno">  959</span>    }</div>
-<div class="line"><a id="l00960" name="l00960"></a><span class="lineno">  960</span> </div>
-<div class="line"><a id="l00961" name="l00961"></a><span class="lineno">  961</span>    <span class="keyword">internal</span> <span class="keywordtype">bool</span> IsFixedGridSnapshotFastPathEligible</div>
-<div class="line"><a id="l00962" name="l00962"></a><span class="lineno">  962</span>    {</div>
-<div class="line"><a id="l00963" name="l00963"></a><span class="lineno">  963</span>        <span class="keyword">get</span></div>
-<div class="line"><a id="l00964" name="l00964"></a><span class="lineno">  964</span>        {</div>
-<div class="line"><a id="l00965" name="l00965"></a><span class="lineno">  965</span>            <span class="keywordflow">if</span> (_fixedGridRenderEligibilityDirty)</div>
-<div class="line"><a id="l00966" name="l00966"></a><span class="lineno">  966</span>                RecalculateFixedGridRenderEligibility();</div>
-<div class="line"><a id="l00967" name="l00967"></a><span class="lineno">  967</span> </div>
-<div class="line"><a id="l00968" name="l00968"></a><span class="lineno">  968</span>            <span class="keywordflow">return</span> _fixedGridRenderEligible;</div>
-<div class="line"><a id="l00969" name="l00969"></a><span class="lineno">  969</span>        }</div>
-<div class="line"><a id="l00970" name="l00970"></a><span class="lineno">  970</span>    }</div>
-<div class="line"><a id="l00971" name="l00971"></a><span class="lineno">  971</span> </div>
-<div class="line"><a id="l00972" name="l00972"></a><span class="lineno">  972</span>    <span class="keyword">internal</span> <span class="keywordtype">void</span> InvalidateFixedGridRenderEligibility() =&gt;</div>
-<div class="line"><a id="l00973" name="l00973"></a><span class="lineno">  973</span>        _fixedGridRenderEligibilityDirty = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00974" name="l00974"></a><span class="lineno">  974</span> </div>
-<div class="line"><a id="l00975" name="l00975"></a><span class="lineno">  975</span>    <span class="keyword">private</span> <span class="keywordtype">void</span> RecalculateFixedGridRenderEligibility()</div>
-<div class="line"><a id="l00976" name="l00976"></a><span class="lineno">  976</span>    {</div>
-<div class="line"><a id="l00977" name="l00977"></a><span class="lineno">  977</span>        <span class="keywordtype">bool</span> eligible = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00978" name="l00978"></a><span class="lineno">  978</span>        <span class="keywordtype">int</span>? fixedZOrder = <span class="keyword">null</span>;</div>
-<div class="line"><a id="l00979" name="l00979"></a><span class="lineno">  979</span> </div>
-<div class="line"><a id="l00980" name="l00980"></a><span class="lineno">  980</span>        <span class="keywordflow">foreach</span> (var tile <span class="keywordflow">in</span> _sceneLayerTileArray)</div>
-<div class="line"><a id="l00981" name="l00981"></a><span class="lineno">  981</span>        {</div>
-<div class="line"><a id="l00982" name="l00982"></a><span class="lineno">  982</span>            <span class="keywordflow">if</span> (tile is <span class="keyword">null</span> ||</div>
-<div class="line"><a id="l00983" name="l00983"></a><span class="lineno">  983</span>                tile.GetType() != typeof(SceneLayerTile) ||</div>
-<div class="line"><a id="l00984" name="l00984"></a><span class="lineno">  984</span>                !ReferenceEquals(tile.SceneLayer, <span class="keyword">this</span>) ||</div>
-<div class="line"><a id="l00985" name="l00985"></a><span class="lineno">  985</span>                tile.EnableFog)</div>
-<div class="line"><a id="l00986" name="l00986"></a><span class="lineno">  986</span>            {</div>
-<div class="line"><a id="l00987" name="l00987"></a><span class="lineno">  987</span>                eligible = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00988" name="l00988"></a><span class="lineno">  988</span>                <span class="keywordflow">break</span>;</div>
-<div class="line"><a id="l00989" name="l00989"></a><span class="lineno">  989</span>            }</div>
-<div class="line"><a id="l00990" name="l00990"></a><span class="lineno">  990</span> </div>
-<div class="line"><a id="l00991" name="l00991"></a><span class="lineno">  991</span>            <span class="keywordflow">if</span> (fixedZOrder.HasValue &amp;&amp; fixedZOrder.Value != tile.ZOrder)</div>
-<div class="line"><a id="l00992" name="l00992"></a><span class="lineno">  992</span>            {</div>
-<div class="line"><a id="l00993" name="l00993"></a><span class="lineno">  993</span>                eligible = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00994" name="l00994"></a><span class="lineno">  994</span>                <span class="keywordflow">break</span>;</div>
-<div class="line"><a id="l00995" name="l00995"></a><span class="lineno">  995</span>            }</div>
+<div class="line"><a id="l00925" name="l00925"></a><span class="lineno">  925</span> </div>
+<div class="line"><a id="l00926" name="l00926"></a><span class="lineno">  926</span><span class="preprocessor">    #endregion public methods</span></div>
+<div class="line"><a id="l00927" name="l00927"></a><span class="lineno">  927</span> </div>
+<div class="line"><a id="l00928" name="l00928"></a><span class="lineno">  928</span><span class="preprocessor">    #region private methods</span></div>
+<div class="line"><a id="l00929" name="l00929"></a><span class="lineno">  929</span> </div>
+<div class="line"><a id="l00930" name="l00930"></a><span class="lineno">  930</span>    [MemberNotNull(nameof(_sceneLayerTileArray), nameof(RefreshQueue))]</div>
+<div class="line"><a id="l00931" name="l00931"></a><span class="lineno">  931</span>    <span class="keyword">private</span> <span class="keywordtype">void</span> InitValues(</div>
+<div class="line"><a id="l00932" name="l00932"></a><span class="lineno">  932</span>        <a class="code hl_class" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html">SceneLayerTile</a>[,] tileArray,</div>
+<div class="line"><a id="l00933" name="l00933"></a><span class="lineno">  933</span>        <span class="keywordtype">int</span> width,</div>
+<div class="line"><a id="l00934" name="l00934"></a><span class="lineno">  934</span>        <span class="keywordtype">int</span> height,</div>
+<div class="line"><a id="l00935" name="l00935"></a><span class="lineno">  935</span>        <span class="keywordtype">float</span> parallax,</div>
+<div class="line"><a id="l00936" name="l00936"></a><span class="lineno">  936</span>        <a class="code hl_enumeration" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#ab877f6c99482c3923c816533c12f9ab3">CoordinateSystemTypes</a> coordinateSystem)</div>
+<div class="line"><a id="l00937" name="l00937"></a><span class="lineno">  937</span>    {</div>
+<div class="line"><a id="l00938" name="l00938"></a><span class="lineno">  938</span>        _sceneLayerTileArray = tileArray;</div>
+<div class="line"><a id="l00939" name="l00939"></a><span class="lineno">  939</span>        _parallax = parallax;</div>
+<div class="line"><a id="l00940" name="l00940"></a><span class="lineno">  940</span>        _tileWidth = width;</div>
+<div class="line"><a id="l00941" name="l00941"></a><span class="lineno">  941</span>        _tileHeight = height;</div>
+<div class="line"><a id="l00942" name="l00942"></a><span class="lineno">  942</span>        _visible = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00943" name="l00943"></a><span class="lineno">  943</span> </div>
+<div class="line"><a id="l00944" name="l00944"></a><span class="lineno">  944</span>        _originPx = Point.Empty; <span class="comment">// layer world origin</span></div>
+<div class="line"><a id="l00945" name="l00945"></a><span class="lineno">  945</span>        EffectOpacity = 1f;</div>
+<div class="line"><a id="l00946" name="l00946"></a><span class="lineno">  946</span>        EffectReveal = 1f;</div>
+<div class="line"><a id="l00947" name="l00947"></a><span class="lineno">  947</span>        EffectRevealDirection = <a class="code hl_enumeration" href="namespaceGondwana_1_1Effects.html#a528d478bb047b0409ec031863d290daa">EffectDirection</a>.FromLeftToRight;</div>
+<div class="line"><a id="l00948" name="l00948"></a><span class="lineno">  948</span>        EffectOffsetFactor = PointF.Empty;</div>
+<div class="line"><a id="l00949" name="l00949"></a><span class="lineno">  949</span>        EffectOffsetPx = PointF.Empty;</div>
+<div class="line"><a id="l00950" name="l00950"></a><span class="lineno">  950</span> </div>
+<div class="line"><a id="l00951" name="l00951"></a><span class="lineno">  951</span>        <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a3bc95f18b0758b5dc81a82c4f9f6683d">CoordinateSystemType</a> = coordinateSystem;</div>
+<div class="line"><a id="l00952" name="l00952"></a><span class="lineno">  952</span> </div>
+<div class="line"><a id="l00953" name="l00953"></a><span class="lineno">  953</span>        <a class="code hl_class" href="classGondwana_1_1Physics_1_1Collisions_1_1ColliderRegistry.html">ColliderRegistry</a> = <span class="keyword">new</span> <a class="code hl_class" href="classGondwana_1_1Physics_1_1Collisions_1_1ColliderRegistry.html">ColliderRegistry</a> { <a class="code hl_class" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a> = <span class="keyword">this</span> };</div>
+<div class="line"><a id="l00954" name="l00954"></a><span class="lineno">  954</span>        CollisionResolver = <span class="keyword">new</span> CollisionResolver(<a class="code hl_class" href="classGondwana_1_1Physics_1_1Collisions_1_1ColliderRegistry.html">ColliderRegistry</a>);</div>
+<div class="line"><a id="l00955" name="l00955"></a><span class="lineno">  955</span> </div>
+<div class="line"><a id="l00956" name="l00956"></a><span class="lineno">  956</span>        <span class="comment">// let each SceneLayerTile in array know its position in the array</span></div>
+<div class="line"><a id="l00957" name="l00957"></a><span class="lineno">  957</span>        SaveGridCoordinatesToSceneLayerTiles();</div>
+<div class="line"><a id="l00958" name="l00958"></a><span class="lineno">  958</span>        _fixedGridRenderEligible = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00959" name="l00959"></a><span class="lineno">  959</span>        _fixedGridRenderEligibilityDirty = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00960" name="l00960"></a><span class="lineno">  960</span>        BuildTileColliders();</div>
+<div class="line"><a id="l00961" name="l00961"></a><span class="lineno">  961</span>        <span class="comment">// Unbound scenes retain dirty regions for a future bitmap host. Once bound,</span></div>
+<div class="line"><a id="l00962" name="l00962"></a><span class="lineno">  962</span>        <span class="comment">// the scene policy disables queue writes for full-frame GL rendering.</span></div>
+<div class="line"><a id="l00963" name="l00963"></a><span class="lineno">  963</span>        RefreshQueue = <span class="keyword">new</span> RefreshQueue(() =&gt; <a class="code hl_class" href="classGondwana_1_1Scenes_1_1Scene.html">Scene</a>?.UsesDirtyRegionRendering ?? <span class="keyword">true</span>);</div>
+<div class="line"><a id="l00964" name="l00964"></a><span class="lineno">  964</span>    }</div>
+<div class="line"><a id="l00965" name="l00965"></a><span class="lineno">  965</span> </div>
+<div class="line"><a id="l00966" name="l00966"></a><span class="lineno">  966</span>    <span class="keyword">private</span> <span class="keywordtype">void</span> SaveGridCoordinatesToSceneLayerTiles()</div>
+<div class="line"><a id="l00967" name="l00967"></a><span class="lineno">  967</span>    {</div>
+<div class="line"><a id="l00968" name="l00968"></a><span class="lineno">  968</span>        <span class="comment">// let each SceneLayerTile in array know its position in the array</span></div>
+<div class="line"><a id="l00969" name="l00969"></a><span class="lineno">  969</span>        <span class="keywordflow">for</span> (<span class="keywordtype">int</span> X = 0; X &lt;= _sceneLayerTileArray.GetUpperBound(0); X++)</div>
+<div class="line"><a id="l00970" name="l00970"></a><span class="lineno">  970</span>        {</div>
+<div class="line"><a id="l00971" name="l00971"></a><span class="lineno">  971</span>            <span class="keywordflow">for</span> (<span class="keywordtype">int</span> Y = 0; Y &lt;= _sceneLayerTileArray.GetUpperBound(1); Y++)</div>
+<div class="line"><a id="l00972" name="l00972"></a><span class="lineno">  972</span>            {</div>
+<div class="line"><a id="l00973" name="l00973"></a><span class="lineno">  973</span>                _sceneLayerTileArray[X, Y] = <span class="keyword">new</span> <a class="code hl_class" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html">SceneLayerTile</a>(<span class="keyword">this</span>, <a class="code hl_class" href="classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html">SceneLayerDefinition</a>.<a class="code hl_function" href="classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a0365752f0a18779532066dc7933c8bf0">GetDefaultTileId</a>(TileIdSeed, X, Y));</div>
+<div class="line"><a id="l00974" name="l00974"></a><span class="lineno">  974</span>                _sceneLayerTileArray[X, Y].sceneLayerCoordinates = <span class="keyword">new</span> Point(X, Y);</div>
+<div class="line"><a id="l00975" name="l00975"></a><span class="lineno">  975</span>            }</div>
+<div class="line"><a id="l00976" name="l00976"></a><span class="lineno">  976</span>        }</div>
+<div class="line"><a id="l00977" name="l00977"></a><span class="lineno">  977</span>    }</div>
+<div class="line"><a id="l00978" name="l00978"></a><span class="lineno">  978</span> </div>
+<div class="line"><a id="l00979" name="l00979"></a><span class="lineno">  979</span>    <span class="keyword">private</span> <span class="keywordtype">void</span> BuildTileColliders()</div>
+<div class="line"><a id="l00980" name="l00980"></a><span class="lineno">  980</span>    {</div>
+<div class="line"><a id="l00981" name="l00981"></a><span class="lineno">  981</span>        <span class="keywordflow">foreach</span> (var tile <span class="keywordflow">in</span> _sceneLayerTileArray)</div>
+<div class="line"><a id="l00982" name="l00982"></a><span class="lineno">  982</span>        {</div>
+<div class="line"><a id="l00983" name="l00983"></a><span class="lineno">  983</span>            <span class="keywordflow">if</span> (tile is <span class="keyword">null</span>)</div>
+<div class="line"><a id="l00984" name="l00984"></a><span class="lineno">  984</span>                <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00985" name="l00985"></a><span class="lineno">  985</span> </div>
+<div class="line"><a id="l00986" name="l00986"></a><span class="lineno">  986</span>            tile.EnsureCollider();</div>
+<div class="line"><a id="l00987" name="l00987"></a><span class="lineno">  987</span>        }</div>
+<div class="line"><a id="l00988" name="l00988"></a><span class="lineno">  988</span>    }</div>
+<div class="line"><a id="l00989" name="l00989"></a><span class="lineno">  989</span> </div>
+<div class="line"><a id="l00990" name="l00990"></a><span class="lineno">  990</span>    <span class="keyword">internal</span> <span class="keywordtype">bool</span> IsFixedGridSnapshotFastPathEligible</div>
+<div class="line"><a id="l00991" name="l00991"></a><span class="lineno">  991</span>    {</div>
+<div class="line"><a id="l00992" name="l00992"></a><span class="lineno">  992</span>        <span class="keyword">get</span></div>
+<div class="line"><a id="l00993" name="l00993"></a><span class="lineno">  993</span>        {</div>
+<div class="line"><a id="l00994" name="l00994"></a><span class="lineno">  994</span>            <span class="keywordflow">if</span> (_fixedGridRenderEligibilityDirty)</div>
+<div class="line"><a id="l00995" name="l00995"></a><span class="lineno">  995</span>                RecalculateFixedGridRenderEligibility();</div>
 <div class="line"><a id="l00996" name="l00996"></a><span class="lineno">  996</span> </div>
-<div class="line"><a id="l00997" name="l00997"></a><span class="lineno">  997</span>            fixedZOrder ??= tile.ZOrder;</div>
+<div class="line"><a id="l00997" name="l00997"></a><span class="lineno">  997</span>            <span class="keywordflow">return</span> _fixedGridRenderEligible;</div>
 <div class="line"><a id="l00998" name="l00998"></a><span class="lineno">  998</span>        }</div>
-<div class="line"><a id="l00999" name="l00999"></a><span class="lineno">  999</span> </div>
-<div class="line"><a id="l01000" name="l01000"></a><span class="lineno"> 1000</span>        _fixedGridRenderEligible = eligible;</div>
-<div class="line"><a id="l01001" name="l01001"></a><span class="lineno"> 1001</span>        _fixedGridRenderEligibilityDirty = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l01002" name="l01002"></a><span class="lineno"> 1002</span>    }</div>
+<div class="line"><a id="l00999" name="l00999"></a><span class="lineno">  999</span>    }</div>
+<div class="line"><a id="l01000" name="l01000"></a><span class="lineno"> 1000</span> </div>
+<div class="line"><a id="l01001" name="l01001"></a><span class="lineno"> 1001</span>    <span class="keyword">internal</span> <span class="keywordtype">void</span> InvalidateFixedGridRenderEligibility() =&gt;</div>
+<div class="line"><a id="l01002" name="l01002"></a><span class="lineno"> 1002</span>        _fixedGridRenderEligibilityDirty = <span class="keyword">true</span>;</div>
 <div class="line"><a id="l01003" name="l01003"></a><span class="lineno"> 1003</span> </div>
-<div class="line"><a id="l01004" name="l01004"></a><span class="lineno"> 1004</span>    <span class="keyword">internal</span> <span class="keyword">virtual</span> List&lt;IDrawable&gt; GetDrawablesInWorldRect(Rectangle worldRect, <span class="keywordtype">bool</span> includeOverhang = <span class="keyword">true</span>) =&gt;</div>
-<div class="line"><a id="l01005" name="l01005"></a><span class="lineno"> 1005</span>        SceneLayerRenderQuery.GetDrawables(</div>
-<div class="line"><a id="l01006" name="l01006"></a><span class="lineno"> 1006</span>            <span class="keyword">this</span>,</div>
-<div class="line"><a id="l01007" name="l01007"></a><span class="lineno"> 1007</span>            worldRect,</div>
-<div class="line"><a id="l01008" name="l01008"></a><span class="lineno"> 1008</span>            includeOverhang,</div>
-<div class="line"><a id="l01009" name="l01009"></a><span class="lineno"> 1009</span>            collectSortDiagnostics: <span class="keyword">false</span>,</div>
-<div class="line"><a id="l01010" name="l01010"></a><span class="lineno"> 1010</span>            out _);</div>
-<div class="line"><a id="l01011" name="l01011"></a><span class="lineno"> 1011</span> </div>
-<div class="line"><a id="l01012" name="l01012"></a><span class="lineno"> 1012</span>    <span class="keyword">internal</span> <span class="keyword">virtual</span> List&lt;IDrawable&gt; GetDrawablesInWorldRectWithDiagnostics(</div>
-<div class="line"><a id="l01013" name="l01013"></a><span class="lineno"> 1013</span>        Rectangle worldRect,</div>
-<div class="line"><a id="l01014" name="l01014"></a><span class="lineno"> 1014</span>        out <span class="keywordtype">long</span> sortTicks,</div>
-<div class="line"><a id="l01015" name="l01015"></a><span class="lineno"> 1015</span>        <span class="keywordtype">bool</span> includeOverhang = <span class="keyword">true</span>) =&gt;</div>
-<div class="line"><a id="l01016" name="l01016"></a><span class="lineno"> 1016</span>        SceneLayerRenderQuery.GetDrawables(</div>
-<div class="line"><a id="l01017" name="l01017"></a><span class="lineno"> 1017</span>            <span class="keyword">this</span>,</div>
-<div class="line"><a id="l01018" name="l01018"></a><span class="lineno"> 1018</span>            worldRect,</div>
-<div class="line"><a id="l01019" name="l01019"></a><span class="lineno"> 1019</span>            includeOverhang,</div>
-<div class="line"><a id="l01020" name="l01020"></a><span class="lineno"> 1020</span>            collectSortDiagnostics: <span class="keyword">true</span>,</div>
-<div class="line"><a id="l01021" name="l01021"></a><span class="lineno"> 1021</span>            out sortTicks);</div>
-<div class="line"><a id="l01022" name="l01022"></a><span class="lineno"> 1022</span> </div>
-<div class="line"><a id="l01023" name="l01023"></a><span class="lineno"> 1023</span><span class="preprocessor">    #endregion private methods</span></div>
-<div class="line"><a id="l01024" name="l01024"></a><span class="lineno"> 1024</span> </div>
-<div class="line"><a id="l01025" name="l01025"></a><span class="lineno"> 1025</span><span class="preprocessor">    #region indexers</span></div>
-<div class="line"><a id="l01026" name="l01026"></a><span class="lineno"> 1026</span></div>
-<div class="line"><a id="l01041" name="l01041"></a><span class="lineno"><a class="line" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a006600f06d81e49e4536ea25b301dfcb"> 1041</a></span>    <span class="keyword">public</span> <a class="code hl_class" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html">SceneLayerTile</a>? <span class="keyword">this</span>[<span class="keywordtype">int</span> x, <span class="keywordtype">int</span> y] =&gt; GetIndexer_NoWrap(x, y);</div>
-<div class="line"><a id="l01042" name="l01042"></a><span class="lineno"> 1042</span></div>
-<div class="line"><a id="l01055" name="l01055"></a><span class="lineno"><a class="line" href="classGondwana_1_1Scenes_1_1SceneLayer.html#ac33f0277b098c23150da638a5172e585"> 1055</a></span>    <span class="keyword">public</span> <a class="code hl_class" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html">SceneLayerTile</a>? <span class="keyword">this</span>[Point pt] =&gt; <span class="keyword">this</span>[pt.X, pt.Y];</div>
-<div class="line"><a id="l01056" name="l01056"></a><span class="lineno"> 1056</span></div>
-<div class="line"><a id="l01073" name="l01073"></a><span class="lineno"><a class="line" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a9dba6f8c67abd04616f16b3df93c71ce"> 1073</a></span>    <span class="keyword">public</span> <a class="code hl_class" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html">SceneLayerTile</a>? <span class="keyword">this</span>[PointF ptF] =&gt; <span class="keyword">this</span>[(int)ptF.X, (<span class="keywordtype">int</span>)ptF.Y];</div>
-<div class="line"><a id="l01074" name="l01074"></a><span class="lineno"> 1074</span> </div>
-<div class="line"><a id="l01075" name="l01075"></a><span class="lineno"> 1075</span>    <span class="keyword">private</span> <a class="code hl_class" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html">SceneLayerTile</a>? GetIndexer_NoWrap(<span class="keywordtype">int</span> x, <span class="keywordtype">int</span> y)</div>
-<div class="line"><a id="l01076" name="l01076"></a><span class="lineno"> 1076</span>    {</div>
-<div class="line"><a id="l01077" name="l01077"></a><span class="lineno"> 1077</span>        <span class="keywordflow">if</span> (x &gt; _sceneLayerTileArray.GetUpperBound(0)</div>
-<div class="line"><a id="l01078" name="l01078"></a><span class="lineno"> 1078</span>            || y &gt; _sceneLayerTileArray.GetUpperBound(1)</div>
-<div class="line"><a id="l01079" name="l01079"></a><span class="lineno"> 1079</span>            || x &lt; 0</div>
-<div class="line"><a id="l01080" name="l01080"></a><span class="lineno"> 1080</span>            || y &lt; 0)</div>
-<div class="line"><a id="l01081" name="l01081"></a><span class="lineno"> 1081</span>            <span class="keywordflow">return</span> <span class="keyword">null</span>;</div>
-<div class="line"><a id="l01082" name="l01082"></a><span class="lineno"> 1082</span>        <span class="keywordflow">else</span></div>
-<div class="line"><a id="l01083" name="l01083"></a><span class="lineno"> 1083</span>            <span class="keywordflow">return</span> _sceneLayerTileArray[x, y];</div>
-<div class="line"><a id="l01084" name="l01084"></a><span class="lineno"> 1084</span>    }</div>
-<div class="line"><a id="l01085" name="l01085"></a><span class="lineno"> 1085</span> </div>
-<div class="line"><a id="l01086" name="l01086"></a><span class="lineno"> 1086</span><span class="preprocessor">    #endregion indexers</span></div>
-<div class="line"><a id="l01087" name="l01087"></a><span class="lineno"> 1087</span> </div>
-<div class="line"><a id="l01088" name="l01088"></a><span class="lineno"> 1088</span><span class="preprocessor">    #region IEnumerable Members</span></div>
-<div class="line"><a id="l01089" name="l01089"></a><span class="lineno"> 1089</span></div>
-<div class="line"><a id="l01099" name="l01099"></a><span class="lineno"><a class="line" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a0266e1fa73adb38033a994a5dc999c3d"> 1099</a></span>    <span class="keyword">public</span> IEnumerator <a class="code hl_function" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a0266e1fa73adb38033a994a5dc999c3d">GetEnumerator</a>() =&gt; ((IEnumerable&lt;SceneLayerTile&gt;)<span class="keyword">this</span>).<a class="code hl_function" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a0266e1fa73adb38033a994a5dc999c3d">GetEnumerator</a>();</div>
-<div class="line"><a id="l01100" name="l01100"></a><span class="lineno"> 1100</span></div>
-<div class="line"><a id="l01111" name="l01111"></a><span class="lineno"> 1111</span>    IEnumerator&lt;SceneLayerTile&gt; IEnumerable&lt;SceneLayerTile&gt;.GetEnumerator()</div>
-<div class="line"><a id="l01112" name="l01112"></a><span class="lineno"> 1112</span>    {</div>
-<div class="line"><a id="l01113" name="l01113"></a><span class="lineno"> 1113</span>        <span class="keywordflow">for</span> (<span class="keywordtype">int</span> x = 0; x &lt;= _sceneLayerTileArray.GetUpperBound(0); x++)</div>
-<div class="line"><a id="l01114" name="l01114"></a><span class="lineno"> 1114</span>        {</div>
-<div class="line"><a id="l01115" name="l01115"></a><span class="lineno"> 1115</span>            <span class="keywordflow">for</span> (<span class="keywordtype">int</span> y = 0; y &lt;= _sceneLayerTileArray.GetUpperBound(1); y++)</div>
-<div class="line"><a id="l01116" name="l01116"></a><span class="lineno"> 1116</span>            {</div>
-<div class="line"><a id="l01117" name="l01117"></a><span class="lineno"> 1117</span>                yield <span class="keywordflow">return</span> _sceneLayerTileArray[x, y];</div>
-<div class="line"><a id="l01118" name="l01118"></a><span class="lineno"> 1118</span>            }</div>
-<div class="line"><a id="l01119" name="l01119"></a><span class="lineno"> 1119</span>        }</div>
-<div class="line"><a id="l01120" name="l01120"></a><span class="lineno"> 1120</span>    }</div>
-<div class="line"><a id="l01121" name="l01121"></a><span class="lineno"> 1121</span> </div>
-<div class="line"><a id="l01122" name="l01122"></a><span class="lineno"> 1122</span><span class="preprocessor">    #endregion IEnumerable Members</span></div>
-<div class="line"><a id="l01123" name="l01123"></a><span class="lineno"> 1123</span> </div>
-<div class="line"><a id="l01124" name="l01124"></a><span class="lineno"> 1124</span><span class="preprocessor">    #region IDisposable Members</span></div>
-<div class="line"><a id="l01125" name="l01125"></a><span class="lineno"> 1125</span></div>
-<div class="foldopen" id="foldopen01148" data-start="{" data-end="}">
-<div class="line"><a id="l01148" name="l01148"></a><span class="lineno"><a class="line" href="classGondwana_1_1Scenes_1_1SceneLayer.html#ace850ea943a51dfd01a7b960ae9a96dc"> 1148</a></span>    <span class="keyword">public</span> <span class="keyword">virtual</span> <span class="keywordtype">void</span> <a class="code hl_function" href="classGondwana_1_1Scenes_1_1SceneLayer.html#ace850ea943a51dfd01a7b960ae9a96dc">Dispose</a>()</div>
-<div class="line"><a id="l01149" name="l01149"></a><span class="lineno"> 1149</span>    {</div>
-<div class="line"><a id="l01150" name="l01150"></a><span class="lineno"> 1150</span>        GC.SuppressFinalize(<span class="keyword">this</span>);</div>
-<div class="line"><a id="l01151" name="l01151"></a><span class="lineno"> 1151</span> </div>
-<div class="line"><a id="l01152" name="l01152"></a><span class="lineno"> 1152</span>        <a class="code hl_event" href="classGondwana_1_1Scenes_1_1SceneLayer.html#af4be1dee9c4288a03f9fe6479428c12e">Disposing</a>?.Invoke(<span class="keyword">this</span>);</div>
-<div class="line"><a id="l01153" name="l01153"></a><span class="lineno"> 1153</span> </div>
-<div class="line"><a id="l01154" name="l01154"></a><span class="lineno"> 1154</span>        <span class="keywordflow">foreach</span> (<a class="code hl_class" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html">SceneLayerTile</a> gridPt <span class="keywordflow">in</span> <span class="keyword">this</span>)</div>
-<div class="line"><a id="l01155" name="l01155"></a><span class="lineno"> 1155</span>            gridPt.<a class="code hl_function" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html#ac490b192f3edded07f16146e1a5dbb31">Dispose</a>();</div>
-<div class="line"><a id="l01156" name="l01156"></a><span class="lineno"> 1156</span> </div>
-<div class="line"><a id="l01157" name="l01157"></a><span class="lineno"> 1157</span>        <span class="comment">// cancel all subscriptions to this object</span></div>
-<div class="line"><a id="l01158" name="l01158"></a><span class="lineno"> 1158</span>        <a class="code hl_event" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a3620fa9a5a899170be2420c702b01b99">SceneLayerTileSizeChanged</a> = <span class="keyword">null</span>;</div>
-<div class="line"><a id="l01159" name="l01159"></a><span class="lineno"> 1159</span>        <a class="code hl_event" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a920415e1a6758104a41124894f210b81">VisibleChanged</a> = <span class="keyword">null</span>;</div>
-<div class="line"><a id="l01160" name="l01160"></a><span class="lineno"> 1160</span>        <a class="code hl_event" href="classGondwana_1_1Scenes_1_1SceneLayer.html#ac2d4d3999fb500703dae19720bbd85e5">WrappingChanged</a> = <span class="keyword">null</span>;</div>
-<div class="line"><a id="l01161" name="l01161"></a><span class="lineno"> 1161</span>        <a class="code hl_event" href="classGondwana_1_1Scenes_1_1SceneLayer.html#af4be1dee9c4288a03f9fe6479428c12e">Disposing</a> = <span class="keyword">null</span>;</div>
-<div class="line"><a id="l01162" name="l01162"></a><span class="lineno"> 1162</span>    }</div>
+<div class="line"><a id="l01004" name="l01004"></a><span class="lineno"> 1004</span>    <span class="keyword">private</span> <span class="keywordtype">void</span> RecalculateFixedGridRenderEligibility()</div>
+<div class="line"><a id="l01005" name="l01005"></a><span class="lineno"> 1005</span>    {</div>
+<div class="line"><a id="l01006" name="l01006"></a><span class="lineno"> 1006</span>        <span class="keywordtype">bool</span> eligible = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l01007" name="l01007"></a><span class="lineno"> 1007</span>        <span class="keywordtype">int</span>? fixedZOrder = <span class="keyword">null</span>;</div>
+<div class="line"><a id="l01008" name="l01008"></a><span class="lineno"> 1008</span> </div>
+<div class="line"><a id="l01009" name="l01009"></a><span class="lineno"> 1009</span>        <span class="keywordflow">foreach</span> (var tile <span class="keywordflow">in</span> _sceneLayerTileArray)</div>
+<div class="line"><a id="l01010" name="l01010"></a><span class="lineno"> 1010</span>        {</div>
+<div class="line"><a id="l01011" name="l01011"></a><span class="lineno"> 1011</span>            <span class="keywordflow">if</span> (tile is <span class="keyword">null</span> ||</div>
+<div class="line"><a id="l01012" name="l01012"></a><span class="lineno"> 1012</span>                tile.GetType() != typeof(SceneLayerTile) ||</div>
+<div class="line"><a id="l01013" name="l01013"></a><span class="lineno"> 1013</span>                !ReferenceEquals(tile.SceneLayer, <span class="keyword">this</span>) ||</div>
+<div class="line"><a id="l01014" name="l01014"></a><span class="lineno"> 1014</span>                tile.EnableFog)</div>
+<div class="line"><a id="l01015" name="l01015"></a><span class="lineno"> 1015</span>            {</div>
+<div class="line"><a id="l01016" name="l01016"></a><span class="lineno"> 1016</span>                eligible = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l01017" name="l01017"></a><span class="lineno"> 1017</span>                <span class="keywordflow">break</span>;</div>
+<div class="line"><a id="l01018" name="l01018"></a><span class="lineno"> 1018</span>            }</div>
+<div class="line"><a id="l01019" name="l01019"></a><span class="lineno"> 1019</span> </div>
+<div class="line"><a id="l01020" name="l01020"></a><span class="lineno"> 1020</span>            <span class="keywordflow">if</span> (fixedZOrder.HasValue &amp;&amp; fixedZOrder.Value != tile.ZOrder)</div>
+<div class="line"><a id="l01021" name="l01021"></a><span class="lineno"> 1021</span>            {</div>
+<div class="line"><a id="l01022" name="l01022"></a><span class="lineno"> 1022</span>                eligible = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l01023" name="l01023"></a><span class="lineno"> 1023</span>                <span class="keywordflow">break</span>;</div>
+<div class="line"><a id="l01024" name="l01024"></a><span class="lineno"> 1024</span>            }</div>
+<div class="line"><a id="l01025" name="l01025"></a><span class="lineno"> 1025</span> </div>
+<div class="line"><a id="l01026" name="l01026"></a><span class="lineno"> 1026</span>            fixedZOrder ??= tile.ZOrder;</div>
+<div class="line"><a id="l01027" name="l01027"></a><span class="lineno"> 1027</span>        }</div>
+<div class="line"><a id="l01028" name="l01028"></a><span class="lineno"> 1028</span> </div>
+<div class="line"><a id="l01029" name="l01029"></a><span class="lineno"> 1029</span>        _fixedGridRenderEligible = eligible;</div>
+<div class="line"><a id="l01030" name="l01030"></a><span class="lineno"> 1030</span>        _fixedGridRenderEligibilityDirty = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l01031" name="l01031"></a><span class="lineno"> 1031</span>    }</div>
+<div class="line"><a id="l01032" name="l01032"></a><span class="lineno"> 1032</span> </div>
+<div class="line"><a id="l01033" name="l01033"></a><span class="lineno"> 1033</span>    <span class="keyword">internal</span> <span class="keyword">virtual</span> List&lt;IDrawable&gt; GetDrawablesInWorldRect(Rectangle worldRect, <span class="keywordtype">bool</span> includeOverhang = <span class="keyword">true</span>) =&gt;</div>
+<div class="line"><a id="l01034" name="l01034"></a><span class="lineno"> 1034</span>        SceneLayerRenderQuery.GetDrawables(</div>
+<div class="line"><a id="l01035" name="l01035"></a><span class="lineno"> 1035</span>            <span class="keyword">this</span>,</div>
+<div class="line"><a id="l01036" name="l01036"></a><span class="lineno"> 1036</span>            worldRect,</div>
+<div class="line"><a id="l01037" name="l01037"></a><span class="lineno"> 1037</span>            includeOverhang,</div>
+<div class="line"><a id="l01038" name="l01038"></a><span class="lineno"> 1038</span>            collectSortDiagnostics: <span class="keyword">false</span>,</div>
+<div class="line"><a id="l01039" name="l01039"></a><span class="lineno"> 1039</span>            out _);</div>
+<div class="line"><a id="l01040" name="l01040"></a><span class="lineno"> 1040</span> </div>
+<div class="line"><a id="l01041" name="l01041"></a><span class="lineno"> 1041</span>    <span class="keyword">internal</span> <span class="keyword">virtual</span> List&lt;IDrawable&gt; GetDrawablesInWorldRectWithDiagnostics(</div>
+<div class="line"><a id="l01042" name="l01042"></a><span class="lineno"> 1042</span>        Rectangle worldRect,</div>
+<div class="line"><a id="l01043" name="l01043"></a><span class="lineno"> 1043</span>        out <span class="keywordtype">long</span> sortTicks,</div>
+<div class="line"><a id="l01044" name="l01044"></a><span class="lineno"> 1044</span>        <span class="keywordtype">bool</span> includeOverhang = <span class="keyword">true</span>) =&gt;</div>
+<div class="line"><a id="l01045" name="l01045"></a><span class="lineno"> 1045</span>        SceneLayerRenderQuery.GetDrawables(</div>
+<div class="line"><a id="l01046" name="l01046"></a><span class="lineno"> 1046</span>            <span class="keyword">this</span>,</div>
+<div class="line"><a id="l01047" name="l01047"></a><span class="lineno"> 1047</span>            worldRect,</div>
+<div class="line"><a id="l01048" name="l01048"></a><span class="lineno"> 1048</span>            includeOverhang,</div>
+<div class="line"><a id="l01049" name="l01049"></a><span class="lineno"> 1049</span>            collectSortDiagnostics: <span class="keyword">true</span>,</div>
+<div class="line"><a id="l01050" name="l01050"></a><span class="lineno"> 1050</span>            out sortTicks);</div>
+<div class="line"><a id="l01051" name="l01051"></a><span class="lineno"> 1051</span> </div>
+<div class="line"><a id="l01052" name="l01052"></a><span class="lineno"> 1052</span><span class="preprocessor">    #endregion private methods</span></div>
+<div class="line"><a id="l01053" name="l01053"></a><span class="lineno"> 1053</span> </div>
+<div class="line"><a id="l01054" name="l01054"></a><span class="lineno"> 1054</span><span class="preprocessor">    #region indexers</span></div>
+<div class="line"><a id="l01055" name="l01055"></a><span class="lineno"> 1055</span></div>
+<div class="line"><a id="l01070" name="l01070"></a><span class="lineno"><a class="line" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a006600f06d81e49e4536ea25b301dfcb"> 1070</a></span>    <span class="keyword">public</span> <a class="code hl_class" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html">SceneLayerTile</a>? <span class="keyword">this</span>[<span class="keywordtype">int</span> x, <span class="keywordtype">int</span> y] =&gt; GetIndexer_NoWrap(x, y);</div>
+<div class="line"><a id="l01071" name="l01071"></a><span class="lineno"> 1071</span></div>
+<div class="line"><a id="l01084" name="l01084"></a><span class="lineno"><a class="line" href="classGondwana_1_1Scenes_1_1SceneLayer.html#ac33f0277b098c23150da638a5172e585"> 1084</a></span>    <span class="keyword">public</span> <a class="code hl_class" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html">SceneLayerTile</a>? <span class="keyword">this</span>[Point pt] =&gt; <span class="keyword">this</span>[pt.X, pt.Y];</div>
+<div class="line"><a id="l01085" name="l01085"></a><span class="lineno"> 1085</span></div>
+<div class="line"><a id="l01102" name="l01102"></a><span class="lineno"><a class="line" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a9dba6f8c67abd04616f16b3df93c71ce"> 1102</a></span>    <span class="keyword">public</span> <a class="code hl_class" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html">SceneLayerTile</a>? <span class="keyword">this</span>[PointF ptF] =&gt; <span class="keyword">this</span>[(int)ptF.X, (<span class="keywordtype">int</span>)ptF.Y];</div>
+<div class="line"><a id="l01103" name="l01103"></a><span class="lineno"> 1103</span> </div>
+<div class="line"><a id="l01104" name="l01104"></a><span class="lineno"> 1104</span>    <span class="keyword">private</span> <a class="code hl_class" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html">SceneLayerTile</a>? GetIndexer_NoWrap(<span class="keywordtype">int</span> x, <span class="keywordtype">int</span> y)</div>
+<div class="line"><a id="l01105" name="l01105"></a><span class="lineno"> 1105</span>    {</div>
+<div class="line"><a id="l01106" name="l01106"></a><span class="lineno"> 1106</span>        <span class="keywordflow">if</span> (x &gt; _sceneLayerTileArray.GetUpperBound(0)</div>
+<div class="line"><a id="l01107" name="l01107"></a><span class="lineno"> 1107</span>            || y &gt; _sceneLayerTileArray.GetUpperBound(1)</div>
+<div class="line"><a id="l01108" name="l01108"></a><span class="lineno"> 1108</span>            || x &lt; 0</div>
+<div class="line"><a id="l01109" name="l01109"></a><span class="lineno"> 1109</span>            || y &lt; 0)</div>
+<div class="line"><a id="l01110" name="l01110"></a><span class="lineno"> 1110</span>            <span class="keywordflow">return</span> <span class="keyword">null</span>;</div>
+<div class="line"><a id="l01111" name="l01111"></a><span class="lineno"> 1111</span>        <span class="keywordflow">else</span></div>
+<div class="line"><a id="l01112" name="l01112"></a><span class="lineno"> 1112</span>            <span class="keywordflow">return</span> _sceneLayerTileArray[x, y];</div>
+<div class="line"><a id="l01113" name="l01113"></a><span class="lineno"> 1113</span>    }</div>
+<div class="line"><a id="l01114" name="l01114"></a><span class="lineno"> 1114</span> </div>
+<div class="line"><a id="l01115" name="l01115"></a><span class="lineno"> 1115</span><span class="preprocessor">    #endregion indexers</span></div>
+<div class="line"><a id="l01116" name="l01116"></a><span class="lineno"> 1116</span> </div>
+<div class="line"><a id="l01117" name="l01117"></a><span class="lineno"> 1117</span><span class="preprocessor">    #region IEnumerable Members</span></div>
+<div class="line"><a id="l01118" name="l01118"></a><span class="lineno"> 1118</span></div>
+<div class="line"><a id="l01128" name="l01128"></a><span class="lineno"><a class="line" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a0266e1fa73adb38033a994a5dc999c3d"> 1128</a></span>    <span class="keyword">public</span> IEnumerator <a class="code hl_function" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a0266e1fa73adb38033a994a5dc999c3d">GetEnumerator</a>() =&gt; ((IEnumerable&lt;SceneLayerTile&gt;)<span class="keyword">this</span>).<a class="code hl_function" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a0266e1fa73adb38033a994a5dc999c3d">GetEnumerator</a>();</div>
+<div class="line"><a id="l01129" name="l01129"></a><span class="lineno"> 1129</span></div>
+<div class="line"><a id="l01140" name="l01140"></a><span class="lineno"> 1140</span>    IEnumerator&lt;SceneLayerTile&gt; IEnumerable&lt;SceneLayerTile&gt;.GetEnumerator()</div>
+<div class="line"><a id="l01141" name="l01141"></a><span class="lineno"> 1141</span>    {</div>
+<div class="line"><a id="l01142" name="l01142"></a><span class="lineno"> 1142</span>        <span class="keywordflow">for</span> (<span class="keywordtype">int</span> x = 0; x &lt;= _sceneLayerTileArray.GetUpperBound(0); x++)</div>
+<div class="line"><a id="l01143" name="l01143"></a><span class="lineno"> 1143</span>        {</div>
+<div class="line"><a id="l01144" name="l01144"></a><span class="lineno"> 1144</span>            <span class="keywordflow">for</span> (<span class="keywordtype">int</span> y = 0; y &lt;= _sceneLayerTileArray.GetUpperBound(1); y++)</div>
+<div class="line"><a id="l01145" name="l01145"></a><span class="lineno"> 1145</span>            {</div>
+<div class="line"><a id="l01146" name="l01146"></a><span class="lineno"> 1146</span>                yield <span class="keywordflow">return</span> _sceneLayerTileArray[x, y];</div>
+<div class="line"><a id="l01147" name="l01147"></a><span class="lineno"> 1147</span>            }</div>
+<div class="line"><a id="l01148" name="l01148"></a><span class="lineno"> 1148</span>        }</div>
+<div class="line"><a id="l01149" name="l01149"></a><span class="lineno"> 1149</span>    }</div>
+<div class="line"><a id="l01150" name="l01150"></a><span class="lineno"> 1150</span> </div>
+<div class="line"><a id="l01151" name="l01151"></a><span class="lineno"> 1151</span><span class="preprocessor">    #endregion IEnumerable Members</span></div>
+<div class="line"><a id="l01152" name="l01152"></a><span class="lineno"> 1152</span> </div>
+<div class="line"><a id="l01153" name="l01153"></a><span class="lineno"> 1153</span><span class="preprocessor">    #region IDisposable Members</span></div>
+<div class="line"><a id="l01154" name="l01154"></a><span class="lineno"> 1154</span></div>
+<div class="foldopen" id="foldopen01177" data-start="{" data-end="}">
+<div class="line"><a id="l01177" name="l01177"></a><span class="lineno"><a class="line" href="classGondwana_1_1Scenes_1_1SceneLayer.html#ace850ea943a51dfd01a7b960ae9a96dc"> 1177</a></span>    <span class="keyword">public</span> <span class="keyword">virtual</span> <span class="keywordtype">void</span> <a class="code hl_function" href="classGondwana_1_1Scenes_1_1SceneLayer.html#ace850ea943a51dfd01a7b960ae9a96dc">Dispose</a>()</div>
+<div class="line"><a id="l01178" name="l01178"></a><span class="lineno"> 1178</span>    {</div>
+<div class="line"><a id="l01179" name="l01179"></a><span class="lineno"> 1179</span>        GC.SuppressFinalize(<span class="keyword">this</span>);</div>
+<div class="line"><a id="l01180" name="l01180"></a><span class="lineno"> 1180</span> </div>
+<div class="line"><a id="l01181" name="l01181"></a><span class="lineno"> 1181</span>        <a class="code hl_event" href="classGondwana_1_1Scenes_1_1SceneLayer.html#af4be1dee9c4288a03f9fe6479428c12e">Disposing</a>?.Invoke(<span class="keyword">this</span>);</div>
+<div class="line"><a id="l01182" name="l01182"></a><span class="lineno"> 1182</span> </div>
+<div class="line"><a id="l01183" name="l01183"></a><span class="lineno"> 1183</span>        <span class="keywordflow">foreach</span> (<a class="code hl_class" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html">SceneLayerTile</a> gridPt <span class="keywordflow">in</span> <span class="keyword">this</span>)</div>
+<div class="line"><a id="l01184" name="l01184"></a><span class="lineno"> 1184</span>            gridPt.<a class="code hl_function" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html#ac490b192f3edded07f16146e1a5dbb31">Dispose</a>();</div>
+<div class="line"><a id="l01185" name="l01185"></a><span class="lineno"> 1185</span> </div>
+<div class="line"><a id="l01186" name="l01186"></a><span class="lineno"> 1186</span>        <span class="comment">// cancel all subscriptions to this object</span></div>
+<div class="line"><a id="l01187" name="l01187"></a><span class="lineno"> 1187</span>        <a class="code hl_event" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a3620fa9a5a899170be2420c702b01b99">SceneLayerTileSizeChanged</a> = <span class="keyword">null</span>;</div>
+<div class="line"><a id="l01188" name="l01188"></a><span class="lineno"> 1188</span>        <a class="code hl_event" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a920415e1a6758104a41124894f210b81">VisibleChanged</a> = <span class="keyword">null</span>;</div>
+<div class="line"><a id="l01189" name="l01189"></a><span class="lineno"> 1189</span>        <a class="code hl_event" href="classGondwana_1_1Scenes_1_1SceneLayer.html#ac2d4d3999fb500703dae19720bbd85e5">WrappingChanged</a> = <span class="keyword">null</span>;</div>
+<div class="line"><a id="l01190" name="l01190"></a><span class="lineno"> 1190</span>        <a class="code hl_event" href="classGondwana_1_1Scenes_1_1SceneLayer.html#af4be1dee9c4288a03f9fe6479428c12e">Disposing</a> = <span class="keyword">null</span>;</div>
+<div class="line"><a id="l01191" name="l01191"></a><span class="lineno"> 1191</span>    }</div>
 </div>
-<div class="line"><a id="l01163" name="l01163"></a><span class="lineno"> 1163</span> </div>
-<div class="line"><a id="l01164" name="l01164"></a><span class="lineno"> 1164</span><span class="preprocessor">    #endregion IDisposable Members</span></div>
-<div class="line"><a id="l01165" name="l01165"></a><span class="lineno"> 1165</span> </div>
-<div class="line"><a id="l01166" name="l01166"></a><span class="lineno"> 1166</span><span class="preprocessor">    #region empty SceneLayer</span></div>
-<div class="line"><a id="l01167" name="l01167"></a><span class="lineno"> 1167</span></div>
-<div class="line"><a id="l01191" name="l01191"></a><span class="lineno"><a class="line" href="classGondwana_1_1Scenes_1_1SceneLayer.html#ae03f86925d0ed36365f117ce6d419ddb"> 1191</a></span>    <span class="keyword">public</span> <span class="keyword">static</span> SceneLayer <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#ae03f86925d0ed36365f117ce6d419ddb">Empty</a> { <span class="keyword">get</span>; } = <span class="keyword">new</span> EmptySceneLayer();</div>
 <div class="line"><a id="l01192" name="l01192"></a><span class="lineno"> 1192</span> </div>
-<div class="line"><a id="l01193" name="l01193"></a><span class="lineno"> 1193</span>    <span class="keyword">private</span> <span class="keyword">sealed</span> <span class="keyword">class </span>EmptySceneLayer : <a class="code hl_class" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a></div>
-<div class="line"><a id="l01194" name="l01194"></a><span class="lineno"> 1194</span>    {</div>
-<div class="line"><a id="l01195" name="l01195"></a><span class="lineno"> 1195</span>        <span class="keyword">internal</span> EmptySceneLayer()</div>
-<div class="line"><a id="l01196" name="l01196"></a><span class="lineno"> 1196</span>            : base(</div>
-<div class="line"><a id="l01197" name="l01197"></a><span class="lineno"> 1197</span>                columnCount: 0,</div>
-<div class="line"><a id="l01198" name="l01198"></a><span class="lineno"> 1198</span>                rowCount: 0,</div>
-<div class="line"><a id="l01199" name="l01199"></a><span class="lineno"> 1199</span>                width: 1,</div>
-<div class="line"><a id="l01200" name="l01200"></a><span class="lineno"> 1200</span>                height: 1)</div>
-<div class="line"><a id="l01201" name="l01201"></a><span class="lineno"> 1201</span>        {</div>
-<div class="line"><a id="l01202" name="l01202"></a><span class="lineno"> 1202</span>            <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a1254da822e4e5e20e4960acd1e70be12">Visible</a> = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l01203" name="l01203"></a><span class="lineno"> 1203</span>            <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#ab63fda32793770266928c379c1088ec2">ZOrder</a> = <span class="keywordtype">int</span>.MinValue;</div>
-<div class="line"><a id="l01204" name="l01204"></a><span class="lineno"> 1204</span>            <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#aad14b4f45fe0f24046eac8eb648e60dc">Parallax</a> = 1f;</div>
-<div class="line"><a id="l01205" name="l01205"></a><span class="lineno"> 1205</span>        }</div>
-<div class="line"><a id="l01206" name="l01206"></a><span class="lineno"> 1206</span>    }</div>
-<div class="line"><a id="l01207" name="l01207"></a><span class="lineno"> 1207</span> </div>
-<div class="line"><a id="l01208" name="l01208"></a><span class="lineno"> 1208</span><span class="preprocessor">    #endregion empty SceneLayer</span></div>
-<div class="line"><a id="l01209" name="l01209"></a><span class="lineno"> 1209</span>}</div>
+<div class="line"><a id="l01193" name="l01193"></a><span class="lineno"> 1193</span><span class="preprocessor">    #endregion IDisposable Members</span></div>
+<div class="line"><a id="l01194" name="l01194"></a><span class="lineno"> 1194</span> </div>
+<div class="line"><a id="l01195" name="l01195"></a><span class="lineno"> 1195</span><span class="preprocessor">    #region empty SceneLayer</span></div>
+<div class="line"><a id="l01196" name="l01196"></a><span class="lineno"> 1196</span></div>
+<div class="line"><a id="l01220" name="l01220"></a><span class="lineno"><a class="line" href="classGondwana_1_1Scenes_1_1SceneLayer.html#ae03f86925d0ed36365f117ce6d419ddb"> 1220</a></span>    <span class="keyword">public</span> <span class="keyword">static</span> SceneLayer <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#ae03f86925d0ed36365f117ce6d419ddb">Empty</a> { <span class="keyword">get</span>; } = <span class="keyword">new</span> EmptySceneLayer();</div>
+<div class="line"><a id="l01221" name="l01221"></a><span class="lineno"> 1221</span> </div>
+<div class="line"><a id="l01222" name="l01222"></a><span class="lineno"> 1222</span>    <span class="keyword">private</span> <span class="keyword">sealed</span> <span class="keyword">class </span>EmptySceneLayer : <a class="code hl_class" href="classGondwana_1_1Scenes_1_1SceneLayer.html">SceneLayer</a></div>
+<div class="line"><a id="l01223" name="l01223"></a><span class="lineno"> 1223</span>    {</div>
+<div class="line"><a id="l01224" name="l01224"></a><span class="lineno"> 1224</span>        <span class="keyword">internal</span> EmptySceneLayer()</div>
+<div class="line"><a id="l01225" name="l01225"></a><span class="lineno"> 1225</span>            : base(</div>
+<div class="line"><a id="l01226" name="l01226"></a><span class="lineno"> 1226</span>                columnCount: 0,</div>
+<div class="line"><a id="l01227" name="l01227"></a><span class="lineno"> 1227</span>                rowCount: 0,</div>
+<div class="line"><a id="l01228" name="l01228"></a><span class="lineno"> 1228</span>                width: 1,</div>
+<div class="line"><a id="l01229" name="l01229"></a><span class="lineno"> 1229</span>                height: 1)</div>
+<div class="line"><a id="l01230" name="l01230"></a><span class="lineno"> 1230</span>        {</div>
+<div class="line"><a id="l01231" name="l01231"></a><span class="lineno"> 1231</span>            <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a1254da822e4e5e20e4960acd1e70be12">Visible</a> = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l01232" name="l01232"></a><span class="lineno"> 1232</span>            <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#ab63fda32793770266928c379c1088ec2">ZOrder</a> = <span class="keywordtype">int</span>.MinValue;</div>
+<div class="line"><a id="l01233" name="l01233"></a><span class="lineno"> 1233</span>            <a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#aad14b4f45fe0f24046eac8eb648e60dc">Parallax</a> = 1f;</div>
+<div class="line"><a id="l01234" name="l01234"></a><span class="lineno"> 1234</span>        }</div>
+<div class="line"><a id="l01235" name="l01235"></a><span class="lineno"> 1235</span>    }</div>
+<div class="line"><a id="l01236" name="l01236"></a><span class="lineno"> 1236</span> </div>
+<div class="line"><a id="l01237" name="l01237"></a><span class="lineno"> 1237</span><span class="preprocessor">    #endregion empty SceneLayer</span></div>
+<div class="line"><a id="l01238" name="l01238"></a><span class="lineno"> 1238</span>}</div>
 </div>
 <div class="ttc" id="aclassGondwana_1_1Physics_1_1Collisions_1_1ColliderRegistry_html"><div class="ttname"><a href="classGondwana_1_1Physics_1_1Collisions_1_1ColliderRegistry.html">Gondwana.Physics.Collisions.ColliderRegistry</a></div><div class="ttdoc">Manages registration and querying of colliders, separating them into static and dynamic collections f...</div><div class="ttdef"><b>Definition</b> <a href="ColliderRegistry_8cs_source.html#l00010">ColliderRegistry.cs:11</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Physics_1_1Collisions_1_1CollisionGroupRegistry_html"><div class="ttname"><a href="classGondwana_1_1Physics_1_1Collisions_1_1CollisionGroupRegistry.html">Gondwana.Physics.Collisions.CollisionGroupRegistry</a></div><div class="ttdoc">Manages collision group definitions and provides bitwise mask values for collision filtering....</div><div class="ttdef"><b>Definition</b> <a href="CollisionGroupRegistry_8cs_source.html#l00007">CollisionGroupRegistry.cs:8</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Physics_1_1Collisions_1_1CollisionProfileRegistry_html_a25e5786df28595b0c622a92b44ef99c8"><div class="ttname"><a href="classGondwana_1_1Physics_1_1Collisions_1_1CollisionProfileRegistry.html#a25e5786df28595b0c622a92b44ef99c8">Gondwana.Physics.Collisions.CollisionProfileRegistry.Get</a></div><div class="ttdeci">CollisionProfile Get(string name)</div><div class="ttdoc">Gets a previously defined profile.</div><div class="ttdef"><b>Definition</b> <a href="CollisionProfileRegistry_8cs_source.html#l00049">CollisionProfileRegistry.cs:49</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition_html"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html">Gondwana.Scenes.GSCN.SceneLayerDefinition</a></div><div class="ttdoc">Defines one layer in a GSCN scene.</div><div class="ttdef"><b>Definition</b> <a href="SceneLayerDefinition_8cs_source.html#l00012">SceneLayerDefinition.cs:13</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition_html_a0365752f0a18779532066dc7933c8bf0"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html#a0365752f0a18779532066dc7933c8bf0">Gondwana.Scenes.GSCN.SceneLayerDefinition.GetDefaultTileId</a></div><div class="ttdeci">Guid GetDefaultTileId(int x, int y)</div><div class="ttdoc">Gets the stable ID of an implicit cell, independent of the layer name and dimensions.</div></div>
-<div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayerTile_html"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayerTile.html">Gondwana.Scenes.SceneLayerTile</a></div><div class="ttdoc">Represents the values stored at a single location on a SceneLayer.</div><div class="ttdef"><b>Definition</b> <a href="SceneLayerTile_8cs_source.html#l00012">SceneLayerTile.cs:13</a></div></div>
-<div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayerTile_html_a2ab991bb04576369fca48dfeedf2776f"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayerTile.html#a2ab991bb04576369fca48dfeedf2776f">Gondwana.Scenes.SceneLayerTile.SceneLayer</a></div><div class="ttdeci">override SceneLayer SceneLayer</div><div class="ttdoc">Gets the parent scene layer that contains this tile.</div><div class="ttdef"><b>Definition</b> <a href="SceneLayerTile_8cs_source.html#l00313">SceneLayerTile.cs:313</a></div></div>
-<div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayerTile_html_a7314bb02922a997722fc7b0202aadec5"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayerTile.html#a7314bb02922a997722fc7b0202aadec5">Gondwana.Scenes.SceneLayerTile.Transform</a></div><div class="ttdeci">TileTransform Transform</div><div class="ttdoc">Gets or sets this placement&#39;s orthogonal orientation without changing its source frame.</div><div class="ttdef"><b>Definition</b> <a href="SceneLayerTile_8cs_source.html#l00088">SceneLayerTile.cs:89</a></div></div>
-<div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayerTile_html_ac490b192f3edded07f16146e1a5dbb31"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayerTile.html#ac490b192f3edded07f16146e1a5dbb31">Gondwana.Scenes.SceneLayerTile.Dispose</a></div><div class="ttdeci">override void Dispose()</div><div class="ttdoc">Releases the resources owned by this instance.</div><div class="ttdef"><b>Definition</b> <a href="SceneLayerTile_8cs_source.html#l00179">SceneLayerTile.cs:179</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayerTile_html"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayerTile.html">Gondwana.Scenes.SceneLayerTile</a></div><div class="ttdoc">Represents the values stored at a single location on a SceneLayer.</div><div class="ttdef"><b>Definition</b> <a href="SceneLayerTile_8cs_source.html#l00013">SceneLayerTile.cs:14</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayerTile_html_a2ab991bb04576369fca48dfeedf2776f"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayerTile.html#a2ab991bb04576369fca48dfeedf2776f">Gondwana.Scenes.SceneLayerTile.SceneLayer</a></div><div class="ttdeci">override SceneLayer SceneLayer</div><div class="ttdoc">Gets the parent scene layer that contains this tile.</div><div class="ttdef"><b>Definition</b> <a href="SceneLayerTile_8cs_source.html#l00330">SceneLayerTile.cs:330</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayerTile_html_a7314bb02922a997722fc7b0202aadec5"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayerTile.html#a7314bb02922a997722fc7b0202aadec5">Gondwana.Scenes.SceneLayerTile.Transform</a></div><div class="ttdeci">TileTransform Transform</div><div class="ttdoc">Gets or sets this placement&#39;s orthogonal orientation without changing its source frame.</div><div class="ttdef"><b>Definition</b> <a href="SceneLayerTile_8cs_source.html#l00105">SceneLayerTile.cs:106</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayerTile_html_ac490b192f3edded07f16146e1a5dbb31"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayerTile.html#ac490b192f3edded07f16146e1a5dbb31">Gondwana.Scenes.SceneLayerTile.Dispose</a></div><div class="ttdeci">override void Dispose()</div><div class="ttdoc">Releases the resources owned by this instance.</div><div class="ttdef"><b>Definition</b> <a href="SceneLayerTile_8cs_source.html#l00196">SceneLayerTile.cs:196</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html">Gondwana.Scenes.SceneLayer</a></div><div class="ttdoc">Represents a single layer within a Scene, containing a grid of tiles and supporting various coordinat...</div><div class="ttdef"><b>Definition</b> <a href="#l00036">SceneLayer.cs:37</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_a0266e1fa73adb38033a994a5dc999c3d"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#a0266e1fa73adb38033a994a5dc999c3d">Gondwana.Scenes.SceneLayer.GetEnumerator</a></div><div class="ttdeci">IEnumerator GetEnumerator()</div><div class="ttdoc">Returns an enumerator that iterates through the layer&#39;s tiles.</div></div>
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_a03eb3422904f9f7d53c96b3da2e02fde"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#a03eb3422904f9f7d53c96b3da2e02fde">Gondwana.Scenes.SceneLayer.GetAdjacentTile</a></div><div class="ttdeci">SceneLayerTile? GetAdjacentTile(SceneLayerTile tile, CardinalDirections direction)</div><div class="ttdoc">Returns the neighboring tile in the given direction, or null if the direction would move off the laye...</div></div>
@@ -824,7 +853,7 @@ $(function(){initNavTree('SceneLayer_8cs_source.html','',''); });
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_a0e4a8c51a86bcaecf930b3d58e90a278"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#a0e4a8c51a86bcaecf930b3d58e90a278">Gondwana.Scenes.SceneLayer.CollisionResolutionEnabled</a></div><div class="ttdeci">bool CollisionResolutionEnabled</div><div class="ttdoc">Enables automatic collision resolution after sprite movement. Defaults to true. Turning it off suppre...</div><div class="ttdef"><b>Definition</b> <a href="#l00656">SceneLayer.cs:656</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_a0f2fa3a90cd18f0a4b8fa9c95b95e755"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#a0f2fa3a90cd18f0a4b8fa9c95b95e755">Gondwana.Scenes.SceneLayer.CollisionGroups</a></div><div class="ttdeci">CollisionGroupRegistry CollisionGroups</div><div class="ttdoc">Gets the registry of collision groups used to organize and manage collision detection within the scen...</div><div class="ttdef"><b>Definition</b> <a href="#l00668">SceneLayer.cs:668</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_a1254da822e4e5e20e4960acd1e70be12"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#a1254da822e4e5e20e4960acd1e70be12">Gondwana.Scenes.SceneLayer.Visible</a></div><div class="ttdeci">bool Visible</div><div class="ttdoc">Gets or sets a value indicating whether this layer should be rendered.</div><div class="ttdef"><b>Definition</b> <a href="#l00444">SceneLayer.cs:445</a></div></div>
-<div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_a14b741c5327ab5f0b7ef5c6fc58fc5fb"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#a14b741c5327ab5f0b7ef5c6fc58fc5fb">Gondwana.Scenes.SceneLayer.GetLayerBoundsPx</a></div><div class="ttdeci">virtual RectangleF GetLayerBoundsPx()</div><div class="ttdoc">Computes the world-space pixel bounding rectangle for this SceneLayer. This uses the coordinate syste...</div><div class="ttdef"><b>Definition</b> <a href="#l00849">SceneLayer.cs:849</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_a14b741c5327ab5f0b7ef5c6fc58fc5fb"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#a14b741c5327ab5f0b7ef5c6fc58fc5fb">Gondwana.Scenes.SceneLayer.GetLayerBoundsPx</a></div><div class="ttdeci">virtual RectangleF GetLayerBoundsPx()</div><div class="ttdoc">Computes the world-space pixel bounding rectangle for this SceneLayer. This uses the coordinate syste...</div><div class="ttdef"><b>Definition</b> <a href="#l00878">SceneLayer.cs:878</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_a1752ec1eb9abb1316ea8421f07f54006"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#a1752ec1eb9abb1316ea8421f07f54006">Gondwana.Scenes.SceneLayer.WrapGrid</a></div><div class="ttdeci">PointF WrapGrid(PointF grid)</div><div class="ttdoc">Resolves a virtual grid coordinate to canonical coordinates on enabled wrapping axes....</div><div class="ttdef"><b>Definition</b> <a href="#l00787">SceneLayer.cs:787</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_a1f27d21f7e9fc749a72ad13c7410fb2e"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#a1f27d21f7e9fc749a72ad13c7410fb2e">Gondwana.Scenes.SceneLayer.ShowGridLinesChanged</a></div><div class="ttdeci">Action&lt; SceneLayer &gt;? ShowGridLinesChanged</div><div class="ttdoc">Occurs when the grid line display setting changes.</div><div class="ttdef"><b>Definition</b> <a href="#l00079">SceneLayer.cs:79</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_a21f256bf1956f7cbf867049dee1d182f"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#a21f256bf1956f7cbf867049dee1d182f">Gondwana.Scenes.SceneLayer.OriginPx</a></div><div class="ttdeci">Point OriginPx</div><div class="ttdoc">Gets or sets the world-space pixel origin of this layer&#39;s (0,0) tile position.</div><div class="ttdef"><b>Definition</b> <a href="#l00626">SceneLayer.cs:627</a></div></div>
@@ -853,9 +882,9 @@ $(function(){initNavTree('SceneLayer_8cs_source.html','',''); });
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_ac54b2857da2dde0080039df135f85042"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#ac54b2857da2dde0080039df135f85042">Gondwana.Scenes.SceneLayer.ZOrderChanged</a></div><div class="ttdeci">Action&lt; SceneLayer &gt;? ZOrderChanged</div><div class="ttdoc">Occurs when the z-order (rendering depth) of this layer changes.</div><div class="ttdef"><b>Definition</b> <a href="#l00099">SceneLayer.cs:99</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_ac678abad69fa8586f5fd16e1b9da3862"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#ac678abad69fa8586f5fd16e1b9da3862">Gondwana.Scenes.SceneLayer.TileWidth</a></div><div class="ttdeci">int TileWidth</div><div class="ttdoc">Gets or sets the width of each tile in this layer, measured in pixels.</div><div class="ttdef"><b>Definition</b> <a href="#l00416">SceneLayer.cs:417</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_ac68c60907a67666307c7720012e08c50"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#ac68c60907a67666307c7720012e08c50">Gondwana.Scenes.SceneLayer.ShowCollisionBoxes</a></div><div class="ttdeci">bool ShowCollisionBoxes</div><div class="ttdoc">Gets or sets a value indicating whether collision boxes should be rendered over this layer for debugg...</div><div class="ttdef"><b>Definition</b> <a href="#l00594">SceneLayer.cs:595</a></div></div>
-<div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_ace850ea943a51dfd01a7b960ae9a96dc"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#ace850ea943a51dfd01a7b960ae9a96dc">Gondwana.Scenes.SceneLayer.Dispose</a></div><div class="ttdeci">virtual void Dispose()</div><div class="ttdoc">Releases all resources used by the SceneLayer and disposes all tiles.</div><div class="ttdef"><b>Definition</b> <a href="#l01148">SceneLayer.cs:1148</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_ace850ea943a51dfd01a7b960ae9a96dc"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#ace850ea943a51dfd01a7b960ae9a96dc">Gondwana.Scenes.SceneLayer.Dispose</a></div><div class="ttdeci">virtual void Dispose()</div><div class="ttdoc">Releases all resources used by the SceneLayer and disposes all tiles.</div><div class="ttdef"><b>Definition</b> <a href="#l01177">SceneLayer.cs:1177</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_ad6d2fd286fee5281eb5b86182c540cf0"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#ad6d2fd286fee5281eb5b86182c540cf0">Gondwana.Scenes.SceneLayer.Scene</a></div><div class="ttdeci">Scene? Scene</div><div class="ttdoc">Gets or sets the parent scene that contains this layer.</div><div class="ttdef"><b>Definition</b> <a href="#l00304">SceneLayer.cs:304</a></div></div>
-<div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_ae03f86925d0ed36365f117ce6d419ddb"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#ae03f86925d0ed36365f117ce6d419ddb">Gondwana.Scenes.SceneLayer.Empty</a></div><div class="ttdeci">static SceneLayer Empty</div><div class="ttdoc">Gets the singleton empty scene layer instance.</div><div class="ttdef"><b>Definition</b> <a href="#l01191">SceneLayer.cs:1191</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_ae03f86925d0ed36365f117ce6d419ddb"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#ae03f86925d0ed36365f117ce6d419ddb">Gondwana.Scenes.SceneLayer.Empty</a></div><div class="ttdeci">static SceneLayer Empty</div><div class="ttdoc">Gets the singleton empty scene layer instance.</div><div class="ttdef"><b>Definition</b> <a href="#l01220">SceneLayer.cs:1220</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_ae96fb0646d612dfd7732a37e2b1e8dd0"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#ae96fb0646d612dfd7732a37e2b1e8dd0">Gondwana.Scenes.SceneLayer.OriginPxChanged</a></div><div class="ttdeci">Action&lt; SceneLayer &gt;? OriginPxChanged</div><div class="ttdoc">Occurs when the world-space origin point of this layer changes.</div><div class="ttdef"><b>Definition</b> <a href="#l00119">SceneLayer.cs:119</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_af4be1dee9c4288a03f9fe6479428c12e"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#af4be1dee9c4288a03f9fe6479428c12e">Gondwana.Scenes.SceneLayer.Disposing</a></div><div class="ttdeci">Action&lt; SceneLayer &gt;? Disposing</div><div class="ttdoc">Occurs when this layer is being disposed.</div><div class="ttdef"><b>Definition</b> <a href="#l00129">SceneLayer.cs:129</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_aff3f1a426a9327b05d1c7575013706d6"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#aff3f1a426a9327b05d1c7575013706d6">Gondwana.Scenes.SceneLayer.ShowCollisionBoxesChanged</a></div><div class="ttdeci">Action&lt; SceneLayer &gt;? ShowCollisionBoxesChanged</div><div class="ttdoc">Occurs when the collision box display setting changes.</div><div class="ttdef"><b>Definition</b> <a href="#l00089">SceneLayer.cs:89</a></div></div>

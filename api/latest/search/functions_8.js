@@ -19,5 +19,6 @@ var searchData=
   ['isengaged_16',['IsEngaged',['../structGondwana_1_1Input_1_1Gamepad_1_1GamepadStickState.html#a4b457c1f841d41a2d2794f256492b4bd',1,'Gondwana::Input::Gamepad::GamepadStickState']]],
   ['ismeasurementvisible_17',['IsMeasurementVisible',['../classGondwana_1_1Widgets_1_1Hud_1_1ProfilerWidget.html#a23d6d2176761475ae4c9d5854944842d',1,'Gondwana::Widgets::Hud::ProfilerWidget']]],
   ['isplayableduration_18',['IsPlayableDuration',['../classGondwana_1_1Drawing_1_1Animation_1_1AnimationTransitionDefinition.html#afcd00f642f054cb3be0d83ab080ca5cb',1,'Gondwana::Drawing::Animation::AnimationTransitionDefinition']]],
-  ['isvalidfilename_19',['IsValidFileName',['../classGondwana_1_1Assets_1_1AssetPackInventory.html#a46bf836c8245c433b7842f0db853013f',1,'Gondwana::Assets::AssetPackInventory']]]
+  ['isvalidfilename_19',['IsValidFileName',['../classGondwana_1_1Assets_1_1AssetPackInventory.html#a46bf836c8245c433b7842f0db853013f',1,'Gondwana::Assets::AssetPackInventory']]],
+  ['iswalkable_20',['IsWalkable',['../classGondwana_1_1Navigation_1_1NavigationGrid.html#a95e4aa720f5300d0741afabe33f84919',1,'Gondwana.Navigation.NavigationGrid.IsWalkable(Point tile)'],['../classGondwana_1_1Navigation_1_1NavigationGrid.html#a5219f0bc03efd85d69c26a50dc42e469',1,'Gondwana.Navigation.NavigationGrid.IsWalkable(Point tile, NavigationProfile? profile)']]]
 ];

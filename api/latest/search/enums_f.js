@@ -1,6 +1,7 @@
 var searchData=
 [
-  ['widgetanchor_0',['WidgetAnchor',['../namespaceGondwana_1_1Widgets.html#a62d65747e03d2a846c1b732103bae9b6',1,'Gondwana::Widgets']]],
-  ['widgetorientation_1',['WidgetOrientation',['../namespaceGondwana_1_1Widgets_1_1Layout.html#a173595ba9707fbd81c954faa018b5a42',1,'Gondwana::Widgets::Layout']]],
-  ['widgetpointerbuttonenum_2',['WidgetPointerButtonEnum',['../namespaceGondwana_1_1Widgets.html#a4f23503be12c54428a2e6fb6efd473fe',1,'Gondwana::Widgets']]]
+  ['verticalalign_0',['VerticalAlign',['../classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html#a82f5089eaccee407c611cde6e92cf28a',1,'Gondwana::Drawing::Direct::TextBlock']]],
+  ['verticalalignment_1',['VerticalAlignment',['../namespaceGondwana_1_1Drawing_1_1Sprites.html#aaea16d478d36b47862f55443c2ac3587',1,'Gondwana::Drawing::Sprites']]],
+  ['videometadatastatus_2',['VideoMetadataStatus',['../namespaceGondwana_1_1Video.html#ab4fee478b3a0b01f9e591f7883c003f4',1,'Gondwana::Video']]],
+  ['videoresourcesourcekind_3',['VideoResourceSourceKind',['../namespaceGondwana_1_1Video_1_1GVID.html#ab550334b5272db65abe87cdb5a994be8',1,'Gondwana::Video::GVID']]]
 ];

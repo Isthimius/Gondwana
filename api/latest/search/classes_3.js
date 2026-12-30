@@ -22,6 +22,7 @@ var searchData=
   ['directsvg_19',['DirectSvg',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectSvg.html',1,'Gondwana::Drawing::Direct']]],
   ['directvideo_20',['DirectVideo',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectVideo.html',1,'Gondwana::Drawing::Direct']]],
   ['displayeffect_21',['DisplayEffect',['../classGondwana_1_1Effects_1_1DisplayEffect.html',1,'Gondwana::Effects']]],
-  ['draggablecontainerwidget_22',['DraggableContainerWidget',['../classGondwana_1_1Widgets_1_1DraggableContainerWidget.html',1,'Gondwana::Widgets']]],
-  ['draggablewidgetbase_23',['DraggableWidgetBase',['../classGondwana_1_1Widgets_1_1DraggableWidgetBase.html',1,'Gondwana::Widgets']]]
+  ['distancefield_22',['DistanceField',['../classGondwana_1_1Navigation_1_1DistanceField.html',1,'Gondwana::Navigation']]],
+  ['draggablecontainerwidget_23',['DraggableContainerWidget',['../classGondwana_1_1Widgets_1_1DraggableContainerWidget.html',1,'Gondwana::Widgets']]],
+  ['draggablewidgetbase_24',['DraggableWidgetBase',['../classGondwana_1_1Widgets_1_1DraggableWidgetBase.html',1,'Gondwana::Widgets']]]
 ];

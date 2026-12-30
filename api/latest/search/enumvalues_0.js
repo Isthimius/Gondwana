@@ -1,6 +1,6 @@
 var searchData=
 [
-  ['all_0',['All',['../namespaceGondwana_1_1Widgets_1_1Hud.html#aa20853aeb845a675c81bc11a783d2742ab1c94ca2fbc3e78fc30069c8d0f01680',1,'Gondwana.Widgets.Hud.All'],['../namespaceGondwana_1_1Widgets_1_1Hud.html#aa54c6ede40bfda28c589c2ff03d4bd93ab1c94ca2fbc3e78fc30069c8d0f01680',1,'Gondwana.Widgets.Hud.All']]],
+  ['all_0',['All',['../namespaceGondwana_1_1Widgets_1_1Hud.html#aa20853aeb845a675c81bc11a783d2742ab1c94ca2fbc3e78fc30069c8d0f01680',1,'Gondwana.Widgets.Hud.All'],['../namespaceGondwana_1_1Widgets_1_1Hud.html#aa54c6ede40bfda28c589c2ff03d4bd93ab1c94ca2fbc3e78fc30069c8d0f01680',1,'Gondwana.Widgets.Hud.All'],['../namespaceGondwana_1_1Navigation.html#a3bdaab88150f10bcce4211755a541570ab1c94ca2fbc3e78fc30069c8d0f01680',1,'Gondwana.Navigation.All']]],
   ['alt_1',['Alt',['../namespaceGondwana_1_1Input_1_1Keyboard.html#a9a26020facee161978f965f4c451a92eaa2e92861b757ab878312dd57993d60cf',1,'Gondwana::Input::Keyboard']]],
   ['altleft_2',['AltLeft',['../namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a99c49da0a0150d484aa1a15e0012b766',1,'Gondwana::Blazor::Input::Keyboard']]],
   ['altright_3',['AltRight',['../namespaceGondwana_1_1Blazor_1_1Input_1_1Keyboard.html#a74784c083c30984df5eb879b70d87864a37bcd6ce593bf05b8717559ff8c27a62',1,'Gondwana::Blazor::Input::Keyboard']]],

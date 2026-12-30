@@ -2,6 +2,7 @@ var classGondwana_1_1Physics_1_1Movement_1_1MovementController =
 [
     [ "CancelScript", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#a79b5914378f44f14469611ccb7cacfef", null ],
     [ "Dispose", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#a78afc983a9775d2646af31016be0c98f", null ],
+    [ "FollowPath", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#a29fce863ce6d100bacdb2f5b81fba632", null ],
     [ "FollowPixelHard", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#a8ecaea40bc7eae64d4ea075d6c808beb", null ],
     [ "FollowPixelSoft", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#a5b4242d0ae5aeb4d6acc806d77e2a8f5", null ],
     [ "FollowPixelSoft", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#aa945d9456493a24a969a483500436480", null ],
@@ -16,6 +17,8 @@ var classGondwana_1_1Physics_1_1Movement_1_1MovementController =
     [ "MoveTo", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#ab8c9fc80f9646e966922d693508e3bf2", null ],
     [ "MoveTo", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#ac4f7da57c864b3e5c9a48e1428277ab2", null ],
     [ "MoveToward", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#a2581ce7637b7680f48a7e095f58d1a0f", null ],
+    [ "NavigateTo", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#a78ac282e57c040a5ea3d553a3f844d0f", null ],
+    [ "NavigateTo", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#add0754deaa73ceaf49f10a42d416604d", null ],
     [ "OnBeginning", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#a61449a632c032cd2ca787eb98aee5feb", null ],
     [ "OnBeginning", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#a8a755e4c936905edc206c52af625ad0d", null ],
     [ "OnComplete", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#a13b07d055410ecd97935075fab423deb", null ],
@@ -32,6 +35,9 @@ var classGondwana_1_1Physics_1_1Movement_1_1MovementController =
     [ "MovementState", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#a649dc94b29b01e4651c7aa083759f4bc", null ],
     [ "WrapX", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#a0be3cccdce85d60621c67e07ba848267", null ],
     [ "WrapY", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#a334ab5cb955577f389ea17b030b9cef8", null ],
+    [ "PathBlocked", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#ae41c2e4c9ad7acfa1dd687fe6d234f36", null ],
+    [ "PathCompleted", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#a113a00092ed17ca265f8c7ef4ab6896c", null ],
     [ "ScriptedMovementStarted", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#a473089b2ff278e24da8d9678cc50353c", null ],
-    [ "ScriptedMovementStopped", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#a9ad4584c88a2843b873a4814d6d12e18", null ]
+    [ "ScriptedMovementStopped", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#a9ad4584c88a2843b873a4814d6d12e18", null ],
+    [ "WaypointReached", "classGondwana_1_1Physics_1_1Movement_1_1MovementController.html#a21fc369110ae35aa28a867e46494c774", null ]
 ];

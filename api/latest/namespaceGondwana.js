@@ -13,6 +13,7 @@ var namespaceGondwana =
     [ "Hosting", "namespaceGondwana_1_1Hosting.html", "namespaceGondwana_1_1Hosting" ],
     [ "Input", "namespaceGondwana_1_1Input.html", "namespaceGondwana_1_1Input" ],
     [ "Logging", "namespaceGondwana_1_1Logging.html", "namespaceGondwana_1_1Logging" ],
+    [ "Navigation", "namespaceGondwana_1_1Navigation.html", "namespaceGondwana_1_1Navigation" ],
     [ "Physics", "namespaceGondwana_1_1Physics.html", "namespaceGondwana_1_1Physics" ],
     [ "Rendering", "namespaceGondwana_1_1Rendering.html", "namespaceGondwana_1_1Rendering" ],
     [ "Scenes", "namespaceGondwana_1_1Scenes.html", "namespaceGondwana_1_1Scenes" ],

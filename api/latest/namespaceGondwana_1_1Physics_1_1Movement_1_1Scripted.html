@@ -102,13 +102,14 @@ $(function(){initNavTree('namespaceGondwana_1_1Physics_1_1Movement_1_1Scripted.h
 <tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
 <tr class="memitem:ScriptedMovement" id="r_ScriptedMovement"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structGondwana_1_1Physics_1_1Movement_1_1Scripted_1_1ScriptedMovement.html">ScriptedMovement</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Represents the state and parameters of a scripted movement operation applied to an object. Supports two movement modes: tween-based interpolation (<a class="el" href="#abc873a0915213132165401dfcbee98d9a8ce0528236865666054bae9a73851e0b" title="Tween-based movement to a target position or state over a fixed duration. The object interpolates smo...">MovementScriptType.TweenTo</a>) and continuous directional movement (<a class="el" href="#abc873a0915213132165401dfcbee98d9acb0fb3355876c0965909ba98ea6fe562" title="Continuous movement toward a target position or object. The object moves in the direction of the targ...">MovementScriptType.Toward</a>).  <a href="structGondwana_1_1Physics_1_1Movement_1_1Scripted_1_1ScriptedMovement.html#details">More...</a><br /></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Represents the state and parameters of a scripted movement operation applied to an object. Supports tweening, continuous directional movement, and path following.  <a href="structGondwana_1_1Physics_1_1Movement_1_1Scripted_1_1ScriptedMovement.html#details">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
 Enumerations</h2></td></tr>
 <tr class="memitem:abc873a0915213132165401dfcbee98d9" id="r_abc873a0915213132165401dfcbee98d9"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abc873a0915213132165401dfcbee98d9">MovementScriptType</a> { <a class="el" href="#abc873a0915213132165401dfcbee98d9a6adf97f83acf6453d4a6a4b1070f3754">None</a>
 , <a class="el" href="#abc873a0915213132165401dfcbee98d9a8ce0528236865666054bae9a73851e0b">TweenTo</a>
 , <a class="el" href="#abc873a0915213132165401dfcbee98d9acb0fb3355876c0965909ba98ea6fe562">Toward</a>
+, <a class="el" href="#abc873a0915213132165401dfcbee98d9af68749ac3fc0fcb8da251bc5d5c45836">FollowPath</a>
  }</td></tr>
 <tr class="memdesc:abc873a0915213132165401dfcbee98d9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Defines the type of scripted movement behavior applied to an object. Movement scripts control how an object moves over time, either through interpolation or continuous tracking.  <a href="#abc873a0915213132165401dfcbee98d9">More...</a><br /></td></tr>
 </table>
@@ -132,6 +133,8 @@ Enumerations</h2></td></tr>
 <tr><td class="fieldname"><a id="abc873a0915213132165401dfcbee98d9a8ce0528236865666054bae9a73851e0b" name="abc873a0915213132165401dfcbee98d9a8ce0528236865666054bae9a73851e0b"></a>TweenTo&#160;</td><td class="fielddoc"><p>Tween-based movement to a target position or state over a fixed duration. The object interpolates smoothly from its current state to the target using an easing function. <a class="el" href="namespaceGondwana_1_1Physics_1_1Movement.html">Movement</a> completes after the specified duration, regardless of distance. Supports various easing curves (linear, quadratic, cubic, etc.) for different animation feels. </p>
 </td></tr>
 <tr><td class="fieldname"><a id="abc873a0915213132165401dfcbee98d9acb0fb3355876c0965909ba98ea6fe562" name="abc873a0915213132165401dfcbee98d9acb0fb3355876c0965909ba98ea6fe562"></a>Toward&#160;</td><td class="fielddoc"><p>Continuous movement toward a target position or object. The object moves in the direction of the target at a constant or variable speed. <a class="el" href="namespaceGondwana_1_1Physics_1_1Movement.html">Movement</a> continues until the object reaches the target or the script is cancelled. Useful for chase behaviors, homing projectiles, or AI pathfinding. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="abc873a0915213132165401dfcbee98d9af68749ac3fc0fcb8da251bc5d5c45836" name="abc873a0915213132165401dfcbee98d9af68749ac3fc0fcb8da251bc5d5c45836"></a>FollowPath&#160;</td><td class="fielddoc"><p>Follow a sequence of adjacent navigation waypoints at a constant speed. </p>
 </td></tr>
 </table>
 

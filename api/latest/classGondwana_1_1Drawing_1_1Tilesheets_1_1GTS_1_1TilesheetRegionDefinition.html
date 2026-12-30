@@ -99,7 +99,7 @@ $(function(){initNavTree('classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1Tiles
 </div><!--header-->
 <div class="contents">
 
-<p>Defines a rectangular region within a tilesheet, including layout and collision metadata.  
+<p>Defines a rectangular region within a tilesheet, including layout, collision and navigation metadata.  
  <a href="#details">More...</a></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
@@ -120,13 +120,15 @@ Properties</h2></td></tr>
 <tr class="memdesc:a4597b16cf71f14011fb93319d3e07fc4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the region-level collision adjustment applied to all frames by default.  <br /></td></tr>
 <tr class="memitem:acd01db426c4bf9668215d728e519c264" id="r_acd01db426c4bf9668215d728e519c264"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceGondwana_1_1Physics_1_1Collisions.html#a84746e66ff584652acc19981dd0b410c">TileCollisionType</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acd01db426c4bf9668215d728e519c264">CollisionType</a> = TileCollisionType.None<code> [get, set]</code></td></tr>
 <tr class="memdesc:acd01db426c4bf9668215d728e519c264"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the region-level collision type inherited by frames without an explicit collision-type override.  <br /></td></tr>
+<tr class="memitem:a3765d36310fd6c5677c2c7a8b98e21b7" id="r_a3765d36310fd6c5677c2c7a8b98e21b7"><td class="memItemLeft" align="right" valign="top">NavigationSettings?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3765d36310fd6c5677c2c7a8b98e21b7">Navigation</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a3765d36310fd6c5677c2c7a8b98e21b7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Optional navigation defaults inherited by every frame in the region.  <br /></td></tr>
 <tr class="memitem:ae56ef927ed6a1b5bb4cd0b26773332a9" id="r_ae56ef927ed6a1b5bb4cd0b26773332a9"><td class="memItemLeft" align="right" valign="top">List&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Tilesheets_1_1GTS_1_1TilesheetFrameDefinition.html">TilesheetFrameDefinition</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae56ef927ed6a1b5bb4cd0b26773332a9">Frames</a> = []<code> [get, set]</code></td></tr>
-<tr class="memdesc:ae56ef927ed6a1b5bb4cd0b26773332a9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets per-frame collision metadata for this region. A missing collision property on a frame means that frame inherits the corresponding region value.  <br /></td></tr>
+<tr class="memdesc:ae56ef927ed6a1b5bb4cd0b26773332a9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Per-frame metadata. Each omitted property inherits its region value.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Defines a rectangular region within a tilesheet, including layout and collision metadata. </p>
+<div class="textblock"><p>Defines a rectangular region within a tilesheet, including layout, collision and navigation metadata. </p>
 
-<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00010">10</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00011">11</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
 </div><a name="doc-property-members" id="doc-property-members"></a><h2 id="header-doc-property-members" class="groupheader">Property Documentation</h2>
 <a id="a3b1fa621ea7ae5e6e16364ee43bef6eb" name="a3b1fa621ea7ae5e6e16364ee43bef6eb"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a3b1fa621ea7ae5e6e16364ee43bef6eb">&#9670;&#160;</a></span>Area</h2>
@@ -150,7 +152,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the rectangular bounds of this region in the source image. </p>
 
-<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00023">23</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00024">24</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -176,7 +178,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the region-level collision adjustment applied to all frames by default. </p>
 
-<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00056">56</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00057">57</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -202,7 +204,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the region-level collision type inherited by frames without an explicit collision-type override. </p>
 
-<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00063">63</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00064">64</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -226,9 +228,9 @@ Properties</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Gets or sets per-frame collision metadata for this region. A missing collision property on a frame means that frame inherits the corresponding region value. </p>
+<p>Per-frame metadata. Each omitted property inherits its region value. </p>
 
-<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00071">71</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00072">72</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -254,7 +256,33 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the name of the region. </p>
 
-<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00016">16</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00017">17</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
+
+</div>
+</div>
+<a id="a3765d36310fd6c5677c2c7a8b98e21b7" name="a3765d36310fd6c5677c2c7a8b98e21b7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3765d36310fd6c5677c2c7a8b98e21b7">&#9670;&#160;</a></span>Navigation</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">NavigationSettings? Gondwana.Drawing.Tilesheets.GTS.TilesheetRegionDefinition.Navigation</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Optional navigation defaults inherited by every frame in the region. </p>
+
+<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00068">68</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -280,7 +308,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the visual overhang beyond the logical tile bounds. </p>
 
-<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00049">49</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00050">50</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -306,7 +334,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the margin around the frame grid. </p>
 
-<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00042">42</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00043">43</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -332,7 +360,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the spacing between adjacent frames. </p>
 
-<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00036">36</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00037">37</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -358,7 +386,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the size of individual frames in this region. </p>
 
-<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00029">29</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="TilesheetRegionDefinition_8cs_source.html#l00030">30</a> of file <a class="el" href="TilesheetRegionDefinition_8cs_source.html">TilesheetRegionDefinition.cs</a>.</p>
 
 </div>
 </div>

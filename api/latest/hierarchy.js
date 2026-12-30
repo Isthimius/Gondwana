@@ -63,6 +63,7 @@ var hierarchy =
         [ "Gondwana.Effects.ZoomOutEffect", "classGondwana_1_1Effects_1_1ZoomOutEffect.html", null ]
       ] ]
     ] ],
+    [ "Gondwana.Navigation.DistanceField", "classGondwana_1_1Navigation_1_1DistanceField.html", null ],
     [ "Gondwana.Configuration.EngineConfiguration", "classGondwana_1_1Configuration_1_1EngineConfiguration.html", null ],
     [ "Gondwana.EngineInputSystems", "classGondwana_1_1EngineInputSystems.html", null ],
     [ "Gondwana.EngineManagers", "classGondwana_1_1EngineManagers.html", null ],
@@ -348,6 +349,9 @@ var hierarchy =
     [ "Gondwana.Widgets.Menus.MenuBarTheme", "classGondwana_1_1Widgets_1_1Menus_1_1MenuBarTheme.html", null ],
     [ "Gondwana.Input.Mouse.MouseButtonState", "structGondwana_1_1Input_1_1Mouse_1_1MouseButtonState.html", null ],
     [ "Gondwana.Physics.Movement.MovementState", "structGondwana_1_1Physics_1_1Movement_1_1MovementState.html", null ],
+    [ "Gondwana.Navigation.NavigationGrid", "classGondwana_1_1Navigation_1_1NavigationGrid.html", null ],
+    [ "Gondwana.Navigation.NavigationPath", "classGondwana_1_1Navigation_1_1NavigationPath.html", null ],
+    [ "Gondwana.Navigation.NavigationProfile", "classGondwana_1_1Navigation_1_1NavigationProfile.html", null ],
     [ "OpenGlControlBase", null, [
       [ "Gondwana.Avalonia.Rendering.AvaloniaGpuRenderSurfaceControl", "classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaGpuRenderSurfaceControl.html", null ]
     ] ],

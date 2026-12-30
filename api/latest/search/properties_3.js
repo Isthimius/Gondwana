@@ -19,7 +19,7 @@ var searchData=
   ['delta_16',['Delta',['../classGondwana_1_1Widgets_1_1WidgetMouseWheelEventArgs.html#ac07421dfe1d959048a949fa919c98d38',1,'Gondwana::Widgets::WidgetMouseWheelEventArgs']]],
   ['deltapx_17',['DeltaPx',['../classGondwana_1_1Widgets_1_1WidgetPointerEventArgs.html#a24fbfa7d888cde830d5850683e3143b9',1,'Gondwana::Widgets::WidgetPointerEventArgs']]],
   ['description_18',['Description',['../classGondwana_1_1Widgets_1_1Dialogs_1_1AboutBox.html#a916250cf2236b674182316b84a528ec6',1,'Gondwana::Widgets::Dialogs::AboutBox']]],
-  ['destination_19',['Destination',['../classGondwana_1_1Assets_1_1ReferenceRelocation.html#aeb7ac5093aed60c9a03135cfaffdb620',1,'Gondwana::Assets::ReferenceRelocation']]],
+  ['destination_19',['Destination',['../classGondwana_1_1Assets_1_1ReferenceRelocation.html#aeb7ac5093aed60c9a03135cfaffdb620',1,'Gondwana.Assets.ReferenceRelocation.Destination'],['../classGondwana_1_1Navigation_1_1DistanceField.html#a23bbb4f9fa30b32702df87c17e9ab7d0',1,'Gondwana.Navigation.DistanceField.Destination']]],
   ['detailstext_20',['DetailsText',['../classGondwana_1_1Widgets_1_1Dialogs_1_1AboutBox.html#a953562f0ff7693df3c90622118349914',1,'Gondwana::Widgets::Dialogs::AboutBox']]],
   ['dialogsize_21',['DialogSize',['../classGondwana_1_1Widgets_1_1Dialogs_1_1DialogBox.html#a521afe0add2167db08bc1e7078781925',1,'Gondwana::Widgets::Dialogs::DialogBox']]],
   ['directdrawings_22',['DirectDrawings',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectDrawingManager.html#ab60d137d36f15888c56ae46ada79ecd8',1,'Gondwana.Drawing.Direct.DirectDrawingManager.DirectDrawings'],['../classGondwana_1_1EngineManagers.html#a2247561795df59bb5d4697f8596e8d3d',1,'Gondwana.EngineManagers.DirectDrawings']]],

@@ -10,6 +10,7 @@ var classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerTileDefinition =
     [ "EnableFog", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerTileDefinition.html#ad9523371fa8850471470762b6fa2c9f0", null ],
     [ "Frame", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerTileDefinition.html#a8101b889f6cb7d9c490a43ddd139761b", null ],
     [ "Id", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerTileDefinition.html#a0285a841c205bc0e66e54aa1af828e0d", null ],
+    [ "Navigation", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerTileDefinition.html#acdd4d8cb068620610515f7d053cc2374", null ],
     [ "Nickname", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerTileDefinition.html#a6515d7a81e146b837239874bd85e9ce1", null ],
     [ "StartAnimation", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerTileDefinition.html#af5162ad878cc09717d1e24f4377e778d", null ],
     [ "Transform", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerTileDefinition.html#a2af740389397ae2448cbc5da37de6d91", null ],

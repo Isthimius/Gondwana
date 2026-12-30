@@ -1,15 +1,17 @@
 var searchData=
 [
-  ['telemetryavailability_0',['TelemetryAvailability',['../namespaceGondwana_1_1Diagnostics.html#a70f842f6f4201fc8955dc4f57fefe91a',1,'Gondwana::Diagnostics']]],
-  ['telemetrymetrickind_1',['TelemetryMetricKind',['../namespaceGondwana_1_1Diagnostics.html#a83bcf6215eb3efdc1a78a71718381455',1,'Gondwana::Diagnostics']]],
-  ['textrevealmode_2',['TextRevealMode',['../classGondwana_1_1Drawing_1_1Direct_1_1TextBlock.html#ad4712552d0393589acf2e3246286eb77',1,'Gondwana::Drawing::Direct::TextBlock']]],
-  ['tilecollisiontype_3',['TileCollisionType',['../namespaceGondwana_1_1Physics_1_1Collisions.html#a84746e66ff584652acc19981dd0b410c',1,'Gondwana::Physics::Collisions']]],
-  ['tilesheetdefinitionsourcekind_4',['TilesheetDefinitionSourceKind',['../namespaceGondwana_1_1Drawing_1_1Tilesheets_1_1GTS.html#af1de729cc67cf81e370c5f82aee35630',1,'Gondwana::Drawing::Tilesheets::GTS']]],
-  ['tiletransform_5',['TileTransform',['../namespaceGondwana_1_1Drawing.html#a4c6a827afdd472b12f7919074c621447',1,'Gondwana::Drawing']]],
-  ['timercycles_6',['TimerCycles',['../namespaceGondwana_1_1Timers.html#ae9d007991e00874a718658b6a05bd255',1,'Gondwana::Timers']]],
-  ['timertype_7',['TimerType',['../namespaceGondwana_1_1Timers.html#a9719fea9a031c57c60c092f3ac64af41',1,'Gondwana::Timers']]],
-  ['toastslideorigin_8',['ToastSlideOrigin',['../namespaceGondwana_1_1Widgets_1_1Overlays.html#a2e57bc1642821a18f8a7cedea17fab52',1,'Gondwana::Widgets::Overlays']]],
-  ['toaststate_9',['ToastState',['../namespaceGondwana_1_1Widgets_1_1Overlays.html#a3c2639cc4db86f63d5b54405a2b57686',1,'Gondwana::Widgets::Overlays']]],
-  ['toasttransition_10',['ToastTransition',['../namespaceGondwana_1_1Widgets_1_1Overlays.html#a8ad505f618ff02d53984ceff420fc576',1,'Gondwana::Widgets::Overlays']]],
-  ['touchphase_11',['TouchPhase',['../namespaceGondwana_1_1Input_1_1Touch.html#ae45771976c0d97929be599f0dac9a837',1,'Gondwana::Input::Touch']]]
+  ['scalemode_0',['ScaleMode',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectImage.html#afadff1139e7f66fda31ae528c1bc9bc3',1,'Gondwana::Drawing::Direct::DirectImage']]],
+  ['sceneanimationsourcekind_1',['SceneAnimationSourceKind',['../namespaceGondwana_1_1Scenes_1_1GSCN.html#aade3fd7c229d2639c9d31616a37daeaf',1,'Gondwana::Scenes::GSCN']]],
+  ['scenedefinitionsourcekind_2',['SceneDefinitionSourceKind',['../namespaceGondwana_1_1Scenes_1_1GSCN.html#a2171ac4346c9f5ac439c4d6e0ec1a626',1,'Gondwana::Scenes::GSCN']]],
+  ['scenespritesourcekind_3',['SceneSpriteSourceKind',['../namespaceGondwana_1_1Scenes_1_1GSCN.html#a38f3891a4a72bc69b420dd9540512941',1,'Gondwana::Scenes::GSCN']]],
+  ['scenetilesheetsourcekind_4',['SceneTilesheetSourceKind',['../namespaceGondwana_1_1Scenes_1_1GSCN.html#aca4b287b317b561a56f736bd904653f5',1,'Gondwana::Scenes::GSCN']]],
+  ['scrollbarvisibility_5',['ScrollBarVisibility',['../namespaceGondwana_1_1Widgets_1_1Controls.html#a5e584d4499255f2d04d820f96559a2cc',1,'Gondwana::Widgets::Controls']]],
+  ['spriteanimationsourcekind_6',['SpriteAnimationSourceKind',['../namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#afeeff649dd057a0e84f3b5ed37c6a893',1,'Gondwana::Drawing::Sprites::GSPR']]],
+  ['spritedefinitionsourcekind_7',['SpriteDefinitionSourceKind',['../namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#a3b5f315eabfcc91c4d76833fa429fc38',1,'Gondwana::Drawing::Sprites::GSPR']]],
+  ['spritetilesheetsourcekind_8',['SpriteTilesheetSourceKind',['../namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html#a6bd8517dca3ca650969262d6082416d5',1,'Gondwana::Drawing::Sprites::GSPR']]],
+  ['state_9',['State',['../classGondwana_1_1Widgets_1_1Overlays_1_1SplashScreen.html#a0fb2f621b5de1a0426c22d5198c19919',1,'Gondwana::Widgets::Overlays::SplashScreen']]],
+  ['stickdirection_10',['StickDirection',['../namespaceGondwana_1_1Input_1_1Gamepad.html#ab0d7f2096fb65dc0c414b76a1ee8cf92',1,'Gondwana::Input::Gamepad']]],
+  ['stretchmode_11',['StretchMode',['../namespaceGondwana_1_1Drawing_1_1Direct.html#ad3b55ec229dd229b5194dc54b1a7eb93',1,'Gondwana::Drawing::Direct']]],
+  ['strokealign_12',['StrokeAlign',['../classGondwana_1_1Drawing_1_1Direct_1_1DirectRectangle.html#a539cd00ff56cd777ffea4ab41303bc1e',1,'Gondwana::Drawing::Direct::DirectRectangle']]],
+  ['swipedirection_13',['SwipeDirection',['../namespaceGondwana_1_1Input_1_1Touch_1_1Gestures.html#afb1f79297125aec78556c8dd6ffa27f6',1,'Gondwana::Input::Touch::Gestures']]]
 ];

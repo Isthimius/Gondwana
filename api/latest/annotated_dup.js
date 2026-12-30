@@ -274,6 +274,12 @@ var annotated_dup =
       [ "Logging", "namespaceGondwana_1_1Logging.html", [
         [ "LoggingErrorEventArgs", "classGondwana_1_1Logging_1_1LoggingErrorEventArgs.html", "classGondwana_1_1Logging_1_1LoggingErrorEventArgs" ]
       ] ],
+      [ "Navigation", "namespaceGondwana_1_1Navigation.html", [
+        [ "DistanceField", "classGondwana_1_1Navigation_1_1DistanceField.html", "classGondwana_1_1Navigation_1_1DistanceField" ],
+        [ "NavigationGrid", "classGondwana_1_1Navigation_1_1NavigationGrid.html", "classGondwana_1_1Navigation_1_1NavigationGrid" ],
+        [ "NavigationPath", "classGondwana_1_1Navigation_1_1NavigationPath.html", "classGondwana_1_1Navigation_1_1NavigationPath" ],
+        [ "NavigationProfile", "classGondwana_1_1Navigation_1_1NavigationProfile.html", "classGondwana_1_1Navigation_1_1NavigationProfile" ]
+      ] ],
       [ "Physics", "namespaceGondwana_1_1Physics.html", [
         [ "Collisions", "namespaceGondwana_1_1Physics_1_1Collisions.html", [
           [ "Aabb", "structGondwana_1_1Physics_1_1Collisions_1_1Aabb.html", "structGondwana_1_1Physics_1_1Collisions_1_1Aabb" ],

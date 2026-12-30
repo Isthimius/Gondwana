@@ -272,139 +272,144 @@ $(function(){initNavTree('HexAxialFlatTopCoordinates_8cs_source.html','',''); })
 <div class="line"><a id="l00208" name="l00208"></a><span class="lineno">  208</span></div>
 <div class="line"><a id="l00216" name="l00216"></a><span class="lineno">  216</span>    <span class="keyword">public</span> SceneLayerTile? GetAdjacentSceneLayerTile(SceneLayerTile gp, <a class="code hl_enumeration" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5">CardinalDirections</a> dir)</div>
 <div class="line"><a id="l00217" name="l00217"></a><span class="lineno">  217</span>    {</div>
-<div class="line"><a id="l00218" name="l00218"></a><span class="lineno">  218</span>        <span class="keywordtype">int</span> x = gp.<a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html#a142c95716894c9150af7af6d2e5665dd">GridCoordinatesAbs</a>.X;</div>
-<div class="line"><a id="l00219" name="l00219"></a><span class="lineno">  219</span>        <span class="keywordtype">int</span> y = gp.<a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html#a142c95716894c9150af7af6d2e5665dd">GridCoordinatesAbs</a>.Y;</div>
-<div class="line"><a id="l00220" name="l00220"></a><span class="lineno">  220</span>        <span class="keywordtype">bool</span> even = (x &amp; 1) == 0;</div>
-<div class="line"><a id="l00221" name="l00221"></a><span class="lineno">  221</span>        var m = gp.<a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html#a2ab991bb04576369fca48dfeedf2776f">SceneLayer</a>;</div>
-<div class="line"><a id="l00222" name="l00222"></a><span class="lineno">  222</span> </div>
-<div class="line"><a id="l00223" name="l00223"></a><span class="lineno">  223</span>        <span class="keywordflow">return</span> dir <span class="keywordflow">switch</span></div>
-<div class="line"><a id="l00224" name="l00224"></a><span class="lineno">  224</span>        {</div>
-<div class="line"><a id="l00225" name="l00225"></a><span class="lineno">  225</span>            CardinalDirections.E =&gt; m.ResolveWrappedTile(x + 1, y),</div>
-<div class="line"><a id="l00226" name="l00226"></a><span class="lineno">  226</span>            CardinalDirections.W =&gt; m.ResolveWrappedTile(x - 1, y),</div>
-<div class="line"><a id="l00227" name="l00227"></a><span class="lineno">  227</span>            CardinalDirections.NE =&gt; m.ResolveWrappedTile(x + 1, y - (even ? 1 : 0)),</div>
-<div class="line"><a id="l00228" name="l00228"></a><span class="lineno">  228</span>            CardinalDirections.SE =&gt; m.ResolveWrappedTile(x + 1, y + (even ? 0 : 1)),</div>
-<div class="line"><a id="l00229" name="l00229"></a><span class="lineno">  229</span>            CardinalDirections.NW =&gt; m.ResolveWrappedTile(x - 1, y - (even ? 1 : 0)),</div>
-<div class="line"><a id="l00230" name="l00230"></a><span class="lineno">  230</span>            CardinalDirections.SW =&gt; m.ResolveWrappedTile(x - 1, y + (even ? 0 : 1)),</div>
-<div class="line"><a id="l00231" name="l00231"></a><span class="lineno">  231</span>            CardinalDirections.N =&gt; <span class="keyword">null</span>, <span class="comment">// not a direct neighbor in hex grid</span></div>
-<div class="line"><a id="l00232" name="l00232"></a><span class="lineno">  232</span>            CardinalDirections.S =&gt; <span class="keyword">null</span>,</div>
-<div class="line"><a id="l00233" name="l00233"></a><span class="lineno">  233</span>            _ =&gt; <span class="keyword">null</span></div>
-<div class="line"><a id="l00234" name="l00234"></a><span class="lineno">  234</span>        };</div>
-<div class="line"><a id="l00235" name="l00235"></a><span class="lineno">  235</span>    }</div>
-<div class="line"><a id="l00236" name="l00236"></a><span class="lineno">  236</span></div>
-<div class="line"><a id="l00243" name="l00243"></a><span class="lineno">  243</span>    <span class="keyword">public</span> Point[] GetPolygonPts(Tile tile, <span class="keywordtype">bool</span> includeOverhang)</div>
-<div class="line"><a id="l00244" name="l00244"></a><span class="lineno">  244</span>    {</div>
-<div class="line"><a id="l00245" name="l00245"></a><span class="lineno">  245</span>        <span class="keywordflow">return</span> HexPolygonFlatTop(</div>
-<div class="line"><a id="l00246" name="l00246"></a><span class="lineno">  246</span>            tile.SceneLayer,</div>
-<div class="line"><a id="l00247" name="l00247"></a><span class="lineno">  247</span>            (<span class="keywordtype">int</span>)tile.SceneLayerCoordinates.X,</div>
-<div class="line"><a id="l00248" name="l00248"></a><span class="lineno">  248</span>            (<span class="keywordtype">int</span>)tile.SceneLayerCoordinates.Y,</div>
-<div class="line"><a id="l00249" name="l00249"></a><span class="lineno">  249</span>            includeOverhang);</div>
-<div class="line"><a id="l00250" name="l00250"></a><span class="lineno">  250</span>    }</div>
-<div class="line"><a id="l00251" name="l00251"></a><span class="lineno">  251</span></div>
-<div class="line"><a id="l00259" name="l00259"></a><span class="lineno">  259</span>    <span class="keyword">public</span> PointF FindEquivalentSceneLayerCoordinates(PointF valColRow, <span class="keywordtype">int</span> xUpperBound, <span class="keywordtype">int</span> yUpperBound)</div>
-<div class="line"><a id="l00260" name="l00260"></a><span class="lineno">  260</span>    {</div>
-<div class="line"><a id="l00261" name="l00261"></a><span class="lineno">  261</span>        <span class="comment">// wrap like square; hex maps are usually finite with wrap disabled, but keep parity sane</span></div>
-<div class="line"><a id="l00262" name="l00262"></a><span class="lineno">  262</span>        <span class="keywordtype">float</span> modX = valColRow.X % (xUpperBound + 1);</div>
-<div class="line"><a id="l00263" name="l00263"></a><span class="lineno">  263</span>        <span class="keywordtype">float</span> modY = valColRow.Y % (yUpperBound + 1);</div>
-<div class="line"><a id="l00264" name="l00264"></a><span class="lineno">  264</span> </div>
-<div class="line"><a id="l00265" name="l00265"></a><span class="lineno">  265</span>        <span class="keywordflow">if</span> (modX &lt; 0)</div>
-<div class="line"><a id="l00266" name="l00266"></a><span class="lineno">  266</span>            modX += xUpperBound + 1;</div>
-<div class="line"><a id="l00267" name="l00267"></a><span class="lineno">  267</span> </div>
-<div class="line"><a id="l00268" name="l00268"></a><span class="lineno">  268</span>        <span class="keywordflow">if</span> (modY &lt; 0)</div>
-<div class="line"><a id="l00269" name="l00269"></a><span class="lineno">  269</span>            modY += yUpperBound + 1;</div>
-<div class="line"><a id="l00270" name="l00270"></a><span class="lineno">  270</span> </div>
-<div class="line"><a id="l00271" name="l00271"></a><span class="lineno">  271</span>        <span class="keywordflow">return</span> <span class="keyword">new</span> PointF(modX, modY);</div>
-<div class="line"><a id="l00272" name="l00272"></a><span class="lineno">  272</span>    }</div>
-<div class="line"><a id="l00273" name="l00273"></a><span class="lineno">  273</span> </div>
-<div class="line"><a id="l00274" name="l00274"></a><span class="lineno">  274</span><span class="preprocessor">    #region helpers</span></div>
-<div class="line"><a id="l00275" name="l00275"></a><span class="lineno">  275</span> </div>
-<div class="line"><a id="l00276" name="l00276"></a><span class="lineno">  276</span>    <span class="keyword">private</span> <span class="keyword">static</span> IEnumerable&lt;Point&gt; NeighborsFlatTop(<span class="keywordtype">int</span> col, <span class="keywordtype">int</span> row, <span class="keywordtype">bool</span> includeSelf)</div>
-<div class="line"><a id="l00277" name="l00277"></a><span class="lineno">  277</span>    {</div>
-<div class="line"><a id="l00278" name="l00278"></a><span class="lineno">  278</span>        <span class="keywordflow">if</span> (includeSelf)</div>
-<div class="line"><a id="l00279" name="l00279"></a><span class="lineno">  279</span>            yield <span class="keywordflow">return</span> <span class="keyword">new</span> Point(col, row);</div>
-<div class="line"><a id="l00280" name="l00280"></a><span class="lineno">  280</span> </div>
-<div class="line"><a id="l00281" name="l00281"></a><span class="lineno">  281</span>        <span class="keywordtype">bool</span> even = (col &amp; 1) == 0;</div>
-<div class="line"><a id="l00282" name="l00282"></a><span class="lineno">  282</span>        yield <span class="keywordflow">return</span> <span class="keyword">new</span> Point(col + 1, row);</div>
-<div class="line"><a id="l00283" name="l00283"></a><span class="lineno">  283</span>        yield <span class="keywordflow">return</span> <span class="keyword">new</span> Point(col - 1, row);</div>
-<div class="line"><a id="l00284" name="l00284"></a><span class="lineno">  284</span>        yield <span class="keywordflow">return</span> <span class="keyword">new</span> Point(col + 1, row + (even ? 0 : 1));</div>
-<div class="line"><a id="l00285" name="l00285"></a><span class="lineno">  285</span>        yield <span class="keywordflow">return</span> <span class="keyword">new</span> Point(col + 1, row - (even ? 1 : 0));</div>
-<div class="line"><a id="l00286" name="l00286"></a><span class="lineno">  286</span>        yield <span class="keywordflow">return</span> <span class="keyword">new</span> Point(col - 1, row + (even ? 0 : 1));</div>
-<div class="line"><a id="l00287" name="l00287"></a><span class="lineno">  287</span>        yield <span class="keywordflow">return</span> <span class="keyword">new</span> Point(col - 1, row - (even ? 1 : 0));</div>
-<div class="line"><a id="l00288" name="l00288"></a><span class="lineno">  288</span>    }</div>
-<div class="line"><a id="l00289" name="l00289"></a><span class="lineno">  289</span> </div>
-<div class="line"><a id="l00290" name="l00290"></a><span class="lineno">  290</span>    <span class="keyword">private</span> <span class="keyword">static</span> Point[] HexPolygonFlatTop(</div>
-<div class="line"><a id="l00291" name="l00291"></a><span class="lineno">  291</span>        SceneLayer sceneLayer,</div>
-<div class="line"><a id="l00292" name="l00292"></a><span class="lineno">  292</span>        <span class="keywordtype">int</span> col,</div>
-<div class="line"><a id="l00293" name="l00293"></a><span class="lineno">  293</span>        <span class="keywordtype">int</span> row,</div>
-<div class="line"><a id="l00294" name="l00294"></a><span class="lineno">  294</span>        <span class="keywordtype">bool</span> includeOverhang)</div>
-<div class="line"><a id="l00295" name="l00295"></a><span class="lineno">  295</span>    {</div>
-<div class="line"><a id="l00296" name="l00296"></a><span class="lineno">  296</span>        <span class="keywordtype">int</span> <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a61e9c06ea9a85a5088a499df6458d276">W</a> = sceneLayer.<a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#ac678abad69fa8586f5fd16e1b9da3862">TileWidth</a>;</div>
-<div class="line"><a id="l00297" name="l00297"></a><span class="lineno">  297</span>        <span class="keywordtype">int</span> H = sceneLayer.<a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a69e78c0da41b8b9f48092fcac16a0959">TileHeight</a>;</div>
-<div class="line"><a id="l00298" name="l00298"></a><span class="lineno">  298</span> </div>
-<div class="line"><a id="l00299" name="l00299"></a><span class="lineno">  299</span>        <span class="keywordtype">int</span> originX = sceneLayer.<a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a21f256bf1956f7cbf867049dee1d182f">OriginPx</a>.X;</div>
-<div class="line"><a id="l00300" name="l00300"></a><span class="lineno">  300</span>        <span class="keywordtype">int</span> originY = sceneLayer.<a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a21f256bf1956f7cbf867049dee1d182f">OriginPx</a>.Y;</div>
-<div class="line"><a id="l00301" name="l00301"></a><span class="lineno">  301</span> </div>
-<div class="line"><a id="l00302" name="l00302"></a><span class="lineno">  302</span>        var p = <span class="keyword">new</span> Point(</div>
-<div class="line"><a id="l00303" name="l00303"></a><span class="lineno">  303</span>            -originX + (<span class="keywordtype">int</span>)Math.Floor(col * (<a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a61e9c06ea9a85a5088a499df6458d276">W</a> * 0.75f)),</div>
-<div class="line"><a id="l00304" name="l00304"></a><span class="lineno">  304</span>            -originY + row * H + ((col &amp; 1) == 0 ? 0 : H / 2));</div>
+<div class="line"><a id="l00218" name="l00218"></a><span class="lineno">  218</span>        var next = UnwrappedNeighbor(gp.<a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html#a142c95716894c9150af7af6d2e5665dd">GridCoordinatesAbs</a>, dir);</div>
+<div class="line"><a id="l00219" name="l00219"></a><span class="lineno">  219</span>        <span class="keywordflow">return</span> next is Point tile ? gp.<a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayerTile.html#a2ab991bb04576369fca48dfeedf2776f">SceneLayer</a>.<a class="code hl_function" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a8d22137c0868c81e903c832449ed37a9">ResolveWrappedTile</a>(tile.X, tile.Y) : <span class="keyword">null</span>;</div>
+<div class="line"><a id="l00220" name="l00220"></a><span class="lineno">  220</span>    }</div>
+<div class="line"><a id="l00221" name="l00221"></a><span class="lineno">  221</span> </div>
+<div class="line"><a id="l00222" name="l00222"></a><span class="lineno">  222</span>    <span class="comment">// A route needs the local edge before wrapping maps it back onto the layer.</span></div>
+<div class="line"><a id="l00223" name="l00223"></a><span class="lineno">  223</span>    <span class="keyword">internal</span> <span class="keyword">static</span> Point? UnwrappedNeighbor(Point origin, <a class="code hl_enumeration" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5">CardinalDirections</a> dir)</div>
+<div class="line"><a id="l00224" name="l00224"></a><span class="lineno">  224</span>    {</div>
+<div class="line"><a id="l00225" name="l00225"></a><span class="lineno">  225</span>        <span class="keywordtype">int</span> x = origin.X;</div>
+<div class="line"><a id="l00226" name="l00226"></a><span class="lineno">  226</span>        <span class="keywordtype">int</span> y = origin.Y;</div>
+<div class="line"><a id="l00227" name="l00227"></a><span class="lineno">  227</span>        <span class="keywordtype">bool</span> even = (x &amp; 1) == 0;</div>
+<div class="line"><a id="l00228" name="l00228"></a><span class="lineno">  228</span> </div>
+<div class="line"><a id="l00229" name="l00229"></a><span class="lineno">  229</span>        <span class="keywordflow">return</span> dir <span class="keywordflow">switch</span></div>
+<div class="line"><a id="l00230" name="l00230"></a><span class="lineno">  230</span>        {</div>
+<div class="line"><a id="l00231" name="l00231"></a><span class="lineno">  231</span>            CardinalDirections.N =&gt; <span class="keyword">new</span> Point(x, y - 1),</div>
+<div class="line"><a id="l00232" name="l00232"></a><span class="lineno">  232</span>            CardinalDirections.S =&gt; <span class="keyword">new</span> Point(x, y + 1),</div>
+<div class="line"><a id="l00233" name="l00233"></a><span class="lineno">  233</span>            CardinalDirections.NE =&gt; <span class="keyword">new</span> Point(x + 1, y - (even ? 1 : 0)),</div>
+<div class="line"><a id="l00234" name="l00234"></a><span class="lineno">  234</span>            CardinalDirections.SE =&gt; <span class="keyword">new</span> Point(x + 1, y + (even ? 0 : 1)),</div>
+<div class="line"><a id="l00235" name="l00235"></a><span class="lineno">  235</span>            CardinalDirections.NW =&gt; <span class="keyword">new</span> Point(x - 1, y - (even ? 1 : 0)),</div>
+<div class="line"><a id="l00236" name="l00236"></a><span class="lineno">  236</span>            CardinalDirections.SW =&gt; <span class="keyword">new</span> Point(x - 1, y + (even ? 0 : 1)),</div>
+<div class="line"><a id="l00237" name="l00237"></a><span class="lineno">  237</span>            _ =&gt; <span class="keyword">null</span></div>
+<div class="line"><a id="l00238" name="l00238"></a><span class="lineno">  238</span>        };</div>
+<div class="line"><a id="l00239" name="l00239"></a><span class="lineno">  239</span>    }</div>
+<div class="line"><a id="l00240" name="l00240"></a><span class="lineno">  240</span></div>
+<div class="line"><a id="l00247" name="l00247"></a><span class="lineno">  247</span>    <span class="keyword">public</span> Point[] GetPolygonPts(Tile tile, <span class="keywordtype">bool</span> includeOverhang)</div>
+<div class="line"><a id="l00248" name="l00248"></a><span class="lineno">  248</span>    {</div>
+<div class="line"><a id="l00249" name="l00249"></a><span class="lineno">  249</span>        <span class="keywordflow">return</span> HexPolygonFlatTop(</div>
+<div class="line"><a id="l00250" name="l00250"></a><span class="lineno">  250</span>            tile.SceneLayer,</div>
+<div class="line"><a id="l00251" name="l00251"></a><span class="lineno">  251</span>            (<span class="keywordtype">int</span>)tile.SceneLayerCoordinates.X,</div>
+<div class="line"><a id="l00252" name="l00252"></a><span class="lineno">  252</span>            (<span class="keywordtype">int</span>)tile.SceneLayerCoordinates.Y,</div>
+<div class="line"><a id="l00253" name="l00253"></a><span class="lineno">  253</span>            includeOverhang);</div>
+<div class="line"><a id="l00254" name="l00254"></a><span class="lineno">  254</span>    }</div>
+<div class="line"><a id="l00255" name="l00255"></a><span class="lineno">  255</span></div>
+<div class="line"><a id="l00263" name="l00263"></a><span class="lineno">  263</span>    <span class="keyword">public</span> PointF FindEquivalentSceneLayerCoordinates(PointF valColRow, <span class="keywordtype">int</span> xUpperBound, <span class="keywordtype">int</span> yUpperBound)</div>
+<div class="line"><a id="l00264" name="l00264"></a><span class="lineno">  264</span>    {</div>
+<div class="line"><a id="l00265" name="l00265"></a><span class="lineno">  265</span>        <span class="comment">// wrap like square; hex maps are usually finite with wrap disabled, but keep parity sane</span></div>
+<div class="line"><a id="l00266" name="l00266"></a><span class="lineno">  266</span>        <span class="keywordtype">float</span> modX = valColRow.X % (xUpperBound + 1);</div>
+<div class="line"><a id="l00267" name="l00267"></a><span class="lineno">  267</span>        <span class="keywordtype">float</span> modY = valColRow.Y % (yUpperBound + 1);</div>
+<div class="line"><a id="l00268" name="l00268"></a><span class="lineno">  268</span> </div>
+<div class="line"><a id="l00269" name="l00269"></a><span class="lineno">  269</span>        <span class="keywordflow">if</span> (modX &lt; 0)</div>
+<div class="line"><a id="l00270" name="l00270"></a><span class="lineno">  270</span>            modX += xUpperBound + 1;</div>
+<div class="line"><a id="l00271" name="l00271"></a><span class="lineno">  271</span> </div>
+<div class="line"><a id="l00272" name="l00272"></a><span class="lineno">  272</span>        <span class="keywordflow">if</span> (modY &lt; 0)</div>
+<div class="line"><a id="l00273" name="l00273"></a><span class="lineno">  273</span>            modY += yUpperBound + 1;</div>
+<div class="line"><a id="l00274" name="l00274"></a><span class="lineno">  274</span> </div>
+<div class="line"><a id="l00275" name="l00275"></a><span class="lineno">  275</span>        <span class="keywordflow">return</span> <span class="keyword">new</span> PointF(modX, modY);</div>
+<div class="line"><a id="l00276" name="l00276"></a><span class="lineno">  276</span>    }</div>
+<div class="line"><a id="l00277" name="l00277"></a><span class="lineno">  277</span> </div>
+<div class="line"><a id="l00278" name="l00278"></a><span class="lineno">  278</span><span class="preprocessor">    #region helpers</span></div>
+<div class="line"><a id="l00279" name="l00279"></a><span class="lineno">  279</span> </div>
+<div class="line"><a id="l00280" name="l00280"></a><span class="lineno">  280</span>    <span class="keyword">private</span> <span class="keyword">static</span> IEnumerable&lt;Point&gt; NeighborsFlatTop(<span class="keywordtype">int</span> col, <span class="keywordtype">int</span> row, <span class="keywordtype">bool</span> includeSelf)</div>
+<div class="line"><a id="l00281" name="l00281"></a><span class="lineno">  281</span>    {</div>
+<div class="line"><a id="l00282" name="l00282"></a><span class="lineno">  282</span>        <span class="keywordflow">if</span> (includeSelf)</div>
+<div class="line"><a id="l00283" name="l00283"></a><span class="lineno">  283</span>            yield <span class="keywordflow">return</span> <span class="keyword">new</span> Point(col, row);</div>
+<div class="line"><a id="l00284" name="l00284"></a><span class="lineno">  284</span> </div>
+<div class="line"><a id="l00285" name="l00285"></a><span class="lineno">  285</span>        <span class="keywordtype">bool</span> even = (col &amp; 1) == 0;</div>
+<div class="line"><a id="l00286" name="l00286"></a><span class="lineno">  286</span>        yield <span class="keywordflow">return</span> <span class="keyword">new</span> Point(col + 1, row);</div>
+<div class="line"><a id="l00287" name="l00287"></a><span class="lineno">  287</span>        yield <span class="keywordflow">return</span> <span class="keyword">new</span> Point(col - 1, row);</div>
+<div class="line"><a id="l00288" name="l00288"></a><span class="lineno">  288</span>        yield <span class="keywordflow">return</span> <span class="keyword">new</span> Point(col + 1, row + (even ? 0 : 1));</div>
+<div class="line"><a id="l00289" name="l00289"></a><span class="lineno">  289</span>        yield <span class="keywordflow">return</span> <span class="keyword">new</span> Point(col + 1, row - (even ? 1 : 0));</div>
+<div class="line"><a id="l00290" name="l00290"></a><span class="lineno">  290</span>        yield <span class="keywordflow">return</span> <span class="keyword">new</span> Point(col - 1, row + (even ? 0 : 1));</div>
+<div class="line"><a id="l00291" name="l00291"></a><span class="lineno">  291</span>        yield <span class="keywordflow">return</span> <span class="keyword">new</span> Point(col - 1, row - (even ? 1 : 0));</div>
+<div class="line"><a id="l00292" name="l00292"></a><span class="lineno">  292</span>    }</div>
+<div class="line"><a id="l00293" name="l00293"></a><span class="lineno">  293</span> </div>
+<div class="line"><a id="l00294" name="l00294"></a><span class="lineno">  294</span>    <span class="keyword">private</span> <span class="keyword">static</span> Point[] HexPolygonFlatTop(</div>
+<div class="line"><a id="l00295" name="l00295"></a><span class="lineno">  295</span>        SceneLayer sceneLayer,</div>
+<div class="line"><a id="l00296" name="l00296"></a><span class="lineno">  296</span>        <span class="keywordtype">int</span> col,</div>
+<div class="line"><a id="l00297" name="l00297"></a><span class="lineno">  297</span>        <span class="keywordtype">int</span> row,</div>
+<div class="line"><a id="l00298" name="l00298"></a><span class="lineno">  298</span>        <span class="keywordtype">bool</span> includeOverhang)</div>
+<div class="line"><a id="l00299" name="l00299"></a><span class="lineno">  299</span>    {</div>
+<div class="line"><a id="l00300" name="l00300"></a><span class="lineno">  300</span>        <span class="keywordtype">int</span> <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a61e9c06ea9a85a5088a499df6458d276">W</a> = sceneLayer.<a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#ac678abad69fa8586f5fd16e1b9da3862">TileWidth</a>;</div>
+<div class="line"><a id="l00301" name="l00301"></a><span class="lineno">  301</span>        <span class="keywordtype">int</span> H = sceneLayer.<a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a69e78c0da41b8b9f48092fcac16a0959">TileHeight</a>;</div>
+<div class="line"><a id="l00302" name="l00302"></a><span class="lineno">  302</span> </div>
+<div class="line"><a id="l00303" name="l00303"></a><span class="lineno">  303</span>        <span class="keywordtype">int</span> originX = sceneLayer.<a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a21f256bf1956f7cbf867049dee1d182f">OriginPx</a>.X;</div>
+<div class="line"><a id="l00304" name="l00304"></a><span class="lineno">  304</span>        <span class="keywordtype">int</span> originY = sceneLayer.<a class="code hl_property" href="classGondwana_1_1Scenes_1_1SceneLayer.html#a21f256bf1956f7cbf867049dee1d182f">OriginPx</a>.Y;</div>
 <div class="line"><a id="l00305" name="l00305"></a><span class="lineno">  305</span> </div>
-<div class="line"><a id="l00306" name="l00306"></a><span class="lineno">  306</span>        var rect = <span class="keyword">new</span> <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Direct_1_1Particles.html#af3fd14a7c01a388157964c14899f80a1ace9291906a4c3b042650b70d7f3b152e">Rectangle</a>(</div>
-<div class="line"><a id="l00307" name="l00307"></a><span class="lineno">  307</span>            p.X,</div>
-<div class="line"><a id="l00308" name="l00308"></a><span class="lineno">  308</span>            p.Y,</div>
-<div class="line"><a id="l00309" name="l00309"></a><span class="lineno">  309</span>            <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a61e9c06ea9a85a5088a499df6458d276">W</a>,</div>
-<div class="line"><a id="l00310" name="l00310"></a><span class="lineno">  310</span>            H);</div>
-<div class="line"><a id="l00311" name="l00311"></a><span class="lineno">  311</span> </div>
-<div class="line"><a id="l00312" name="l00312"></a><span class="lineno">  312</span>        var ohRect = TileBounds.ApplyOverhang(</div>
-<div class="line"><a id="l00313" name="l00313"></a><span class="lineno">  313</span>            rect,</div>
-<div class="line"><a id="l00314" name="l00314"></a><span class="lineno">  314</span>            includeOverhang</div>
-<div class="line"><a id="l00315" name="l00315"></a><span class="lineno">  315</span>                ? <span class="keyword">new</span> <a class="code hl_function" href="namespaceGondwana_1_1Drawing.html#a6b8743455b186d888a346c497e7f1068">Spacing</a>(</div>
-<div class="line"><a id="l00316" name="l00316"></a><span class="lineno">  316</span>                    0,</div>
-<div class="line"><a id="l00317" name="l00317"></a><span class="lineno">  317</span>                    0,</div>
-<div class="line"><a id="l00318" name="l00318"></a><span class="lineno">  318</span>                    0,</div>
-<div class="line"><a id="l00319" name="l00319"></a><span class="lineno">  319</span>                    0)</div>
-<div class="line"><a id="l00320" name="l00320"></a><span class="lineno">  320</span>                : <a class="code hl_function" href="namespaceGondwana_1_1Drawing.html#a6b8743455b186d888a346c497e7f1068">Spacing</a>.None,</div>
-<div class="line"><a id="l00321" name="l00321"></a><span class="lineno">  321</span>            includeOverhang); <span class="comment">// polygon uses base box; overhang impacts range, not shape</span></div>
-<div class="line"><a id="l00322" name="l00322"></a><span class="lineno">  322</span> </div>
-<div class="line"><a id="l00323" name="l00323"></a><span class="lineno">  323</span>        <span class="keywordtype">int</span> x = ohRect.X;</div>
-<div class="line"><a id="l00324" name="l00324"></a><span class="lineno">  324</span>        <span class="keywordtype">int</span> y = ohRect.Y;</div>
-<div class="line"><a id="l00325" name="l00325"></a><span class="lineno">  325</span> </div>
-<div class="line"><a id="l00326" name="l00326"></a><span class="lineno">  326</span>        <span class="comment">// Flat-top vertices from bounding box</span></div>
-<div class="line"><a id="l00327" name="l00327"></a><span class="lineno">  327</span>        <span class="keywordflow">return</span> <span class="keyword">new</span>[]</div>
-<div class="line"><a id="l00328" name="l00328"></a><span class="lineno">  328</span>        {</div>
-<div class="line"><a id="l00329" name="l00329"></a><span class="lineno">  329</span>            <span class="keyword">new</span> Point(x + <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a61e9c06ea9a85a5088a499df6458d276">W</a> / 4, y),</div>
-<div class="line"><a id="l00330" name="l00330"></a><span class="lineno">  330</span>            <span class="keyword">new</span> Point(x + 3 * <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a61e9c06ea9a85a5088a499df6458d276">W</a> / 4, y),</div>
-<div class="line"><a id="l00331" name="l00331"></a><span class="lineno">  331</span>            <span class="keyword">new</span> Point(x + <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a61e9c06ea9a85a5088a499df6458d276">W</a>, y + H / 2),</div>
-<div class="line"><a id="l00332" name="l00332"></a><span class="lineno">  332</span>            <span class="keyword">new</span> Point(x + 3 * <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a61e9c06ea9a85a5088a499df6458d276">W</a> / 4, y + H),</div>
-<div class="line"><a id="l00333" name="l00333"></a><span class="lineno">  333</span>            <span class="keyword">new</span> Point(x + <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a61e9c06ea9a85a5088a499df6458d276">W</a> / 4, y + H),</div>
-<div class="line"><a id="l00334" name="l00334"></a><span class="lineno">  334</span>            <span class="keyword">new</span> Point(x, y + H / 2)</div>
-<div class="line"><a id="l00335" name="l00335"></a><span class="lineno">  335</span>        };</div>
-<div class="line"><a id="l00336" name="l00336"></a><span class="lineno">  336</span>    }</div>
-<div class="line"><a id="l00337" name="l00337"></a><span class="lineno">  337</span> </div>
-<div class="line"><a id="l00338" name="l00338"></a><span class="lineno">  338</span>    <span class="keyword">private</span> <span class="keyword">static</span> <span class="keywordtype">bool</span> PointInPolygon(Point[] poly, Point p)</div>
-<div class="line"><a id="l00339" name="l00339"></a><span class="lineno">  339</span>    {</div>
-<div class="line"><a id="l00340" name="l00340"></a><span class="lineno">  340</span>        <span class="keywordtype">bool</span> inside = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00341" name="l00341"></a><span class="lineno">  341</span>        <span class="keywordtype">int</span> j = poly.Length - 1;</div>
-<div class="line"><a id="l00342" name="l00342"></a><span class="lineno">  342</span> </div>
-<div class="line"><a id="l00343" name="l00343"></a><span class="lineno">  343</span>        <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 0; i &lt; poly.Length; i++)</div>
-<div class="line"><a id="l00344" name="l00344"></a><span class="lineno">  344</span>        {</div>
-<div class="line"><a id="l00345" name="l00345"></a><span class="lineno">  345</span>            <span class="keywordtype">bool</span> intersect = ((poly[i].Y &gt; p.Y) != (poly[j].Y &gt; p.Y)) &amp;&amp;</div>
-<div class="line"><a id="l00346" name="l00346"></a><span class="lineno">  346</span>                             (p.X &lt; (poly[j].X - poly[i].X) * (p.Y - poly[i].Y) / (<span class="keywordtype">float</span>)(poly[j].Y - poly[i].Y) +</div>
-<div class="line"><a id="l00347" name="l00347"></a><span class="lineno">  347</span>                                 poly[i].X);</div>
-<div class="line"><a id="l00348" name="l00348"></a><span class="lineno">  348</span> </div>
-<div class="line"><a id="l00349" name="l00349"></a><span class="lineno">  349</span>            <span class="keywordflow">if</span> (intersect)</div>
-<div class="line"><a id="l00350" name="l00350"></a><span class="lineno">  350</span>                inside = !inside;</div>
-<div class="line"><a id="l00351" name="l00351"></a><span class="lineno">  351</span> </div>
-<div class="line"><a id="l00352" name="l00352"></a><span class="lineno">  352</span>            j = i;</div>
-<div class="line"><a id="l00353" name="l00353"></a><span class="lineno">  353</span>        }</div>
-<div class="line"><a id="l00354" name="l00354"></a><span class="lineno">  354</span> </div>
-<div class="line"><a id="l00355" name="l00355"></a><span class="lineno">  355</span>        <span class="keywordflow">return</span> inside;</div>
-<div class="line"><a id="l00356" name="l00356"></a><span class="lineno">  356</span>    }</div>
-<div class="line"><a id="l00357" name="l00357"></a><span class="lineno">  357</span> </div>
-<div class="line"><a id="l00358" name="l00358"></a><span class="lineno">  358</span><span class="preprocessor">    #endregion helpers</span></div>
-<div class="line"><a id="l00359" name="l00359"></a><span class="lineno">  359</span>}</div>
-<div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayerTile_html_a142c95716894c9150af7af6d2e5665dd"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayerTile.html#a142c95716894c9150af7af6d2e5665dd">Gondwana.Scenes.SceneLayerTile.GridCoordinatesAbs</a></div><div class="ttdeci">Point GridCoordinatesAbs</div><div class="ttdoc">Gets the absolute grid coordinates of this tile within its parent scene layer as integer values.</div><div class="ttdef"><b>Definition</b> <a href="SceneLayerTile_8cs_source.html#l00294">SceneLayerTile.cs:294</a></div></div>
-<div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayerTile_html_a2ab991bb04576369fca48dfeedf2776f"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayerTile.html#a2ab991bb04576369fca48dfeedf2776f">Gondwana.Scenes.SceneLayerTile.SceneLayer</a></div><div class="ttdeci">override SceneLayer SceneLayer</div><div class="ttdoc">Gets the parent scene layer that contains this tile.</div><div class="ttdef"><b>Definition</b> <a href="SceneLayerTile_8cs_source.html#l00313">SceneLayerTile.cs:313</a></div></div>
+<div class="line"><a id="l00306" name="l00306"></a><span class="lineno">  306</span>        var p = <span class="keyword">new</span> Point(</div>
+<div class="line"><a id="l00307" name="l00307"></a><span class="lineno">  307</span>            -originX + (<span class="keywordtype">int</span>)Math.Floor(col * (<a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a61e9c06ea9a85a5088a499df6458d276">W</a> * 0.75f)),</div>
+<div class="line"><a id="l00308" name="l00308"></a><span class="lineno">  308</span>            -originY + row * H + ((col &amp; 1) == 0 ? 0 : H / 2));</div>
+<div class="line"><a id="l00309" name="l00309"></a><span class="lineno">  309</span> </div>
+<div class="line"><a id="l00310" name="l00310"></a><span class="lineno">  310</span>        var rect = <span class="keyword">new</span> <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Direct_1_1Particles.html#af3fd14a7c01a388157964c14899f80a1ace9291906a4c3b042650b70d7f3b152e">Rectangle</a>(</div>
+<div class="line"><a id="l00311" name="l00311"></a><span class="lineno">  311</span>            p.X,</div>
+<div class="line"><a id="l00312" name="l00312"></a><span class="lineno">  312</span>            p.Y,</div>
+<div class="line"><a id="l00313" name="l00313"></a><span class="lineno">  313</span>            <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a61e9c06ea9a85a5088a499df6458d276">W</a>,</div>
+<div class="line"><a id="l00314" name="l00314"></a><span class="lineno">  314</span>            H);</div>
+<div class="line"><a id="l00315" name="l00315"></a><span class="lineno">  315</span> </div>
+<div class="line"><a id="l00316" name="l00316"></a><span class="lineno">  316</span>        var ohRect = TileBounds.ApplyOverhang(</div>
+<div class="line"><a id="l00317" name="l00317"></a><span class="lineno">  317</span>            rect,</div>
+<div class="line"><a id="l00318" name="l00318"></a><span class="lineno">  318</span>            includeOverhang</div>
+<div class="line"><a id="l00319" name="l00319"></a><span class="lineno">  319</span>                ? <span class="keyword">new</span> <a class="code hl_function" href="namespaceGondwana_1_1Drawing.html#a6b8743455b186d888a346c497e7f1068">Spacing</a>(</div>
+<div class="line"><a id="l00320" name="l00320"></a><span class="lineno">  320</span>                    0,</div>
+<div class="line"><a id="l00321" name="l00321"></a><span class="lineno">  321</span>                    0,</div>
+<div class="line"><a id="l00322" name="l00322"></a><span class="lineno">  322</span>                    0,</div>
+<div class="line"><a id="l00323" name="l00323"></a><span class="lineno">  323</span>                    0)</div>
+<div class="line"><a id="l00324" name="l00324"></a><span class="lineno">  324</span>                : <a class="code hl_function" href="namespaceGondwana_1_1Drawing.html#a6b8743455b186d888a346c497e7f1068">Spacing</a>.None,</div>
+<div class="line"><a id="l00325" name="l00325"></a><span class="lineno">  325</span>            includeOverhang); <span class="comment">// polygon uses base box; overhang impacts range, not shape</span></div>
+<div class="line"><a id="l00326" name="l00326"></a><span class="lineno">  326</span> </div>
+<div class="line"><a id="l00327" name="l00327"></a><span class="lineno">  327</span>        <span class="keywordtype">int</span> x = ohRect.X;</div>
+<div class="line"><a id="l00328" name="l00328"></a><span class="lineno">  328</span>        <span class="keywordtype">int</span> y = ohRect.Y;</div>
+<div class="line"><a id="l00329" name="l00329"></a><span class="lineno">  329</span> </div>
+<div class="line"><a id="l00330" name="l00330"></a><span class="lineno">  330</span>        <span class="comment">// Flat-top vertices from bounding box</span></div>
+<div class="line"><a id="l00331" name="l00331"></a><span class="lineno">  331</span>        <span class="keywordflow">return</span> <span class="keyword">new</span>[]</div>
+<div class="line"><a id="l00332" name="l00332"></a><span class="lineno">  332</span>        {</div>
+<div class="line"><a id="l00333" name="l00333"></a><span class="lineno">  333</span>            <span class="keyword">new</span> Point(x + <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a61e9c06ea9a85a5088a499df6458d276">W</a> / 4, y),</div>
+<div class="line"><a id="l00334" name="l00334"></a><span class="lineno">  334</span>            <span class="keyword">new</span> Point(x + 3 * <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a61e9c06ea9a85a5088a499df6458d276">W</a> / 4, y),</div>
+<div class="line"><a id="l00335" name="l00335"></a><span class="lineno">  335</span>            <span class="keyword">new</span> Point(x + <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a61e9c06ea9a85a5088a499df6458d276">W</a>, y + H / 2),</div>
+<div class="line"><a id="l00336" name="l00336"></a><span class="lineno">  336</span>            <span class="keyword">new</span> Point(x + 3 * <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a61e9c06ea9a85a5088a499df6458d276">W</a> / 4, y + H),</div>
+<div class="line"><a id="l00337" name="l00337"></a><span class="lineno">  337</span>            <span class="keyword">new</span> Point(x + <a class="code hl_enumvalue" href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5a61e9c06ea9a85a5088a499df6458d276">W</a> / 4, y + H),</div>
+<div class="line"><a id="l00338" name="l00338"></a><span class="lineno">  338</span>            <span class="keyword">new</span> Point(x, y + H / 2)</div>
+<div class="line"><a id="l00339" name="l00339"></a><span class="lineno">  339</span>        };</div>
+<div class="line"><a id="l00340" name="l00340"></a><span class="lineno">  340</span>    }</div>
+<div class="line"><a id="l00341" name="l00341"></a><span class="lineno">  341</span> </div>
+<div class="line"><a id="l00342" name="l00342"></a><span class="lineno">  342</span>    <span class="keyword">private</span> <span class="keyword">static</span> <span class="keywordtype">bool</span> PointInPolygon(Point[] poly, Point p)</div>
+<div class="line"><a id="l00343" name="l00343"></a><span class="lineno">  343</span>    {</div>
+<div class="line"><a id="l00344" name="l00344"></a><span class="lineno">  344</span>        <span class="keywordtype">bool</span> inside = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00345" name="l00345"></a><span class="lineno">  345</span>        <span class="keywordtype">int</span> j = poly.Length - 1;</div>
+<div class="line"><a id="l00346" name="l00346"></a><span class="lineno">  346</span> </div>
+<div class="line"><a id="l00347" name="l00347"></a><span class="lineno">  347</span>        <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 0; i &lt; poly.Length; i++)</div>
+<div class="line"><a id="l00348" name="l00348"></a><span class="lineno">  348</span>        {</div>
+<div class="line"><a id="l00349" name="l00349"></a><span class="lineno">  349</span>            <span class="keywordtype">bool</span> intersect = ((poly[i].Y &gt; p.Y) != (poly[j].Y &gt; p.Y)) &amp;&amp;</div>
+<div class="line"><a id="l00350" name="l00350"></a><span class="lineno">  350</span>                             (p.X &lt; (poly[j].X - poly[i].X) * (p.Y - poly[i].Y) / (<span class="keywordtype">float</span>)(poly[j].Y - poly[i].Y) +</div>
+<div class="line"><a id="l00351" name="l00351"></a><span class="lineno">  351</span>                                 poly[i].X);</div>
+<div class="line"><a id="l00352" name="l00352"></a><span class="lineno">  352</span> </div>
+<div class="line"><a id="l00353" name="l00353"></a><span class="lineno">  353</span>            <span class="keywordflow">if</span> (intersect)</div>
+<div class="line"><a id="l00354" name="l00354"></a><span class="lineno">  354</span>                inside = !inside;</div>
+<div class="line"><a id="l00355" name="l00355"></a><span class="lineno">  355</span> </div>
+<div class="line"><a id="l00356" name="l00356"></a><span class="lineno">  356</span>            j = i;</div>
+<div class="line"><a id="l00357" name="l00357"></a><span class="lineno">  357</span>        }</div>
+<div class="line"><a id="l00358" name="l00358"></a><span class="lineno">  358</span> </div>
+<div class="line"><a id="l00359" name="l00359"></a><span class="lineno">  359</span>        <span class="keywordflow">return</span> inside;</div>
+<div class="line"><a id="l00360" name="l00360"></a><span class="lineno">  360</span>    }</div>
+<div class="line"><a id="l00361" name="l00361"></a><span class="lineno">  361</span> </div>
+<div class="line"><a id="l00362" name="l00362"></a><span class="lineno">  362</span><span class="preprocessor">    #endregion helpers</span></div>
+<div class="line"><a id="l00363" name="l00363"></a><span class="lineno">  363</span>}</div>
+<div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayerTile_html_a142c95716894c9150af7af6d2e5665dd"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayerTile.html#a142c95716894c9150af7af6d2e5665dd">Gondwana.Scenes.SceneLayerTile.GridCoordinatesAbs</a></div><div class="ttdeci">Point GridCoordinatesAbs</div><div class="ttdoc">Gets the absolute grid coordinates of this tile within its parent scene layer as integer values.</div><div class="ttdef"><b>Definition</b> <a href="SceneLayerTile_8cs_source.html#l00311">SceneLayerTile.cs:311</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayerTile_html_a2ab991bb04576369fca48dfeedf2776f"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayerTile.html#a2ab991bb04576369fca48dfeedf2776f">Gondwana.Scenes.SceneLayerTile.SceneLayer</a></div><div class="ttdeci">override SceneLayer SceneLayer</div><div class="ttdoc">Gets the parent scene layer that contains this tile.</div><div class="ttdef"><b>Definition</b> <a href="SceneLayerTile_8cs_source.html#l00330">SceneLayerTile.cs:330</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_a21f256bf1956f7cbf867049dee1d182f"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#a21f256bf1956f7cbf867049dee1d182f">Gondwana.Scenes.SceneLayer.OriginPx</a></div><div class="ttdeci">Point OriginPx</div><div class="ttdoc">Gets or sets the world-space pixel origin of this layer&#39;s (0,0) tile position.</div><div class="ttdef"><b>Definition</b> <a href="SceneLayer_8cs_source.html#l00626">SceneLayer.cs:627</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_a69e78c0da41b8b9f48092fcac16a0959"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#a69e78c0da41b8b9f48092fcac16a0959">Gondwana.Scenes.SceneLayer.TileHeight</a></div><div class="ttdeci">int TileHeight</div><div class="ttdoc">Gets or sets the height of each tile in this layer, measured in pixels.</div><div class="ttdef"><b>Definition</b> <a href="SceneLayer_8cs_source.html#l00388">SceneLayer.cs:389</a></div></div>
+<div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_a8d22137c0868c81e903c832449ed37a9"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#a8d22137c0868c81e903c832449ed37a9">Gondwana.Scenes.SceneLayer.ResolveWrappedTile</a></div><div class="ttdeci">SceneLayerTile? ResolveWrappedTile(int column, int row)</div><div class="ttdoc">Resolves a virtual grid cell to its canonical tile. Only enabled axes wrap; an out-of-range disabled ...</div><div class="ttdef"><b>Definition</b> <a href="SceneLayer_8cs_source.html#l00808">SceneLayer.cs:808</a></div></div>
 <div class="ttc" id="aclassGondwana_1_1Scenes_1_1SceneLayer_html_ac678abad69fa8586f5fd16e1b9da3862"><div class="ttname"><a href="classGondwana_1_1Scenes_1_1SceneLayer.html#ac678abad69fa8586f5fd16e1b9da3862">Gondwana.Scenes.SceneLayer.TileWidth</a></div><div class="ttdeci">int TileWidth</div><div class="ttdoc">Gets or sets the width of each tile in this layer, measured in pixels.</div><div class="ttdef"><b>Definition</b> <a href="SceneLayer_8cs_source.html#l00416">SceneLayer.cs:417</a></div></div>
 <div class="ttc" id="anamespaceGondwana_1_1Drawing_1_1Coordinates_html"><div class="ttname"><a href="namespaceGondwana_1_1Drawing_1_1Coordinates.html">Gondwana.Drawing.Coordinates</a></div><div class="ttdef"><b>Definition</b> <a href="CardinalDirections_8cs_source.html#l00001">CardinalDirections.cs:1</a></div></div>
 <div class="ttc" id="anamespaceGondwana_1_1Drawing_1_1Coordinates_html_aa6e576eaf3606eeb09ed97f167eba7c5"><div class="ttname"><a href="namespaceGondwana_1_1Drawing_1_1Coordinates.html#aa6e576eaf3606eeb09ed97f167eba7c5">Gondwana.Drawing.Coordinates.CardinalDirections</a></div><div class="ttdeci">CardinalDirections</div><div class="ttdoc">Represents the eight cardinal and intercardinal directions of the compass.</div><div class="ttdef"><b>Definition</b> <a href="CardinalDirections_8cs_source.html#l00006">CardinalDirections.cs:7</a></div></div>
