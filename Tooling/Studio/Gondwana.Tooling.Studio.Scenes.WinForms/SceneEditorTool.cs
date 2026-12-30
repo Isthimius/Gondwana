@@ -7,5 +7,6 @@ internal enum SceneEditorTool
     Erase,
     RectanglePaint,
     RectangleErase,
-    Fill
+    Fill,
+    Navigation
 }

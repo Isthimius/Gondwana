@@ -85,6 +85,7 @@ Each `SceneEditorControl` owns a nested DockPanelSuite workspace with:
 - **Scene structure** — scene/layer navigation, layer add/remove commands, and
   preview-only visibility checkboxes for individual layers or the entire scene.
 - **Scene preview** — definition-driven composition and tile selection.
+- **Navigation** — walkability, costs, reachability and route previews for the active layer.
 - **Tilesheets** — the shared GANI/GSCN tilesheet and region browser, with a
   numbered thumbnail grid for frame selection and assignment.
 - **Animations** — physical GANI sources, animation-key members, and a horizontal strip of the selected cycle’s frames.
@@ -106,6 +107,18 @@ The same menu restores the outer **Working directory** window. Reopened inner
 panes return to their previous split/tab group for the current document.
 
 Layouts, including hidden panes, persist per editor type and entry application.
+
+## Navigation
+
+Choose **Select** in **Scene preview**, click a cell, and choose **Set start** in **Navigation**.
+Repeat with **Set goal** for the destination. The pane shows step count and total cost.
+**Show reachability** highlights cells isolated from the start. These checks leave the document unchanged.
+
+**Block**, **Allow** and **Set cost** paint one property at a time. Use **Apply to selection**
+for a rectangle or **Use brush** for a drag stroke. One undo reverses the entire operation.
+**Inherit defaults** removes the selected cells' navigation overrides and preserves artwork.
+See [Navigation in Studio](https://github.com/Isthimius/Gondwana/wiki/Navigation-in-Studio)
+for a worked example and the overlay legend.
 
 ## Sparse tile editing
 

@@ -70,6 +70,9 @@ public static class TilesheetDefinitionValidator
                 label,
                 errors);
 
+            if (region.Navigation?.GetValidationError() is { } regionError)
+                errors.Add($"{label}: {regionError}");
+
             if (!Enum.IsDefined(region.CollisionType))
                 errors.Add($"{label}: unknown collision type.");
 
@@ -90,6 +93,9 @@ public static class TilesheetDefinitionValidator
 
                 if (frame.XTile < 0 || frame.YTile < 0 || frame.XTile >= columns || frame.YTile >= rows)
                     errors.Add($"{frameLabel}: coordinates are outside the frame grid.");
+
+                if (frame.Navigation?.GetValidationError() is { } frameError)
+                    errors.Add($"{frameLabel}: {frameError}");
 
                 if (frame.CollisionAdjust is { } adjust)
                     CheckCollision(

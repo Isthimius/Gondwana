@@ -1,4 +1,4 @@
-A `.gts` file is a **Gondwana Tilesheet definition**. It stores the information Gondwana needs to reconstruct a [`Tilesheet`](Tilesheets): the image source, regions, frame geometry, rendering metadata, and collision metadata.
+A `.gts` file is a **Gondwana Tilesheet definition**. Gondwana reconstructs a [`Tilesheet`](Tilesheets) using the image source, regions, frame geometry, rendering metadata, collision settings and navigation defaults in this file.
 
 Game code accesses this serializer through `Engine.Instance.Serializers.Tilesheets`.
 The direct `.Instance` examples below also support independent authoring tools without
@@ -91,6 +91,7 @@ The image pixels are normally stored somewhere else. A `.gts` file points to a l
 - [Saving runtime tilesheets](#saving-runtime-tilesheets)
 - [Bitmap and stream-backed tilesheets](#bitmap-and-stream-backed-tilesheets)
 - [Collision inheritance](#collision-inheritance)
+- [Navigation defaults](#navigation-defaults)
 - [Inter-tile spacing and trailing margins](#inter-tile-spacing-and-trailing-margins)
 - [Common mistakes](#common-mistakes)
 
@@ -118,7 +119,7 @@ The root `TilesheetDefinition` contains:
 | --- | --- |
 | `Name` | The logical tilesheet name used when the runtime object is created. |
 | `Image` | A loose image path or an `AssetsFile` image reference. |
-| `Regions` | The source areas, grid geometry, overhang, and collision metadata. |
+| `Regions` | The source areas, grid geometry, overhang, collision settings, and navigation defaults. |
 | `Mask` | Optional RGBA color-key mask and tolerance. |
 | `PremultiplyAlpha` | Whether the source image should be premultiplied when loaded. |
 | `Source` | Provenance describing where the definition itself came from. |
@@ -132,7 +133,8 @@ Each `TilesheetRegionDefinition` stores:
 - `RegionMargin`
 - `Overhang`
 - the region defaults for `CollisionAdjust` and `CollisionType`
-- zero-based frame coordinates and optional frame collision overrides
+- optional `Navigation` defaults
+- zero-based frame coordinates and optional collision and navigation overrides
 
 For an explanation of the geometry properties, see **[[Tilesheets]]**.
 
@@ -475,6 +477,46 @@ The runtime serializer writes every valid frame coordinate. Inherited frames omi
 `CollisionType` follows the same rule independently. An omitted frame type inherits the region’s type. An explicit `TileCollisionType.None` disables collision for that frame, even when the region is blocking. See [per-frame overrides](Tilesheets#per-frame-collision-overrides).
 
 Older `.gts` files without `Frames` or collision metadata remain valid. Missing collections are treated as empty, and missing collision values use their zero-value defaults.
+
+## Navigation defaults
+
+A region or a frame can include an optional `Navigation` object. Each property inherits independently.
+An explicit value stays fixed if its parent changes, even when it originally matched that parent.
+
+| Property | Engine default | Meaning |
+| --- | --- | --- |
+| `Terrain` | Empty string | A name such as `Road` or `Forest` that a movement profile can use. |
+| `Walkable` | `true` | Whether this cell normally permits movement. |
+| `TraversalCost` | `1` | Base cost to enter the cell. Use 1 through `NavigationGrid.MaximumTraversalCost`. |
+| `Entry` | `All` | Sides a unit can enter through. |
+| `Exit` | `All` | Sides a unit can leave through. |
+
+For a one-way bridge running west to east, put these settings on the bridge frame.
+
+```json
+{
+  "XTile": 1,
+  "YTile": 0,
+  "Navigation": {
+    "Terrain": "Bridge",
+    "Walkable": true,
+    "Entry": "W",
+    "Exit": "E"
+  }
+}
+```
+
+The frame inherits its region's traversal cost. Both direction fields accept `None`, `All`,
+or comma-separated compass names such as `"N, S"`. The directions are relative to the
+layer grid. Rotating artwork leaves them unchanged. A step must be allowed at both ends,
+and the layer's coordinate system decides which neighbors exist.
+
+In the GTS editor, expand **Navigation** under **Region** or **Frame**. A blank property
+inherits the value shown in its help text. Clear just one field to restore that part of the
+inheritance. Navigation and collision settings are independent.
+
+See [runtime navigation settings](Tilesheets#navigation-settings),
+[scene overrides](GSCN-Files#navigation-overrides) and [[Navigation in Studio]].
 
 ## Common mistakes
 

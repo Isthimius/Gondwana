@@ -120,6 +120,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         [
             "Scene structure",
             "Scene preview",
+            "Navigation",
             "Tilesheets",
             "Animations",
             "Sprites",
@@ -615,6 +616,8 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             new ScenePreviewHost(_preview),
             BuildPreviewToolbar());
 
+        var navigation = _workspace.AddPane("navigation", "Navigation", BuildNavigationPane());
+
         var gts = _workspace.AddPane(
             "gts-sources",
             "Tilesheets",
@@ -678,6 +681,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                  {
                      structure,
                      preview,
+                     navigation,
                      gts,
                      animations,
                      sprites,
@@ -704,6 +708,11 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             sprites.Show(gts.Pane, null);
             // Retain the Tilesheets tab as the initial active source pane.
             gts.Show(gts.Pane, null);
+        });
+        _workspace.Place(navigation, () =>
+        {
+            navigation.Show(layerProperties.Pane, null);
+            layerProperties.Show(layerProperties.Pane, null);
         });
         _workspace.Place(validation, () => validation.Show(selectionProperties.Pane, DockAlignment.Bottom, .28));
         _workspace.Place(selectionPreview, () => selectionPreview.Show(animations.Pane, DockAlignment.Right, .5));
@@ -739,6 +748,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                     SceneEditorTool.RectanglePaint => "Draw block",
                     SceneEditorTool.RectangleErase => "Erase block",
                     SceneEditorTool.Fill => "Flood fill",
+                    SceneEditorTool.Navigation => "Paint navigation settings on the active layer",
                     _ => "Erase"
                 }
             };
@@ -750,6 +760,13 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
                 ClearMultiSelection();
                 ActiveTool = tool;
                 _preview.RequireSelectedLayer = tool != SceneEditorTool.Select;
+                _preview.PaintingNavigation = tool == SceneEditorTool.Navigation;
+
+                if (tool == SceneEditorTool.Navigation)
+                {
+                    ShowPane("Navigation");
+                    _showNavigation.Checked = true;
+                }
 
                 foreach (var (mode, item) in _toolButtons)
                     item.Checked = mode == tool;
@@ -1438,6 +1455,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             (int)_tileX.Value,
             (int)_tileY.Value);
         UpdateSpriteSourceCommands();
+        UpdateNavigationCell();
     }
 
     private void SetActiveLayer(SceneLayerDefinition? layer)
@@ -1446,6 +1464,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             return;
 
         _selectedLayer = layer;
+        ClearRoute();
         _layerProperties.SelectedObject = layer is null ? null : new ScenePropertyView(Document, layer, this);
     }
 
@@ -1837,6 +1856,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
             (int)_tileX.Value,
             (int)_tileY.Value);
 
+        RefreshNavigation();
         InvalidateSpriteOwners();
     }
 
@@ -1898,6 +1918,7 @@ public sealed partial class SceneEditorControl : UserControl, IEditorStatusSourc
         if (changes.Tiles.Count > 0)
         {
             UpdateSelectionDisplay();
+            RefreshNavigation();
 
             if (_structureSpriteSelection is null)
                 _selectionProperties.Refresh();

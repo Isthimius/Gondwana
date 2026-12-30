@@ -164,7 +164,8 @@ public sealed class PropertyHelpTests
             new[]
             {
                 "Name", "Area", "TileSize", "RegionMargin", "Overhang",
-                "TilePadding", "CollisionType", "CollisionAdjust"
+                "TilePadding", "CollisionType", "CollisionAdjust",
+                "Terrain", "Walkable", "TraversalCost", "Entry", "Exit"
             },
             properties.Cast<PropertyDescriptor>().Select(property => property.Name));
 
@@ -183,8 +184,18 @@ public sealed class PropertyHelpTests
         Assert.Equal("Collision", frameProperties["CollisionAdjust mode"]!.Category);
         Assert.Equal("Collision", frameProperties["Left"]!.Category);
 
+        foreach (string name in new[] { "Terrain", "Walkable", "TraversalCost", "Entry", "Exit" })
+        {
+            Assert.Equal("Navigation", properties[name]!.Category);
+            Assert.Equal("Navigation", frameProperties[name]!.Category);
+        }
+
         Assert.Equal(
-            new[] { "XTile", "YTile", "CollisionAdjust mode", "CollisionType", "Top", "Right", "Bottom", "Left" },
+            new[]
+            {
+                "XTile", "YTile", "CollisionAdjust mode", "CollisionType", "Top", "Right", "Bottom", "Left",
+                "Terrain", "Walkable", "TraversalCost", "Entry", "Exit"
+            },
             frameProperties.Cast<PropertyDescriptor>().Select(property => property.Name));
     }
 

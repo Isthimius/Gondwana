@@ -98,7 +98,7 @@ public sealed class Tilesheet : IDisposable
 
     /// <summary>
     /// Creates a tilesheet from another tilesheet's metadata while loading a replacement image.
-    /// Region and per-frame collision metadata are copied.
+    /// Region and per-frame collision and navigation metadata are copied.
     /// </summary>
     /// <param name="baseSheet">The tilesheet whose definition is copied.</param>
     /// <param name="name">The name of the new tilesheet.</param>
@@ -127,11 +127,15 @@ public sealed class Tilesheet : IDisposable
                 region.Overhang,
                 region.CollisionAdjust,
                 region.CollisionType);
+            copiedRegion.Navigation = region.Navigation;
 
             for (int y = 0; y < region.Rows; y++)
             {
                 for (int x = 0; x < region.Columns; x++)
                 {
+                    if (region.GetFrameNavigationOverride(x, y) is { } navigation)
+                        copiedRegion.SetFrameNavigation(x, y, navigation);
+
                     if (region.TryGetFrameCollisionAdjustOverride(
                             x,
                             y,

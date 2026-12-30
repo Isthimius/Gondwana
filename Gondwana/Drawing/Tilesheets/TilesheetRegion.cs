@@ -1,4 +1,5 @@
 using System.Drawing;
+using Gondwana.Navigation;
 using Gondwana.Physics.Collisions;
 using Gondwana.SkiaSharp;
 using SkiaSharp;
@@ -18,6 +19,8 @@ public sealed class TilesheetRegion : IDisposable
     private TilesheetRegionSlice?[,]? _tileCache;
     private readonly Dictionary<(int x, int y), CollisionAdjust> _frameCollisionAdjustments = [];
     private readonly Dictionary<(int x, int y), TileCollisionType> _frameCollisionTypes = [];
+    private readonly Dictionary<(int x, int y), FrameNavigation> _frameNavigation = [];
+    private NavigationSettings _defaultNavigation = NavigationSettings.Resolve(null, null, null);
     private CollisionAdjust _collisionAdjust = Gondwana.Physics.Collisions.CollisionAdjust.None;
     private TileCollisionType _collisionType = TileCollisionType.None;
     private bool _disposed;
@@ -155,6 +158,72 @@ public sealed class TilesheetRegion : IDisposable
             ThrowIfDisposed();
             _collisionType = value;
         }
+    }
+
+    // Routes visit the same terrain many times. Resolve inherited settings when
+    // authors change them, keeping just the explicit values for serialization.
+    private readonly record struct FrameNavigation(NavigationSettings Overrides, NavigationSettings Effective);
+
+    /// <summary>Optional navigation defaults for every frame in the region.</summary>
+    public NavigationSettings? Navigation
+    {
+        get;
+        set
+        {
+            ThrowIfDisposed();
+            value?.ThrowIfInvalid();
+            field = value;
+            _defaultNavigation = NavigationSettings.Resolve(null, null, value);
+
+            foreach (var key in _frameNavigation.Keys.ToArray())
+            {
+                var overrides = _frameNavigation[key].Overrides;
+                _frameNavigation[key] = ResolveFrameNavigation(overrides);
+            }
+        }
+    }
+
+    private FrameNavigation ResolveFrameNavigation(NavigationSettings settings) =>
+        new(settings, NavigationSettings.Resolve(null, settings, Navigation));
+
+    internal NavigationSettings GetFrameNavigation(int x, int y)
+    {
+        ThrowIfDisposed();
+        return _frameNavigation.TryGetValue((x, y), out var frame) ? frame.Effective : _defaultNavigation;
+    }
+
+    /// <summary>Looks up only the settings supplied on a frame, before applying region defaults.</summary>
+    /// <param name="x">Frame column.</param>
+    /// <param name="y">Frame row.</param>
+    /// <returns>Explicit frame settings, or null for an inherited frame.</returns>
+    public NavigationSettings? GetFrameNavigationOverride(int x, int y)
+    {
+        ThrowIfDisposed();
+        return _frameNavigation.TryGetValue((x, y), out var frame) ? frame.Overrides : null;
+    }
+
+    /// <summary>Replaces the navigation overrides for one frame.</summary>
+    /// <param name="x">Frame column.</param>
+    /// <param name="y">Frame row.</param>
+    /// <param name="settings">Explicit frame settings, or null to restore inheritance.</param>
+    public void SetFrameNavigation(int x, int y, NavigationSettings? settings)
+    {
+        ThrowIfDisposed();
+
+        if (_tileCache is null)
+            BuildTileCache();
+
+        if (!IsFrameCoordinateValid(x, y))
+            throw new ArgumentOutOfRangeException(nameof(x), $"Frame ({x}, {y}) is outside region '{Name}'.");
+
+        if (settings is null)
+        {
+            _frameNavigation.Remove((x, y));
+            return;
+        }
+
+        settings.ThrowIfInvalid();
+        _frameNavigation[(x, y)] = ResolveFrameNavigation(settings);
     }
 
     /// <summary>
@@ -492,7 +561,7 @@ public sealed class TilesheetRegion : IDisposable
     }
 
     /// <summary>
-    /// Builds the internal image/cache slices while preserving frame collision overrides.
+    /// Builds the internal image/cache slices while preserving valid frame metadata.
     /// </summary>
     internal void BuildTileCache()
     {
@@ -537,6 +606,13 @@ public sealed class TilesheetRegion : IDisposable
 
         PruneFrameCollisionAdjustments(xTiles, yTiles);
         PruneFrameCollisionTypes(xTiles, yTiles);
+
+        foreach (var key in _frameNavigation.Keys.ToArray())
+        {
+            if (key.x >= xTiles || key.y >= yTiles)
+                _frameNavigation.Remove(key);
+        }
+
         _tileCache = new TilesheetRegionSlice?[xTiles, yTiles];
 
         var regionArea = Area;
@@ -696,5 +772,6 @@ public sealed class TilesheetRegion : IDisposable
         ClearTileCache();
         _frameCollisionAdjustments.Clear();
         _frameCollisionTypes.Clear();
+        _frameNavigation.Clear();
     }
 }

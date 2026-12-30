@@ -614,6 +614,7 @@ public sealed partial class SceneEditorTests
                 Assert.Equal(
                     [
                         "Animations",
+                        "Navigation",
                         "Paint source preview",
                         "Scene Layer properties",
                         "Scene preview",

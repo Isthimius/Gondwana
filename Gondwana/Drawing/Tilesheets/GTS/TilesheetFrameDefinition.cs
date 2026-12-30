@@ -1,9 +1,10 @@
+using Gondwana.Navigation;
 using Gondwana.Physics.Collisions;
 
 namespace Gondwana.Drawing.Tilesheets.GTS;
 
 /// <summary>
-/// Defines collision metadata for one frame in a tilesheet region.
+/// Defines collision and navigation metadata for one frame in a tilesheet region.
 /// </summary>
 public sealed class TilesheetFrameDefinition
 {
@@ -29,4 +30,7 @@ public sealed class TilesheetFrameDefinition
     /// disables collision for this frame.
     /// </summary>
     public TileCollisionType? CollisionType { get; set; }
+
+    /// <summary>Optional navigation overrides. Omitted properties inherit the region values.</summary>
+    public NavigationSettings? Navigation { get; set; }
 }

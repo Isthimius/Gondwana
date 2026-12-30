@@ -89,11 +89,15 @@ internal static class TilesheetFactory
                     region.Overhang,
                     region.CollisionAdjust,
                     region.CollisionType);
+                runtimeRegion.Navigation = region.Navigation;
 
                 // A missing frame value inherits the region default. A present value is
                 // an explicit override, even when it currently equals that default.
                 foreach (var frame in region.Frames ?? [])
                 {
+                    if (frame.Navigation is { } navigation)
+                        runtimeRegion.SetFrameNavigation(frame.XTile, frame.YTile, navigation);
+
                     if (frame.CollisionAdjust is { } adjust)
                     {
                         runtimeRegion.SetFrameCollisionAdjust(

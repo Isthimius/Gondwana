@@ -65,7 +65,7 @@ Use **column and row** coordinates on the layer. Cameras, zoom and screen pixels
 - Hex layers always have six possible directions. Each step changes either coordinate by at most one, so the larger coordinate distance is a safe lower bound.
 - On wrapping axes the estimate considers the shorter distance across the seam. Use canonical coordinates for endpoints. The usual [[SceneLayer Wrapping]] dimension constraints apply.
 
-A grid starts open with unit costs. Pass costs between one and `NavigationGrid.MaximumTraversalCost` (which reserves space for summing diagonal steps) and use `SetWalkable` to block a cell. Set it back to true when the door opens. Queries read the latest rules, while existing results keep their original waypoints. Use `CanStep` to check the next edge again. Make edits between searches on the simulation thread.
+A standalone grid starts open with unit costs. Pass costs between one and `NavigationGrid.MaximumTraversalCost` (which reserves space for summing diagonal steps) and use `SetWalkable` to block a cell. Set it back to true when the door opens. Queries read the latest rules, while existing results keep their original waypoints. Use `CanStep` to check the next edge again. Make edits between searches on the simulation thread.
 
 The grid describes which cells a unit can occupy. Movement, collision response and the size of a particular sprite are separate concerns. For a wide unit, block cells that leave insufficient clearance. See [[Coordinate Systems]], [[Movement and Controllers]] and [[Collision Detection]].
 
@@ -125,3 +125,19 @@ double remaining = field.GetDistance(start);
 Every unit with the same destination and rules can reuse the field. At the goal, the distance is zero. An unreachable tile has infinite distance. Neither has a next step. A field is a snapshot. Rebuild it after terrain, doors, wrapping, profiles or callback inputs change. For a change through the grid's own setters, `map.Version` can help decide when to rebuild.
 
 See [NavigationGrid.Queries.cs](https://github.com/Isthimius/Gondwana/blob/master/Gondwana/Navigation/NavigationGrid.Queries.cs) for the two queue types. A priority queue visits cheaper routes first. A regular first-in, first-out queue is enough when each move counts as one step.
+
+## Use terrain authored in Studio
+
+Open [[Navigation in Studio]] to paint a route. A layer grid reads the current cell, frame and region settings as it searches. Assets with no navigation metadata still start open at cost one. A new runtime override only affects that grid.
+
+```csharp
+var grid = new NavigationGrid(groundLayer);
+var door = new Point(3, 2);
+
+grid.SetWalkable(door, false);  // Close it for this grid.
+grid.SetSettings(door, null);   // Restore its authored rules.
+```
+
+`GetSettings` returns the combined settings. `SetSettings` replaces the runtime overrides for one cell. `SetWalkable`, `SetTraversalCost` and `SetTerrain` each change one property, so the remaining properties keep following the artwork. To change the placement itself for a scene save, edit `groundLayer[door]!.Navigation` instead.
+
+For a one-way bridge, give its cell a west entry and an east exit. Both squares bordering a step must allow it. Travelling east requires permission to leave the origin through its east side and enter the next cell through its west side. Directions refer to the grid and remain independent of how the artwork is drawn. See [[GTS Files]] and [[GSCN Files]].
