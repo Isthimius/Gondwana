@@ -352,6 +352,8 @@ var hierarchy =
     [ "Gondwana.Navigation.NavigationGrid", "classGondwana_1_1Navigation_1_1NavigationGrid.html", null ],
     [ "Gondwana.Navigation.NavigationPath", "classGondwana_1_1Navigation_1_1NavigationPath.html", null ],
     [ "Gondwana.Navigation.NavigationProfile", "classGondwana_1_1Navigation_1_1NavigationProfile.html", null ],
+    [ "Gondwana.Navigation.NavigationProfileRegistry", "classGondwana_1_1Navigation_1_1NavigationProfileRegistry.html", null ],
+    [ "Gondwana.Scenes.GSCN.NavigationTerrainRuleDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1NavigationTerrainRuleDefinition.html", null ],
     [ "OpenGlControlBase", null, [
       [ "Gondwana.Avalonia.Rendering.AvaloniaGpuRenderSurfaceControl", "classGondwana_1_1Avalonia_1_1Rendering_1_1AvaloniaGpuRenderSurfaceControl.html", null ]
     ] ],
@@ -381,6 +383,7 @@ var hierarchy =
     [ "Gondwana.Scenes.GSCN.SceneLayerDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html", null ],
     [ "Gondwana.Scenes.GSCN.SceneLayerTileDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerTileDefinition.html", null ],
     [ "Gondwana.Scenes.SceneManager", "classGondwana_1_1Scenes_1_1SceneManager.html", null ],
+    [ "Gondwana.Scenes.GSCN.SceneNavigationProfileDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneNavigationProfileDefinition.html", null ],
     [ "Gondwana.Scenes.GSCN.SceneSpriteSourceDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneSpriteSourceDefinition.html", null ],
     [ "Gondwana.Scenes.GSCN.SceneTilesheetSourceDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneTilesheetSourceDefinition.html", null ],
     [ "Gondwana.Physics.Movement.Scripted.ScriptedMovement", "structGondwana_1_1Physics_1_1Movement_1_1Scripted_1_1ScriptedMovement.html", null ],

@@ -21,6 +21,8 @@ var classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition =
     [ "Frame", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a776dedcb3b3b77513bf4f6362619d2b5", null ],
     [ "FrameSpecified", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a5cd87f5ff00208b4229db190c5c3789d", null ],
     [ "HorizAlign", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a1fa5def58221a4284a9e7fd87b4c275d", null ],
+    [ "NavigationProfileName", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#ac797430359a362ab7f3489780aa2e85d", null ],
+    [ "NavigationProfileNameSpecified", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#ae366f9abda2b8b2d446ab84394f310bf", null ],
     [ "NudgeX", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#aef113e5e58039614908c2d6201d471d2", null ],
     [ "NudgeY", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a8684ac0c3f8be12bc1ac1567ccb6ce33", null ],
     [ "RenderSize", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html#a92db89a9c58c90157b863aff07c2e108", null ],

@@ -144,6 +144,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a0786f02005a6fa9358a26bcfe30b5144"><td class="mdescLeft">&#160;</td><td class="mdescRight">Applies a world-pixel translation without rebuilding the absolute position from an integer rectangle, preserving fractional coordinates on the other axis.  <br /></td></tr>
 <tr class="memitem:a4e8330739bf50c5672420653fae7802b" id="r_a4e8330739bf50c5672420653fae7802b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4e8330739bf50c5672420653fae7802b">CancelVelocityComponent</a> (bool cancelX, bool cancelY)</td></tr>
 <tr class="memdesc:a4e8330739bf50c5672420653fae7802b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Clears the requested horizontal and vertical velocity components.  <br /></td></tr>
+<tr class="memitem:ac62b3da979d64b68d4df54cace442016" id="r_ac62b3da979d64b68d4df54cace442016"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac62b3da979d64b68d4df54cace442016">SetNavigationProfile</a> (string? name)</td></tr>
+<tr class="memdesc:ac62b3da979d64b68d4df54cace442016"><td class="mdescLeft">&#160;</td><td class="mdescRight">Chooses the scene profile for future navigation commands. A trip already underway keeps its original rules, including for any detours.  <br /></td></tr>
 <tr class="memitem:aa3c760f6aeae24f2a907da2f254cc84a" id="r_aa3c760f6aeae24f2a907da2f254cc84a"><td class="memItemLeft" align="right" valign="top">override void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa3c760f6aeae24f2a907da2f254cc84a">Dispose</a> ()</td></tr>
 <tr class="memdesc:aa3c760f6aeae24f2a907da2f254cc84a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Releases the resources owned by this instance.  <br /></td></tr>
 <tr class="memitem:a64553874904dcff4bb976658aa997f87" id="r_a64553874904dcff4bb976658aa997f87"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a64553874904dcff4bb976658aa997f87">StartJiggle</a> (float intensityX=2f, float intensityY=2f, float speed=8f, float durationSeconds=0.25f, bool loop=false, bool affectsScale=false, float scaleIntensity=0.02f, bool decay=true)</td></tr>
@@ -197,6 +199,10 @@ Properties</h2></td></tr>
 <tr class="memdesc:ad51f3c64b3ddff553d2366a7ad1634e2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the axis-aligned world-pixel bounds enclosing the rotated sprite.  <br /></td></tr>
 <tr class="memitem:a3fcf8c4787dc72a87346f30983c3264f" id="r_a3fcf8c4787dc72a87346f30983c3264f"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Physics_1_1Movement_1_1MovementController.html">MovementController</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3fcf8c4787dc72a87346f30983c3264f">Movement</a> = null!<code> [get]</code></td></tr>
 <tr class="memdesc:a3fcf8c4787dc72a87346f30983c3264f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the controller that manages sprite movement.  <br /></td></tr>
+<tr class="memitem:a9bfbdb54e6f711e2a26a3fd400abf66f" id="r_a9bfbdb54e6f711e2a26a3fd400abf66f"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9bfbdb54e6f711e2a26a3fd400abf66f">NavigationProfileName</a><code> [get]</code></td></tr>
+<tr class="memdesc:a9bfbdb54e6f711e2a26a3fd400abf66f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the name used for new navigation commands, or null for the grid's own terrain rules.  <br /></td></tr>
+<tr class="memitem:ac90595108c69b22a39da3548be8fbf57" id="r_ac90595108c69b22a39da3548be8fbf57"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Navigation_1_1NavigationProfile.html">NavigationProfile</a>?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac90595108c69b22a39da3548be8fbf57">NavigationProfile</a><code> [get]</code></td></tr>
+<tr class="memdesc:ac90595108c69b22a39da3548be8fbf57"><td class="mdescLeft">&#160;</td><td class="mdescRight">Resolves the selected profile in the sprite's current scene, or returns null when none is selected.  <br /></td></tr>
 <tr class="memitem:af319b8bb9389e1e1ec6891264e125e81" id="r_af319b8bb9389e1e1ec6891264e125e81"><td class="memItemLeft" align="right" valign="top">override <a class="el" href="structGondwana_1_1Drawing_1_1Frame.html">Frame</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af319b8bb9389e1e1ec6891264e125e81">CurrentFrame</a><code> [get, set]</code></td></tr>
 <tr class="memitem:a4f9b54dc574b97c48ea64dcdda188780" id="r_a4f9b54dc574b97c48ea64dcdda188780"><td class="memItemLeft" align="right" valign="top">override bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4f9b54dc574b97c48ea64dcdda188780">Visible</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a4f9b54dc574b97c48ea64dcdda188780"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets a value indicating whether the object is visible.  <br /></td></tr>
@@ -408,7 +414,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00315">315</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00328">328</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -464,7 +470,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="classGondwana_1_1Drawing_1_1Tile.html#a6ca4859d010ae75a57af442c51e83022">Gondwana.Drawing.Tile</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00498">498</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00551">551</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -506,7 +512,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="classGondwana_1_1Drawing_1_1Tile.html#a4927327e6c632c964beae3b3bcdcb69b">Gondwana.Drawing.Tile</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00254">254</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00267">267</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -559,7 +565,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Computes the unrotated drawable bounds for a sprite position without materializing a sprite. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00409">409</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00462">462</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -818,6 +824,39 @@ Additional Inherited Members</h2></td></tr>
 
 </div>
 </div>
+<a id="ac62b3da979d64b68d4df54cace442016" name="ac62b3da979d64b68d4df54cace442016"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac62b3da979d64b68d4df54cace442016">&#9670;&#160;</a></span>SetNavigationProfile()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Gondwana.Drawing.Sprites.Sprite.SetNavigationProfile </td>
+          <td>(</td>
+          <td class="paramtype">string?</td>          <td class="paramname"><span class="paramname"><em>name</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Chooses the scene profile for future navigation commands. A trip already underway keeps its original rules, including for any detours. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">name</td><td>A scene profile name. Pass null or whitespace to clear the selection.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">KeyNotFoundException</td><td>The attached scene does not define the requested profile.</td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00364">364</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+
+</div>
+</div>
 <a id="a65e329846630306b9db34241ff8dd670" name="a65e329846630306b9db34241ff8dd670"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a65e329846630306b9db34241ff8dd670">&#9670;&#160;</a></span>SetPosition()</h2>
 
@@ -841,7 +880,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00189">189</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00202">202</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1016,7 +1055,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00287">287</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00300">300</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1064,7 +1103,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00326">326</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00379">379</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1116,7 +1155,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00399">399</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00452">452</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1142,7 +1181,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets the horiz align. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00356">356</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00409">409</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1194,7 +1233,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00441">441</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00494">494</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1272,7 +1311,66 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the controller that manages sprite movement. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00323">323</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00336">336</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+
+</div>
+</div>
+<a id="ac90595108c69b22a39da3548be8fbf57" name="ac90595108c69b22a39da3548be8fbf57"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac90595108c69b22a39da3548be8fbf57">&#9670;&#160;</a></span>NavigationProfile</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classGondwana_1_1Navigation_1_1NavigationProfile.html">NavigationProfile</a>? Gondwana.Drawing.Sprites.Sprite.NavigationProfile</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Resolves the selected profile in the sprite's current scene, or returns null when none is selected. </p>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">InvalidOperationException</td><td>A named profile requires a layer attached to a scene.</td></tr>
+    <tr><td class="paramname">KeyNotFoundException</td><td>The current scene does not define the selected profile.</td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00344">344</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+
+</div>
+</div>
+<a id="a9bfbdb54e6f711e2a26a3fd400abf66f" name="a9bfbdb54e6f711e2a26a3fd400abf66f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9bfbdb54e6f711e2a26a3fd400abf66f">&#9670;&#160;</a></span>NavigationProfileName</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">string? Gondwana.Drawing.Sprites.Sprite.NavigationProfileName</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Gets the name used for new navigation commands, or null for the grid's own terrain rules. </p>
+
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00339">339</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1298,7 +1396,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets the nudge x. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00374">374</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00427">427</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1324,7 +1422,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets the nudge y. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00383">383</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00436">436</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1350,7 +1448,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the coordinate space used by the position API. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00176">176</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00189">189</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1376,7 +1474,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets the render size. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00392">392</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00445">445</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1403,7 +1501,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Gets or sets the clockwise visual rotation, in degrees, around the center of the sprite's render rectangle. </p>
 <p>Rotation affects rendering and dirty-region bounds. Collision geometry remains axis-aligned and continues to use <a class="el" href="classGondwana_1_1Drawing_1_1Tile.html#a39985eb5adff013e78446f18336963e9" title="Gets the effective collision area in world coordinates.">Tile.CollisionArea</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00214">214</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00227">227</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1429,7 +1527,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00447">447</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00500">500</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1455,7 +1553,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p></p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00444">444</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00497">497</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1507,7 +1605,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the originating template, retained for identity only. Live properties are independent. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00019">19</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00020">20</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1559,7 +1657,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets or sets the vert align. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00365">365</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00418">418</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1587,7 +1685,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Drawing_1_1IDrawable.html#a843ab6717c0e6887cf9d18f6240d6c2d">Gondwana.Drawing.IDrawable</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00338">338</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00391">391</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1613,7 +1711,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the axis-aligned world-pixel bounds enclosing the rotated sprite. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00239">239</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00252">252</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1641,7 +1739,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="interfaceGondwana_1_1Drawing_1_1IDrawable.html#afe2fb2cda22db383aa386dc3c97af76c">Gondwana.Drawing.IDrawable</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00450">450</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00503">503</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1661,7 +1759,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Occurs when disposal begins. </p>
 <p>Subscribers run in registration order. Callback failures are collected and reported as an AggregateException after all subscribers and resource cleanup have completed. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00040">40</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00041">41</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1697,7 +1795,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Occurs when the sprite position changes. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00026">26</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00027">27</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>
@@ -1734,7 +1832,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Occurs when the sprite visual bounds change. </p>
 
-<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00031">31</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Sprite_8cs_source.html#l00032">32</a> of file <a class="el" href="Sprite_8cs_source.html">Sprite.cs</a>.</p>
 
 </div>
 </div>

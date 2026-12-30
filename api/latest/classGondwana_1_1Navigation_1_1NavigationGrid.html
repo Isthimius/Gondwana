@@ -130,6 +130,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a0879870f38f8e08d07a80029f097a276"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the cost to enter a tile. One is the minimum used by A* to estimate distances.  <br /></td></tr>
 <tr class="memitem:aca000bebe9bb36d0afb4f652b92eaec4" id="r_aca000bebe9bb36d0afb4f652b92eaec4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aca000bebe9bb36d0afb4f652b92eaec4">SetTraversalCost</a> (int x, int y, double cost)</td></tr>
 <tr class="memitem:a392ce3ae82c28fea6d9806f9c21819d2" id="r_a392ce3ae82c28fea6d9806f9c21819d2"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a392ce3ae82c28fea6d9806f9c21819d2">GetTraversalCost</a> (Point tile)</td></tr>
+<tr class="memitem:af1a3704c7fd9e0e238717cb5e96fc749" id="r_af1a3704c7fd9e0e238717cb5e96fc749"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af1a3704c7fd9e0e238717cb5e96fc749">GetTraversalCost</a> (Point tile, <a class="el" href="classGondwana_1_1Navigation_1_1NavigationProfile.html">NavigationProfile</a>? profile)</td></tr>
+<tr class="memdesc:af1a3704c7fd9e0e238717cb5e96fc749"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns a terrain's entry cost for the specified profile, before edge adjustments or diagonal movement. Use IsWalkable to check whether the unit can occupy the cell.  <br /></td></tr>
 <tr class="memitem:ac42f1d66afbd84453854347987576a44" id="r_ac42f1d66afbd84453854347987576a44"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac42f1d66afbd84453854347987576a44">CanStep</a> (Point from, Point to)</td></tr>
 <tr class="memdesc:ac42f1d66afbd84453854347987576a44"><td class="mdescLeft">&#160;</td><td class="mdescRight">Checks one step using exactly the same rules as the path search.  <br /></td></tr>
 <tr class="memitem:ac9c6a1ebd226a653078832ea98eacec5" id="r_ac9c6a1ebd226a653078832ea98eacec5"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac9c6a1ebd226a653078832ea98eacec5">CanStep</a> (Point from, Point to, <a class="el" href="classGondwana_1_1Navigation_1_1NavigationProfile.html">NavigationProfile</a>? profile)</td></tr>
@@ -447,7 +449,7 @@ Properties</h2></td></tr>
 </div>
 </div>
 <a id="a392ce3ae82c28fea6d9806f9c21819d2" name="a392ce3ae82c28fea6d9806f9c21819d2"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a392ce3ae82c28fea6d9806f9c21819d2">&#9670;&#160;</a></span>GetTraversalCost()</h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a392ce3ae82c28fea6d9806f9c21819d2">&#9670;&#160;</a></span>GetTraversalCost() <span class="overload">[1/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -460,6 +462,29 @@ Properties</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
+
+</div>
+</div>
+<a id="af1a3704c7fd9e0e238717cb5e96fc749" name="af1a3704c7fd9e0e238717cb5e96fc749"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af1a3704c7fd9e0e238717cb5e96fc749">&#9670;&#160;</a></span>GetTraversalCost() <span class="overload">[2/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">double Gondwana.Navigation.NavigationGrid.GetTraversalCost </td>
+          <td>(</td>
+          <td class="paramtype">Point</td>          <td class="paramname"><span class="paramname"><em>tile</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classGondwana_1_1Navigation_1_1NavigationProfile.html">NavigationProfile</a>?</td>          <td class="paramname"><span class="paramname"><em>profile</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Returns a terrain's entry cost for the specified profile, before edge adjustments or diagonal movement. Use IsWalkable to check whether the unit can occupy the cell. </p>
 
 </div>
 </div>

@@ -138,6 +138,8 @@ Properties</h2></td></tr>
 <tr class="memdesc:aca73c9cd8dedaecb6ff0588ac1f13987"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets whether fog is enabled initially.  <br /></td></tr>
 <tr class="memitem:a160f3c8e68589e85dcbe4461ed496acd" id="r_a160f3c8e68589e85dcbe4461ed496acd"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a160f3c8e68589e85dcbe4461ed496acd">CollisionProfileName</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a160f3c8e68589e85dcbe4461ed496acd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets an optional collision profile name resolved in the destination scene. Null or whitespace uses the manager's default profile.  <br /></td></tr>
+<tr class="memitem:afcfbfa15a6fe884b631c42b70bc75886" id="r_afcfbfa15a6fe884b631c42b70bc75886"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afcfbfa15a6fe884b631c42b70bc75886">NavigationProfileName</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:afcfbfa15a6fe884b631c42b70bc75886"><td class="mdescLeft">&#160;</td><td class="mdescRight">Optional navigation profile name resolved in the destination scene. Null or whitespace uses the grid's own terrain rules.  <br /></td></tr>
 <tr class="memitem:ad1ed8d573bc43a0182c7a2d9196b1877" id="r_ad1ed8d573bc43a0182c7a2d9196b1877"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structGondwana_1_1Physics_1_1Collisions_1_1CollisionAdjust.html">CollisionAdjust</a>?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad1ed8d573bc43a0182c7a2d9196b1877">AdjustCollisionArea</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:ad1ed8d573bc43a0182c7a2d9196b1877"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets an explicit initial collision adjustment. Null preserves frame-derived defaults.  <br /></td></tr>
 <tr class="memitem:aea70f54b7cd019d9b8edba653812b68a" id="r_aea70f54b7cd019d9b8edba653812b68a"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aea70f54b7cd019d9b8edba653812b68a">AdjustCollisionAreaByFrame</a><code> [get, set]</code></td></tr>
@@ -177,7 +179,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets an explicit initial collision adjustment. Null preserves frame-derived defaults. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00088">88</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00094">94</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
 
 </div>
 </div>
@@ -203,7 +205,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether collision adjustment follows the current frame. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00091">91</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00097">97</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
 
 </div>
 </div>
@@ -307,7 +309,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets an optional initial collision-enabled override, applied after collision type and frame-following settings. Null retains the enabled state implied by those settings. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00105">105</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00111">111</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
 
 </div>
 </div>
@@ -333,7 +335,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets an explicit initial collision type. Null preserves frame-derived defaults. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00096">96</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00102">102</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
 
 </div>
 </div>
@@ -359,7 +361,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether collision type follows the current frame. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00099">99</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00105">105</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
 
 </div>
 </div>
@@ -490,6 +492,32 @@ Properties</h2></td></tr>
 <p>Gets the logical template name, not a live sprite identifier. </p>
 
 <p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00029">29</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
+
+</div>
+</div>
+<a id="afcfbfa15a6fe884b631c42b70bc75886" name="afcfbfa15a6fe884b631c42b70bc75886"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afcfbfa15a6fe884b631c42b70bc75886">&#9670;&#160;</a></span>NavigationProfileName</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">string? Gondwana.Drawing.Sprites.SpriteTemplate.NavigationProfileName</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Optional navigation profile name resolved in the destination scene. Null or whitespace uses the grid's own terrain rules. </p>
+
+<p class="definition">Definition at line <a class="el" href="SpriteTemplate_8cs_source.html#l00089">89</a> of file <a class="el" href="SpriteTemplate_8cs_source.html">SpriteTemplate.cs</a>.</p>
 
 </div>
 </div>

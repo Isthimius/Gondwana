@@ -102,6 +102,11 @@ $(function(){initNavTree('classGondwana_1_1Scenes_1_1GSCN_1_1SceneDefinition.htm
 <p>Represents the root definition of a scene in the <a class="el" href="namespaceGondwana_1_1Scenes_1_1GSCN.html">GSCN</a> (<a class="el" href="namespaceGondwana.html">Gondwana</a> <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html" title="Represents a game scene containing multiple layers of tiles, sprites, and game objects....">Scene</a>) file format.  
  <a href="#details">More...</a></p>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public Member Functions</h2></td></tr>
+<tr class="memitem:ad711c9416b31aa1f334324cf0935f353" id="r_ad711c9416b31aa1f334324cf0935f353"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad711c9416b31aa1f334324cf0935f353">ShouldSerializeNavigationProfiles</a> ()</td></tr>
+<tr class="memdesc:ad711c9416b31aa1f334324cf0935f353"><td class="mdescLeft">&#160;</td><td class="mdescRight">Keep older scene files unchanged when no navigation profiles are defined.  <br /></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
 <tr class="memitem:a047f3083ed00124ae53f815061cfc722" id="r_a047f3083ed00124ae53f815061cfc722"><td class="memItemLeft" align="right" valign="top">string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a047f3083ed00124ae53f815061cfc722">ID</a> = string.Empty<code> [get, set]</code></td></tr>
@@ -110,6 +115,8 @@ Properties</h2></td></tr>
 <tr class="memdesc:ae8c2a1403b5e5bd5e3268249ae4d62d8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets collision-group names in definition order.  <br /></td></tr>
 <tr class="memitem:a75c46eefc7c59fc3410afc6c97e64638" id="r_a75c46eefc7c59fc3410afc6c97e64638"><td class="memItemLeft" align="right" valign="top">List&lt; <a class="el" href="classGondwana_1_1Scenes_1_1GSCN_1_1SceneCollisionProfileDefinition.html">SceneCollisionProfileDefinition</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a75c46eefc7c59fc3410afc6c97e64638">CollisionProfiles</a> = []<code> [get, set]</code></td></tr>
 <tr class="memdesc:a75c46eefc7c59fc3410afc6c97e64638"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets named collision profiles used by the scene.  <br /></td></tr>
+<tr class="memitem:a08a2eaf7d3eb49ba219d78932bddcc3e" id="r_a08a2eaf7d3eb49ba219d78932bddcc3e"><td class="memItemLeft" align="right" valign="top">List&lt; <a class="el" href="classGondwana_1_1Scenes_1_1GSCN_1_1SceneNavigationProfileDefinition.html">SceneNavigationProfileDefinition</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a08a2eaf7d3eb49ba219d78932bddcc3e">NavigationProfiles</a> = []<code> [get, set]</code></td></tr>
+<tr class="memdesc:a08a2eaf7d3eb49ba219d78932bddcc3e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Named movement rules edited in the <a class="el" href="namespaceGondwana_1_1Navigation.html">Navigation</a> Profiles pane.  <br /></td></tr>
 <tr class="memitem:a16479d8d3de8496b544937f61fd8c9b5" id="r_a16479d8d3de8496b544937f61fd8c9b5"><td class="memItemLeft" align="right" valign="top">List&lt; <a class="el" href="classGondwana_1_1Scenes_1_1GSCN_1_1SceneTilesheetSourceDefinition.html">SceneTilesheetSourceDefinition</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a16479d8d3de8496b544937f61fd8c9b5">TilesheetSources</a> = []<code> [get, set]</code></td></tr>
 <tr class="memdesc:a16479d8d3de8496b544937f61fd8c9b5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets authoring-time locations for logical GTS dependencies used by this scene. Runtime materialization continues to resolve frames through registered tilesheet names.  <br /></td></tr>
 <tr class="memitem:aa28adc4f047a6d054c436d9a98457f25" id="r_aa28adc4f047a6d054c436d9a98457f25"><td class="memItemLeft" align="right" valign="top">List&lt; <a class="el" href="classGondwana_1_1Scenes_1_1GSCN_1_1SceneAnimationSourceDefinition.html">SceneAnimationSourceDefinition</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa28adc4f047a6d054c436d9a98457f25">AnimationSources</a> = []<code> [get, set]</code></td></tr>
@@ -125,7 +132,27 @@ Properties</h2></td></tr>
 <div class="textblock"><p>Represents the root definition of a scene in the <a class="el" href="namespaceGondwana_1_1Scenes_1_1GSCN.html">GSCN</a> (<a class="el" href="namespaceGondwana.html">Gondwana</a> <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html" title="Represents a game scene containing multiple layers of tiles, sprites, and game objects....">Scene</a>) file format. </p>
 
 <p class="definition">Definition at line <a class="el" href="SceneDefinition_8cs_source.html#l00009">9</a> of file <a class="el" href="SceneDefinition_8cs_source.html">SceneDefinition.cs</a>.</p>
-</div><a name="doc-property-members" id="doc-property-members"></a><h2 id="header-doc-property-members" class="groupheader">Property Documentation</h2>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="ad711c9416b31aa1f334324cf0935f353" name="ad711c9416b31aa1f334324cf0935f353"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad711c9416b31aa1f334324cf0935f353">&#9670;&#160;</a></span>ShouldSerializeNavigationProfiles()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Gondwana.Scenes.GSCN.SceneDefinition.ShouldSerializeNavigationProfiles </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Keep older scene files unchanged when no navigation profiles are defined. </p>
+
+</div>
+</div>
+<a name="doc-property-members" id="doc-property-members"></a><h2 id="header-doc-property-members" class="groupheader">Property Documentation</h2>
 <a id="aa28adc4f047a6d054c436d9a98457f25" name="aa28adc4f047a6d054c436d9a98457f25"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aa28adc4f047a6d054c436d9a98457f25">&#9670;&#160;</a></span>AnimationSources</h2>
 
@@ -148,7 +175,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets authoring-time locations for logical GANI dependencies used by this scene. Runtime materialization continues to resolve animations through registered cycle keys. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneDefinition_8cs_source.html#l00055">55</a> of file <a class="el" href="SceneDefinition_8cs_source.html">SceneDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneDefinition_8cs_source.html#l00062">62</a> of file <a class="el" href="SceneDefinition_8cs_source.html">SceneDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -252,7 +279,33 @@ Properties</h2></td></tr>
 
 <p>Gets or sets the layers contained by the scene. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneDefinition_8cs_source.html#l00063">63</a> of file <a class="el" href="SceneDefinition_8cs_source.html">SceneDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneDefinition_8cs_source.html#l00070">70</a> of file <a class="el" href="SceneDefinition_8cs_source.html">SceneDefinition.cs</a>.</p>
+
+</div>
+</div>
+<a id="a08a2eaf7d3eb49ba219d78932bddcc3e" name="a08a2eaf7d3eb49ba219d78932bddcc3e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a08a2eaf7d3eb49ba219d78932bddcc3e">&#9670;&#160;</a></span>NavigationProfiles</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">List&lt;<a class="el" href="classGondwana_1_1Scenes_1_1GSCN_1_1SceneNavigationProfileDefinition.html">SceneNavigationProfileDefinition</a>&gt; Gondwana.Scenes.GSCN.SceneDefinition.NavigationProfiles = []</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Named movement rules edited in the <a class="el" href="namespaceGondwana_1_1Navigation.html">Navigation</a> Profiles pane. </p>
+
+<p class="definition">Definition at line <a class="el" href="SceneDefinition_8cs_source.html#l00041">41</a> of file <a class="el" href="SceneDefinition_8cs_source.html">SceneDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -278,7 +331,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets provenance metadata describing where this definition came from. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneDefinition_8cs_source.html#l00070">70</a> of file <a class="el" href="SceneDefinition_8cs_source.html">SceneDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneDefinition_8cs_source.html#l00077">77</a> of file <a class="el" href="SceneDefinition_8cs_source.html">SceneDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -304,7 +357,7 @@ Properties</h2></td></tr>
 
 <p>Optional authoring locations for registered GSPR template keys. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneDefinition_8cs_source.html#l00079">79</a> of file <a class="el" href="SceneDefinition_8cs_source.html">SceneDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneDefinition_8cs_source.html#l00086">86</a> of file <a class="el" href="SceneDefinition_8cs_source.html">SceneDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -330,7 +383,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets authoring-time locations for logical GTS dependencies used by this scene. Runtime materialization continues to resolve frames through registered tilesheet names. </p>
 
-<p class="definition">Definition at line <a class="el" href="SceneDefinition_8cs_source.html#l00046">46</a> of file <a class="el" href="SceneDefinition_8cs_source.html">SceneDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SceneDefinition_8cs_source.html#l00053">53</a> of file <a class="el" href="SceneDefinition_8cs_source.html">SceneDefinition.cs</a>.</p>
 
 </div>
 </div>

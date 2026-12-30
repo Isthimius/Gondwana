@@ -13,6 +13,7 @@ var classGondwana_1_1Navigation_1_1NavigationGrid =
     [ "GetSettings", "classGondwana_1_1Navigation_1_1NavigationGrid.html#a37b875af7485fcb3296ff65b5cabc000", null ],
     [ "GetTerrain", "classGondwana_1_1Navigation_1_1NavigationGrid.html#a63e9bd228b9c38add12523dac8cb5bdb", null ],
     [ "GetTraversalCost", "classGondwana_1_1Navigation_1_1NavigationGrid.html#a392ce3ae82c28fea6d9806f9c21819d2", null ],
+    [ "GetTraversalCost", "classGondwana_1_1Navigation_1_1NavigationGrid.html#af1a3704c7fd9e0e238717cb5e96fc749", null ],
     [ "IsWalkable", "classGondwana_1_1Navigation_1_1NavigationGrid.html#a95e4aa720f5300d0741afabe33f84919", null ],
     [ "IsWalkable", "classGondwana_1_1Navigation_1_1NavigationGrid.html#a5219f0bc03efd85d69c26a50dc42e469", null ],
     [ "SetSettings", "classGondwana_1_1Navigation_1_1NavigationGrid.html#a6eb52a1837604aaf97636edadd7986bb", null ],

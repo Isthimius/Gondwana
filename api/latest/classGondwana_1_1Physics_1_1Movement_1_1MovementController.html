@@ -169,9 +169,9 @@ Grid follower treats <em>snap</em>  as tiles (internally mapped). </li>
 <tr class="memitem:a29fce863ce6d100bacdb2f5b81fba632" id="r_a29fce863ce6d100bacdb2f5b81fba632"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Physics_1_1Movement_1_1MovementController.html">MovementController</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a29fce863ce6d100bacdb2f5b81fba632">FollowPath</a> (<a class="el" href="classGondwana_1_1Navigation_1_1NavigationPath.html">NavigationPath</a> path, float speed)</td></tr>
 <tr class="memdesc:a29fce863ce6d100bacdb2f5b81fba632"><td class="mdescLeft">&#160;</td><td class="mdescRight">Follows a previously calculated route, stopping if a step becomes impassable.  <br /></td></tr>
 <tr class="memitem:a78ac282e57c040a5ea3d553a3f844d0f" id="r_a78ac282e57c040a5ea3d553a3f844d0f"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Physics_1_1Movement_1_1MovementController.html">MovementController</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a78ac282e57c040a5ea3d553a3f844d0f">NavigateTo</a> (<a class="el" href="classGondwana_1_1Navigation_1_1NavigationGrid.html">NavigationGrid</a> navigation, Point destination, float speed)</td></tr>
-<tr class="memdesc:a78ac282e57c040a5ea3d553a3f844d0f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Finds and follows a route, searching again if the next step becomes impassable. If there is no route, the next movement update raises <a class="el" href="#ae41c2e4c9ad7acfa1dd687fe6d234f36" title="Raised with the intended destination when there is no route, the next step is blocked and cannot be r...">PathBlocked</a>.  <br /></td></tr>
+<tr class="memdesc:a78ac282e57c040a5ea3d553a3f844d0f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Finds and follows a route using the sprite's selected scene profile, if any. Searches again with the same rules when the next step becomes impassable. If there is no route, the next movement update raises <a class="el" href="#ae41c2e4c9ad7acfa1dd687fe6d234f36" title="Raised with the intended destination when there is no route, the next step is blocked and cannot be r...">PathBlocked</a>.  <br /></td></tr>
 <tr class="memitem:add0754deaa73ceaf49f10a42d416604d" id="r_add0754deaa73ceaf49f10a42d416604d"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Physics_1_1Movement_1_1MovementController.html">MovementController</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#add0754deaa73ceaf49f10a42d416604d">NavigateTo</a> (<a class="el" href="classGondwana_1_1Navigation_1_1NavigationGrid.html">NavigationGrid</a> navigation, Point destination, float speed, <a class="el" href="classGondwana_1_1Navigation_1_1NavigationProfile.html">NavigationProfile</a>? profile)</td></tr>
-<tr class="memdesc:add0754deaa73ceaf49f10a42d416604d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Uses the same unit profile for the initial route and subsequent detours.  <br /></td></tr>
+<tr class="memdesc:add0754deaa73ceaf49f10a42d416604d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Overrides the sprite's profile for this trip and its detours. Pass null explicitly to use the grid's own rules without changing the sprite.  <br /></td></tr>
 <tr class="memitem:a61449a632c032cd2ca787eb98aee5feb" id="r_a61449a632c032cd2ca787eb98aee5feb"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Physics_1_1Movement_1_1MovementController.html">MovementController</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a61449a632c032cd2ca787eb98aee5feb">OnBeginning</a> (Action callback)</td></tr>
 <tr class="memdesc:a61449a632c032cd2ca787eb98aee5feb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Invokes a callback for the currently active scripted movement.  <br /></td></tr>
 <tr class="memitem:a8a755e4c936905edc206c52af625ad0d" id="r_a8a755e4c936905edc206c52af625ad0d"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Physics_1_1Movement_1_1MovementController.html">MovementController</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8a755e4c936905edc206c52af625ad0d">OnBeginning</a> (Action&lt; <a class="el" href="structGondwana_1_1Physics_1_1Movement_1_1Scripted_1_1ScriptedMovement.html">ScriptedMovement</a> &gt; callback)</td></tr>
@@ -309,7 +309,7 @@ Events</h2></td></tr>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>This controller for fluent configuration.</dd></dl>
-<p>Use <a class="el" href="#a78ac282e57c040a5ea3d553a3f844d0f" title="Finds and follows a route, searching again if the next step becomes impassable. If there is no route,...">NavigateTo(NavigationGrid, Point, float)</a> to automatically search for a detour.</p>
+<p>Use <a class="el" href="#a78ac282e57c040a5ea3d553a3f844d0f" title="Finds and follows a route using the sprite&#39;s selected scene profile, if any. Searches again with the ...">NavigateTo(NavigationGrid, Point, float)</a> to automatically search for a detour.</p>
 
 <p class="definition">Definition at line <a class="el" href="MovementController_8Path_8cs_source.html#l00030">30</a> of file <a class="el" href="MovementController_8Path_8cs_source.html">MovementController.Path.cs</a>.</p>
 
@@ -1046,7 +1046,7 @@ Grid follower → tiles/sec and tiles </li>
       </table>
 </div><div class="memdoc">
 
-<p>Finds and follows a route, searching again if the next step becomes impassable. If there is no route, the next movement update raises <a class="el" href="#ae41c2e4c9ad7acfa1dd687fe6d234f36" title="Raised with the intended destination when there is no route, the next step is blocked and cannot be r...">PathBlocked</a>. </p>
+<p>Finds and follows a route using the sprite's selected scene profile, if any. Searches again with the same rules when the next step becomes impassable. If there is no route, the next movement update raises <a class="el" href="#ae41c2e4c9ad7acfa1dd687fe6d234f36" title="Raised with the intended destination when there is no route, the next step is blocked and cannot be r...">PathBlocked</a>. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">navigation</td><td>The grid to query for the initial path and any detours.</td></tr>
@@ -1088,9 +1088,9 @@ Grid follower → tiles/sec and tiles </li>
       </table>
 </div><div class="memdoc">
 
-<p>Uses the same unit profile for the initial route and subsequent detours. </p>
+<p>Overrides the sprite's profile for this trip and its detours. Pass null explicitly to use the grid's own rules without changing the sprite. </p>
 
-<p class="definition">Definition at line <a class="el" href="MovementController_8Path_8cs_source.html#l00053">53</a> of file <a class="el" href="MovementController_8Path_8cs_source.html">MovementController.Path.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="MovementController_8Path_8cs_source.html#l00057">57</a> of file <a class="el" href="MovementController_8Path_8cs_source.html">MovementController.Path.cs</a>.</p>
 
 </div>
 </div>

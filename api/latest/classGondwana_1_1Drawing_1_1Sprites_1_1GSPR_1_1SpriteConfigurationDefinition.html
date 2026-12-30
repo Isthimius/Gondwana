@@ -99,7 +99,7 @@ $(function(){initNavTree('classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteC
 </div><!--header-->
 <div class="contents">
 
-<p>Scene-independent initial values shared by <a class="el" href="namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html">GSPR</a> templates and inline GSCN placements.  
+<p>Initial values supplied by <a class="el" href="namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html">GSPR</a> templates and GSCN placement overrides.  
  <a href="#details">More...</a></p>
 <div class="dynheader">
 Inheritance diagram for Gondwana.Drawing.Sprites.GSPR.SpriteConfigurationDefinition:</div>
@@ -158,11 +158,13 @@ Properties</h2></td></tr>
 <tr class="memdesc:a8fcc9a06991a6e061d064e551ca4a3bb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets whether collision type by frame is enabled.  <br /></td></tr>
 <tr class="memitem:a9049e0a9534595d86de572e1f87d3bf1" id="r_a9049e0a9534595d86de572e1f87d3bf1"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9049e0a9534595d86de572e1f87d3bf1">CollisionProfileName</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a9049e0a9534595d86de572e1f87d3bf1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the collision profile name.  <br /></td></tr>
+<tr class="memitem:a50eed21ac8126ef42b78b5248cae6b64" id="r_a50eed21ac8126ef42b78b5248cae6b64"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a50eed21ac8126ef42b78b5248cae6b64">NavigationProfileName</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a50eed21ac8126ef42b78b5248cae6b64"><td class="mdescLeft">&#160;</td><td class="mdescRight">Optional navigation profile name resolved in the destination scene. Null or whitespace uses the grid's own terrain rules.  <br /></td></tr>
 <tr class="memitem:a6c443d8aabb50d413f43c80686a194df" id="r_a6c443d8aabb50d413f43c80686a194df"><td class="memItemLeft" align="right" valign="top">bool?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6c443d8aabb50d413f43c80686a194df">CollisionsEnabled</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a6c443d8aabb50d413f43c80686a194df"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets whether this tile participates in collision detection.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Scene-independent initial values shared by <a class="el" href="namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html">GSPR</a> templates and inline GSCN placements. </p>
+<div class="textblock"><p>Initial values supplied by <a class="el" href="namespaceGondwana_1_1Drawing_1_1Sprites_1_1GSPR.html">GSPR</a> templates and GSCN placement overrides. </p>
 
 <p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00007">7</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
@@ -338,7 +340,7 @@ Properties</h2></td></tr>
 
 <p>Gets or sets whether this tile participates in collision detection. </p>
 
-<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00105">105</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00111">111</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
 
 </div>
 </div>
@@ -495,6 +497,32 @@ Properties</h2></td></tr>
 <p>Gets or sets the horiz align. </p>
 
 <p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00050">50</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
+
+</div>
+</div>
+<a id="a50eed21ac8126ef42b78b5248cae6b64" name="a50eed21ac8126ef42b78b5248cae6b64"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a50eed21ac8126ef42b78b5248cae6b64">&#9670;&#160;</a></span>NavigationProfileName</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">string? Gondwana.Drawing.Sprites.GSPR.SpriteConfigurationDefinition.NavigationProfileName</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel get">get</span><span class="mlabel set">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Optional navigation profile name resolved in the destination scene. Null or whitespace uses the grid's own terrain rules. </p>
+
+<p class="definition">Definition at line <a class="el" href="SpriteConfigurationDefinition_8cs_source.html#l00106">106</a> of file <a class="el" href="SpriteConfigurationDefinition_8cs_source.html">SpriteConfigurationDefinition.cs</a>.</p>
 
 </div>
 </div>

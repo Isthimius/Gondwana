@@ -13,6 +13,7 @@ var classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition
     [ "EnableFog", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#ab0ecb4166203d78da7c36931b446688f", null ],
     [ "Frame", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#ad968d5264ddf41ec4e11f0f215b17db6", null ],
     [ "HorizAlign", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#af15af08557d0e10adde5d81fbf42ee9a", null ],
+    [ "NavigationProfileName", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#a50eed21ac8126ef42b78b5248cae6b64", null ],
     [ "NudgeX", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#a1ab34ffc640cfa100470d91c9725d2ed", null ],
     [ "NudgeY", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#a11ef7f6bd68b63b6ecc0d35b598ec67d", null ],
     [ "RenderSize", "classGondwana_1_1Drawing_1_1Sprites_1_1GSPR_1_1SpriteConfigurationDefinition.html#a36d41ae5b800a06aafaa4573b6bff6d5", null ],

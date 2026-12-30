@@ -18,6 +18,7 @@ var classGondwana_1_1Scenes_1_1Scene =
     [ "CountOfVisibleLayers", "classGondwana_1_1Scenes_1_1Scene.html#a9860887b89736db85032548e42d20bdd", null ],
     [ "FullRefreshNeeded", "classGondwana_1_1Scenes_1_1Scene.html#a4028379dbb7e8c28a6babd9f878044d2", null ],
     [ "ID", "classGondwana_1_1Scenes_1_1Scene.html#a7b07d735642db1f17879761d27f209d8", null ],
+    [ "NavigationProfiles", "classGondwana_1_1Scenes_1_1Scene.html#a9cfe4f6cf5f4b4fab316fb535f805e4f", null ],
     [ "SceneLayers", "classGondwana_1_1Scenes_1_1Scene.html#a5d5037917fa0124cef26e824f55f7111", null ],
     [ "this[int i]", "classGondwana_1_1Scenes_1_1Scene.html#a866b0d37d88a97ac79b91a3d15bafc2f", null ],
     [ "this[string id]", "classGondwana_1_1Scenes_1_1Scene.html#ad508ccea57aaf5cabcb9adfb39e5525c", null ],

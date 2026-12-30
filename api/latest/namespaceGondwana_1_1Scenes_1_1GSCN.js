@@ -1,5 +1,6 @@
 var namespaceGondwana_1_1Scenes_1_1GSCN =
 [
+    [ "NavigationTerrainRuleDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1NavigationTerrainRuleDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1NavigationTerrainRuleDefinition" ],
     [ "SceneAnimationSourceDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneAnimationSourceDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneAnimationSourceDefinition" ],
     [ "SceneCollisionProfileDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneCollisionProfileDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneCollisionProfileDefinition" ],
     [ "SceneDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneDefinition" ],
@@ -9,6 +10,7 @@ var namespaceGondwana_1_1Scenes_1_1GSCN =
     [ "SceneFrameDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneFrameDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneFrameDefinition" ],
     [ "SceneLayerDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerDefinition" ],
     [ "SceneLayerTileDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerTileDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneLayerTileDefinition" ],
+    [ "SceneNavigationProfileDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneNavigationProfileDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneNavigationProfileDefinition" ],
     [ "SceneSpriteSourceDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneSpriteSourceDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneSpriteSourceDefinition" ],
     [ "SceneTilesheetSourceDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneTilesheetSourceDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SceneTilesheetSourceDefinition" ],
     [ "SpriteOverrideDefinition", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition.html", "classGondwana_1_1Scenes_1_1GSCN_1_1SpriteOverrideDefinition" ],

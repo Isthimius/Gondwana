@@ -13,6 +13,7 @@ var classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate =
     [ "Frame", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html#a07d2e2ea8938a50529acb7fa6551ccb1", null ],
     [ "HorizAlign", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html#aa555fb2f199899d5c43742491f48b2c0", null ],
     [ "Key", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html#a95607f90a85fe3337769ef0e07f22c83", null ],
+    [ "NavigationProfileName", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html#afcfbfa15a6fe884b631c42b70bc75886", null ],
     [ "NudgeX", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html#a2d04223b38eb37d5a0fc32eb5d1e59c0", null ],
     [ "NudgeY", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html#a9d3e3b728aca2bdda9969bdd4d915f9c", null ],
     [ "RenderSize", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html#ab08d4769cc1ac75e427b669d023d8e94", null ],

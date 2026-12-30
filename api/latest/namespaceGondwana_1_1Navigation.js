@@ -4,6 +4,7 @@ var namespaceGondwana_1_1Navigation =
     [ "NavigationGrid", "classGondwana_1_1Navigation_1_1NavigationGrid.html", "classGondwana_1_1Navigation_1_1NavigationGrid" ],
     [ "NavigationPath", "classGondwana_1_1Navigation_1_1NavigationPath.html", "classGondwana_1_1Navigation_1_1NavigationPath" ],
     [ "NavigationProfile", "classGondwana_1_1Navigation_1_1NavigationProfile.html", "classGondwana_1_1Navigation_1_1NavigationProfile" ],
+    [ "NavigationProfileRegistry", "classGondwana_1_1Navigation_1_1NavigationProfileRegistry.html", "classGondwana_1_1Navigation_1_1NavigationProfileRegistry" ],
     [ "NavigationDirections", "namespaceGondwana_1_1Navigation.html#a3bdaab88150f10bcce4211755a541570", [
       [ "None", "namespaceGondwana_1_1Navigation.html#a3bdaab88150f10bcce4211755a541570a6adf97f83acf6453d4a6a4b1070f3754", null ],
       [ "N", "namespaceGondwana_1_1Navigation.html#a3bdaab88150f10bcce4211755a541570a8d9c307cb7f3c4a32822a51922d1ceaa", null ],
