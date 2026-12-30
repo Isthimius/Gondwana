@@ -86,13 +86,16 @@ public sealed partial class SceneEditorControl
         bool painting = ActiveTool is SceneEditorTool.Paint or SceneEditorTool.RectanglePaint or SceneEditorTool.Fill;
         var assignment = painting ? CapturePaintAssignment() : null;
 
+        if (ActiveTool == SceneEditorTool.Navigation)
+            assignment = CaptureNavigationBrush();
+
         if (painting && assignment is null)
         {
             UpdatePaintSourceLabel();
             return false;
         }
 
-        _preview.SampleStroke = ActiveTool is SceneEditorTool.Paint or SceneEditorTool.Erase;
+        _preview.SampleStroke = ActiveTool is SceneEditorTool.Paint or SceneEditorTool.Erase or SceneEditorTool.Navigation;
         _preview.SingleCellGesture = ActiveTool == SceneEditorTool.Fill;
         _gestureTool = ActiveTool;
         _gestureLayer = layer;
@@ -100,12 +103,20 @@ public sealed partial class SceneEditorControl
         _gestureAssignment = assignment;
         _selectionAnchor = _activeGestureCell = new(x, y);
         _visitedCells.Clear();
+        _preview.NavigationStroke = _gestureTool == SceneEditorTool.Navigation ? _visitedCells : null;
 
         try
         {
-            if (_gestureTool is SceneEditorTool.Paint or SceneEditorTool.Erase)
-                _stroke = Document.History.BeginTransaction(
-                    _gestureTool == SceneEditorTool.Paint ? "Paint stroke" : "Erase stroke");
+            if (_preview.SampleStroke)
+            {
+                var description = _gestureTool switch
+                {
+                    SceneEditorTool.Navigation => "Paint navigation",
+                    SceneEditorTool.Paint => "Paint stroke",
+                    _ => "Erase stroke"
+                };
+                _stroke = Document.History.BeginTransaction(description);
+            }
 
             return true;
         }
@@ -149,12 +160,12 @@ public sealed partial class SceneEditorControl
         }
         else if (_visitedCells.Add(new(x, y)))
         {
-            if (_gestureTool == SceneEditorTool.Paint)
+            if (_gestureTool is SceneEditorTool.Paint or SceneEditorTool.Navigation)
                 Document.EditTile(
                     layer,
                     x,
                     y,
-                    "Assign source",
+                    _gestureTool == SceneEditorTool.Navigation ? "Paint navigation" : "Assign source",
                     _gestureAssignment!);
             else
                 Document.RemoveTile(layer, x, y);
@@ -173,6 +184,7 @@ public sealed partial class SceneEditorControl
         _gestureLayer = null;
         _gestureDefinition = null;
         _gestureAssignment = null;
+        _preview.NavigationStroke = null;
         _visitedCells.Clear();
 
         try

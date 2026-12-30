@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Reflection;
 using Gondwana.Drawing;
 using Gondwana.Drawing.Tilesheets.GTS;
+using Gondwana.Navigation;
 using Gondwana.Physics.Collisions;
 using Gondwana.Tooling.Studio.Tilesheets.WinForms.Editing;
 
@@ -114,7 +115,7 @@ internal sealed class PropertyFields : CustomTypeDescriptor
             string[] ordered =
             [
                 "Name", "Area", "TileSize", "RegionMargin", "Overhang", "TilePadding",
-                "CollisionType", "CollisionAdjust"
+                "CollisionType", "CollisionAdjust", "Navigation"
             ];
 
             properties = properties.OrderBy(p =>
@@ -126,6 +127,15 @@ internal sealed class PropertyFields : CustomTypeDescriptor
 
         foreach (var property in properties)
         {
+            if (model is TilesheetRegionDefinition region && property.Name == nameof(region.Navigation))
+            {
+                AddNavigation(
+                    () => region.Navigation,
+                    value => Edit(region, "region navigation", () => region.Navigation = value, changed));
+
+                continue;
+            }
+
             // Group the region's metadata by purpose instead of giving each field its own heading.
             string? category = model is TilesheetRegionDefinition
                 ? property.Name switch
@@ -176,6 +186,59 @@ internal sealed class PropertyFields : CustomTypeDescriptor
                         changed,
                         category);
         }
+    }
+
+    // Null fields inherit separately. Avoid filling in defaults on read, or an
+    // edit to cost alone would silently lock the terrain and allowed directions.
+    private void AddNavigation(
+        Func<NavigationSettings?> read,
+        Action<NavigationSettings?> write,
+        NavigationSettings? region = null)
+    {
+        NavigationSettings Current() => read() ?? new NavigationSettings();
+
+        void Save(NavigationSettings settings)
+        {
+            write(settings == new NavigationSettings() ? null : settings);
+        }
+
+        var inherited = NavigationSettings.Resolve(null, null, region);
+        var terrain = string.IsNullOrEmpty(inherited.Terrain) ? "no terrain" : inherited.Terrain;
+
+        Add(
+            "Terrain",
+            "Navigation",
+            () => read()?.Terrain ?? string.Empty,
+            value => Save(Current() with { Terrain = string.IsNullOrWhiteSpace(value) ? null : value.Trim() }),
+            $"Terrain name for navigation profiles. Blank inherits {terrain}.");
+
+        Add(
+            "Walkable",
+            "Navigation",
+            () => read()?.Walkable,
+            value => Save(Current() with { Walkable = value }),
+            $"Allow movement through this cell. Blank inherits {inherited.Walkable}.");
+
+        Add(
+            "TraversalCost",
+            "Navigation",
+            () => read()?.TraversalCost,
+            value => Save(Current() with { TraversalCost = value }),
+            $"Cost of entering a cell, at least 1. Blank inherits {inherited.TraversalCost}.");
+
+        Add(
+            "Entry",
+            "Navigation",
+            () => read()?.Entry,
+            value => Save(Current() with { Entry = value }),
+            $"Allowed arrival sides, e.g. W for travel east or N, S for either vertical side. Blank inherits {inherited.Entry}.");
+
+        Add(
+            "Exit",
+            "Navigation",
+            () => read()?.Exit,
+            value => Save(Current() with { Exit = value }),
+            $"Allowed departure sides, e.g. E for travel east or All for any direction. Blank inherits {inherited.Exit}.");
     }
 
     private void AddReflected(
@@ -361,7 +424,7 @@ internal sealed class PropertyFields : CustomTypeDescriptor
 
     /// <summary>Builds frame property descriptors, creating an override entry only when a value is edited.</summary>
     /// <param name="document">Document used to find or create the frame override.</param>
-    /// <param name="region">Region providing inherited collision defaults.</param>
+    /// <param name="region">Region providing inherited collision and navigation defaults.</param>
     /// <param name="x">Zero-based frame column.</param>
     /// <param name="y">Zero-based frame row.</param>
     /// <param name="changed">Callback responsible for notifying the editor of a mutation.</param>
@@ -444,6 +507,16 @@ internal sealed class PropertyFields : CustomTypeDescriptor
                     ? $"Collision inset on the {property.Name.ToLowerInvariant()} side; inherited from the region. Select Override to edit."
                     : $"Collision inset on the {property.Name.ToLowerInvariant()} side. Positive shrinks the box; negative expands it.");
         }
+
+        fields.AddNavigation(
+            () => Current()?.Navigation,
+            value => document.EditFrame(
+                region,
+                x,
+                y,
+                "Change frame navigation",
+                frame => frame.Navigation = value),
+            region.Navigation);
 
         return fields;
     }

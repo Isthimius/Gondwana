@@ -503,6 +503,7 @@ public sealed partial class SceneDefinitionSerializer
             StartAnimation = tile.EnableAnimator &&
                              tile.TileAnimator.IsCycling,
             EnableFog = tile.EnableFog,
+            Navigation = tile.Navigation,
             AdjustCollisionAreaByFrame = tile.AdjustCollisionAreaByFrame,
             AdjustCollisionArea = tile.AdjustCollisionArea,
             CollisionType = tile.CollisionType,
@@ -563,6 +564,7 @@ public sealed partial class SceneDefinitionSerializer
         tile.Visible = definition.Visible;
         tile.Transform = definition.Transform;
         tile.EnableFog = definition.EnableFog;
+        tile.Navigation = definition.Navigation;
 
         // Apply explicit values first. Enabling a *ByFrame flag immediately
         // derives the effective value from CurrentFrame, so those flags must be last.

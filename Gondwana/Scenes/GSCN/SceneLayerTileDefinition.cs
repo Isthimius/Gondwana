@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Gondwana.Navigation;
 using Gondwana.Physics.Collisions;
 
 namespace Gondwana.Scenes.GSCN;
@@ -87,6 +88,11 @@ public sealed class SceneLayerTileDefinition
     [Category("Appearance")]
     [Description("Apply scene-layer fog to this tile.")]
     public bool EnableFog { get; set; }
+
+    /// <summary>Optional cell-specific navigation overrides. Unset values follow the current frame.</summary>
+    [Browsable(false)]
+    [Description("Movement costs, terrain and allowed directions for this placement.")]
+    public NavigationSettings? Navigation { get; set; }
 
     /// <summary>
     /// Gets or sets whether frame changes update collision adjustment.

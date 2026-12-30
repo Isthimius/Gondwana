@@ -142,6 +142,9 @@ public static class SceneDefinitionValidator
                 if (!Enum.IsDefined(tile.Transform))
                     errors.Add($"{tileLabel}: unknown tile transform '{tile.Transform}'.");
 
+                if (tile.Navigation?.GetValidationError() is { } navigationError)
+                    errors.Add($"{tileLabel}: {navigationError}");
+
                 if (!Enum.IsDefined(tile.CollisionType))
                     errors.Add($"{tileLabel}: unknown collision type '{tile.CollisionType}'.");
 

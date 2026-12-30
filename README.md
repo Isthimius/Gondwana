@@ -148,10 +148,11 @@ Gondwana is an engine and framework rather than an all-encompassing visual game-
 - **Sprites and DirectDrawing** for reusable images, rectangles, lines, polylines, polygons, ellipses, paths, text, particles, overlays, effects, composites, and high-volume bitmap instances
 - **Reusable game UI widgets** with lifecycle events, automatic input registration, focus, keyboard and pointer routing, dragging, hit testing, and components such as `SplashScreen`
 - **Tile animation** with reusable one-shot, repeating, and ping-pong cycles. Sprites can also bind a state machine defined in C# or loaded from GANI. [Tile Animation](https://github.com/Isthimius/Gondwana/wiki/Tile-Animation)
-- [Navigation profiles, movement budgets and shared distance fields](https://github.com/Isthimius/Gondwana/wiki/Pathfinding#which-search-should-i-use)
-- [FollowPath and NavigateTo](https://github.com/Isthimius/Gondwana/wiki/Movement-and-Controllers#movement-collision-and-pathfinding) for grid-space movers with waypoint events, cancellation and detours around new obstacles
 - **Sprite and camera movement** with easing, target following, interpolation, scripted paths, and reusable visual effects
 - **[Pathfinding](https://github.com/Isthimius/Gondwana/wiki/Pathfinding)** with weighted A*, runtime obstacles, corner checks, hex maps and wrapping
+- **[FollowPath and NavigateTo](https://github.com/Isthimius/Gondwana/wiki/Movement-and-Controllers#movement-collision-and-pathfinding)** for grid-space movers with waypoint events, cancellation and detours around new obstacles
+- **[Navigation queries](https://github.com/Isthimius/Gondwana/wiki/Pathfinding#which-search-should-i-use)** for unit profiles, movement budgets and shared distance fields
+- **[Studio navigation editing](https://github.com/Isthimius/Gondwana/wiki/Navigation-in-Studio)** with GTS defaults, scene overrides and previews of paths and reachable cells
 - **Collision detection and kinematic resolution**, including per-frame and per-tile collision adjustments for more precise collision geometry
 - **High-resolution timing** and thread-safe drawable management with stable z-order sorting
 - **Asset support** for tilesheets, sprites, fonts, audio, and packaged Gondwana asset files

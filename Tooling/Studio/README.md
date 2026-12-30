@@ -22,11 +22,11 @@ second set of format-specific editors inside Studio.
 | Format | Project | Purpose |
 | --- | --- | --- |
 | GAF / ZIP | [Assets](./Gondwana.Tooling.Studio.Assets.WinForms/README.md) | Package contents, import/export, relocation, references, and encryption |
-| GTS | [Tilesheets](./Gondwana.Tooling.Studio.Tilesheets.WinForms/README.md) | Tilesheets, image regions, frames, and collision metadata |
+| GTS | [Tilesheets](./Gondwana.Tooling.Studio.Tilesheets.WinForms/README.md) | Tilesheets, regions, frames, collision metadata and navigation defaults |
 | GANI | [Animations & State Machines](./Gondwana.Tooling.Studio.Animations.WinForms/README.md) | Author tile and sprite animation cycles, edit sprite state machines, and preview transitions |
 | GVID | [Video](./Plugin/Gondwana.Tooling.Studio.Plugin.Video/README.md) | Optional editor for video sources and playback defaults |
 | GSND | [Audio](./Gondwana.Tooling.Studio.Audio.WinForms/README.md) | Sound definitions and source references |
-| GSCN | [Scenes](./Gondwana.Tooling.Studio.Scenes.WinForms/README.md) | Scenes, layers, placements, and authoring preview |
+| GSCN | [Scenes](./Gondwana.Tooling.Studio.Scenes.WinForms/README.md) | Scenes, layers, placements, navigation painting and route previews |
 | GSPR | [Sprites](./Gondwana.Tooling.Studio.Sprites.WinForms/README.md) | Sprite definitions, scene/layer and frame references |
 
 GTS, GANI, GSND, GVID, GSCN, and GSPR support multiple logical definitions per file.

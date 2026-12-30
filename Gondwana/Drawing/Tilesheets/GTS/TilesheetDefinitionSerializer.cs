@@ -266,7 +266,8 @@ public sealed partial class TilesheetDefinitionSerializer
             RegionMargin = region.RegionMargin,
             Overhang = region.Overhang,
             CollisionAdjust = region.CollisionAdjust,
-            CollisionType = region.CollisionType
+            CollisionType = region.CollisionType,
+            Navigation = region.Navigation
         };
 
         // Persist every frame coordinate while retaining the distinction between an
@@ -297,7 +298,8 @@ public sealed partial class TilesheetDefinitionSerializer
                         XTile = x,
                         YTile = y,
                         CollisionAdjust = collisionAdjust,
-                        CollisionType = collisionType
+                        CollisionType = collisionType,
+                        Navigation = region.GetFrameNavigationOverride(x, y)
                     });
             }
         }

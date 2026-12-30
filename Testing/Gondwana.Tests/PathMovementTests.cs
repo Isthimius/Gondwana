@@ -350,6 +350,106 @@ public sealed class PathMovementTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(NavigationDirections.W, NavigationDirections.E, -1, 0)]
+    [InlineData(NavigationDirections.N, NavigationDirections.S, 0, -1)]
+    [InlineData(NavigationDirections.NW, NavigationDirections.SE, -1, -1)]
+    [InlineData(NavigationDirections.NE, NavigationDirections.SW, 1, -1)]
+    [InlineData(NavigationDirections.SW, NavigationDirections.NE, -1, 1)]
+    public void OneWayEdgesChooseTheCorrectWrappedCopy(
+        NavigationDirections exit,
+        NavigationDirections entry,
+        int dx,
+        int dy)
+    {
+        var layer = _scene.AddLayer(2, 2);
+        layer.WrapHorizontally = true;
+        layer.WrapVertically = true;
+        var grid = new NavigationGrid(layer) { AllowDiagonals = true };
+        var goal = new Point(Math.Abs(dx), Math.Abs(dy));
+        grid.SetSettings(Point.Empty, new NavigationSettings { Exit = exit });
+        grid.SetSettings(goal, new NavigationSettings { Entry = entry });
+
+        var path = grid.FindPath(Point.Empty, goal);
+        Assert.Equal(new Point(dx, dy), path.GetStepOffset(1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => path.GetStepOffset(0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => path.GetStepOffset(2));
+
+        var sprite = SpriteManager.Instance.CreateSprite(layer, default);
+
+        try
+        {
+            sprite.Movement.FollowPath(path, speed: new Vector2(dx, dy).Length());
+            sprite.Movement.AdvanceMovement(0.5f);
+
+            var midway = layer.WrapGrid(new PointF(dx * 0.5f, dy * 0.5f));
+            Assert.Equal(new Vector2(midway.X, midway.Y), sprite.GetPosition());
+
+            sprite.Movement.AdvanceMovement(0.5f);
+            Assert.Equal(new Vector2(goal.X, goal.Y), sprite.GetPosition());
+        }
+        finally
+        {
+            SpriteManager.Instance.RemoveImmediately(sprite);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReversingAOneWayGateInvalidatesTheEdgeEvenWhenTheGoalIsStillAdjacent(bool replan)
+    {
+        var layer = _scene.AddLayer(2, 2);
+        layer.WrapHorizontally = true;
+        var grid = new NavigationGrid(layer);
+        var goal = new Point(1, 0);
+        grid.SetSettings(Point.Empty, new NavigationSettings { Exit = NavigationDirections.W });
+        var route = grid.FindPath(Point.Empty, goal);
+        var sprite = SpriteManager.Instance.CreateSprite(layer, default);
+
+        try
+        {
+            var blocked = new List<Point>();
+            sprite.Movement.PathBlocked += blocked.Add;
+
+            if (replan)
+                sprite.Movement.NavigateTo(grid, goal, speed: 1f);
+            else
+                sprite.Movement.FollowPath(route, speed: 1f);
+
+            sprite.Movement.AdvanceMovement(0.75f);
+            Assert.Equal(new Vector2(1.25f, 0), sprite.GetPosition());
+
+            grid.SetSettings(Point.Empty, new NavigationSettings { Exit = NavigationDirections.E });
+            Assert.Equal(new Point(-1, 0), route.GetStepOffset(1));
+            Assert.True(grid.CanStep(Point.Empty, goal));
+
+            sprite.Movement.AdvanceMovement(0.75f);
+
+            if (replan)
+            {
+                // Retrace westward progress back to zero before taking the east edge.
+                Assert.Equal(Vector2.Zero, sprite.GetPosition());
+                sprite.Movement.AdvanceMovement(0.5f);
+                Assert.Equal(new Vector2(0.5f, 0), sprite.GetPosition());
+                sprite.Movement.AdvanceMovement(0.5f);
+                Assert.Equal(Vector2.UnitX, sprite.GetPosition());
+                Assert.Empty(blocked);
+            }
+            else
+            {
+                Assert.Equal(new Vector2(1.25f, 0), sprite.GetPosition());
+                Assert.Equal(goal, Assert.Single(blocked));
+            }
+
+            Assert.False(sprite.Movement.IsScripted);
+        }
+        finally
+        {
+            SpriteManager.Instance.RemoveImmediately(sprite);
+        }
+    }
+
     [Fact]
     public void InvalidCommandsPreserveTheCurrentScript()
     {

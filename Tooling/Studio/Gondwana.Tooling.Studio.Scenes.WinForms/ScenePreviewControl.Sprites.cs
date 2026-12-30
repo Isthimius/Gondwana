@@ -184,7 +184,7 @@ internal sealed partial class ScenePreviewControl
     {
         base.OnMouseDoubleClick(e);
 
-        if (e.Button != MouseButtons.Left || _placingSprite || _spriteGhost is not null)
+        if (e.Button != MouseButtons.Left || PaintingNavigation || _placingSprite || _spriteGhost is not null)
             return;
 
         var sprite = HitSprite(e.Location);

@@ -132,12 +132,14 @@ Raw timestamps are process-local timing values. Do not persist them as save-game
 
 `HighResTimer` is appropriate for profiling and other code that needs actual wall-clock elapsed time without scheduling a callback. For simulation-based cooldowns, movement, and interpolation, prefer the delta supplied by `Engine.SimulationUpdating`.
 
+To time one [[Pathfinding]] query, create the grid before starting the clock.
+
 ```csharp
+var grid = new Gondwana.Navigation.NavigationGrid(groundLayer);
 long pathfindingStarted = HighResTimer.GetCurrentTick();
-
-Path path = pathfinder.FindPath(start, destination);
-
+var path = grid.FindPath(start, destination);
 float pathfindingSeconds = HighResTimer.GetElapsedSince(pathfindingStarted);
+
 if (pathfindingSeconds > 0.010f)
 {
     Console.WriteLine(
