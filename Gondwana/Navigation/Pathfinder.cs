@@ -5,13 +5,17 @@ namespace Gondwana.Navigation;
 /// <summary>A* on the legal steps supplied by a navigation grid.</summary>
 internal static class Pathfinder
 {
-    internal static NavigationPath FindPath(NavigationGrid grid, Point start, Point destination)
+    internal static NavigationPath FindPath(
+        NavigationGrid grid,
+        Point start,
+        Point destination,
+        NavigationProfile? profile)
     {
-        if (!grid.IsWalkable(start) || !grid.IsWalkable(destination))
-            return new NavigationPath(grid, [], double.PositiveInfinity);
+        if (!grid.IsWalkable(start, profile) || !grid.IsWalkable(destination, profile))
+            return new NavigationPath(grid, profile, [], [], double.PositiveInfinity);
 
         // Each time we find a cheaper way to a tile, remember how we got there.
-        var cameFrom = new Dictionary<Point, Point>();
+        var cameFrom = new Dictionary<Point, (Point Previous, Point Offset)>();
         var costSoFar = new Dictionary<Point, double> { [start] = 0 };
 
         // Explore the lowest estimated total first. Break ties in discovery order
@@ -28,11 +32,16 @@ internal static class Pathfinder
 
             if (current.Tile == destination)
             {
-                var route = TracePath(cameFrom, destination);
-                return new NavigationPath(grid, route, current.Cost);
+                var (route, offsets) = TracePath(cameFrom, destination);
+                return new NavigationPath(
+                    grid,
+                    profile,
+                    route,
+                    offsets,
+                    current.Cost);
             }
 
-            foreach (var step in grid.StepsFrom(current.Tile))
+            foreach (var step in grid.StepsFrom(current.Tile, profile))
             {
                 double nextCost = current.Cost + step.Cost;
 
@@ -40,29 +49,34 @@ internal static class Pathfinder
                     continue;
 
                 costSoFar[step.Tile] = nextCost;
-                cameFrom[step.Tile] = current.Tile;
+                cameFrom[step.Tile] = (current.Tile, step.Offset);
                 double estimate = nextCost + EstimateRemaining(grid, step.Tile, destination);
                 frontier.Enqueue((step.Tile, nextCost), (estimate, order++));
             }
         }
 
-        return new NavigationPath(grid, [], double.PositiveInfinity);
+        return new NavigationPath(grid, profile, [], [], double.PositiveInfinity);
     }
 
-    private static List<Point> TracePath(Dictionary<Point, Point> cameFrom, Point destination)
+    private static (List<Point> Route, List<Point> Offsets) TracePath(
+        Dictionary<Point, (Point Previous, Point Offset)> cameFrom,
+        Point destination)
     {
         // Follow the breadcrumbs backwards, then put the start first.
         var route = new List<Point> { destination };
+        var offsets = new List<Point>();
         Point tile = destination;
 
-        while (cameFrom.TryGetValue(tile, out var previous))
+        while (cameFrom.TryGetValue(tile, out var step))
         {
-            route.Add(previous);
-            tile = previous;
+            route.Add(step.Previous);
+            offsets.Add(step.Offset);
+            tile = step.Previous;
         }
 
         route.Reverse();
-        return route;
+        offsets.Reverse();
+        return (route, offsets);
     }
 
     private static double EstimateRemaining(NavigationGrid grid, Point from, Point destination)

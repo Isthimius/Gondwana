@@ -107,6 +107,7 @@ The format is designed to be usable by both the runtime and scene-editing toolin
 - [Frames and tilesheets](#frames-and-tilesheets)
 - [Animations and GANI](#animations-and-gani)
 - [Authoring dependency sources](#authoring-dependency-sources)
+- [Navigation overrides](#navigation-overrides)
 - [Collision settings](#collision-settings)
 - [Loading and saving](#loading-and-saving)
 - [Sparse tile definitions](#sparse-tile-definitions)
@@ -204,6 +205,7 @@ Each `SceneLayerTileDefinition` can store:
 - optional GANI animation key
 - whether that assigned animation starts when the scene is materialized
 - fog enablement
+- optional `Navigation` overrides
 - collision adjustment
 - collision type
 - frame-following collision flags
@@ -342,6 +344,35 @@ conflicting logical names. Studio and standalone editors use the same controls.
 
 The metadata is optional for runtime compatibility. Older GSCN documents with only
 logical references remain valid.
+
+## Navigation overrides
+
+A placement can override any of its [GTS navigation defaults](GTS-Files#navigation-defaults).
+Gondwana takes the first supplied value for each property in this order.
+
+1. The scene cell's `Navigation` object.
+2. The current frame's `Navigation` object.
+3. The frame's region defaults.
+4. The engine defaults of walkable, cost 1, no named terrain and all sides open.
+
+For example, this sparse cell blocks a passage even without any assigned artwork.
+
+```json
+{
+  "X": 7,
+  "Y": 3,
+  "Navigation": { "Walkable": false }
+}
+```
+
+Assigning a frame to the cell later supplies its terrain and traversal cost. The placement
+stays blocked until you change or clear its `Walkable` override. At runtime,
+`SceneLayerTile.Navigation` holds only the overrides and
+`SceneLayerTile.EffectiveNavigation` reads the combined settings. Saving a scene
+preserves that distinction.
+
+See [[Navigation in Studio]] for painting, previewing routes and checking reachability
+and [[Pathfinding]] for the runtime API.
 
 ## Collision settings
 
@@ -490,6 +521,7 @@ Validation checks include:
 - duplicate layer IDs
 - duplicate or out-of-range tile coordinates
 - invalid collision values
+- non-finite navigation costs, costs outside 1 through `NavigationGrid.MaximumTraversalCost` and unknown direction flags
 - missing frame tilesheet/region information
 - invalid frame coordinates
 - empty animation keys
@@ -511,6 +543,7 @@ Each scene editor owns an inner DockPanelSuite workspace with:
 - Sprites
 - Selection preview
 - Paint source preview
+- [Navigation](Navigation-in-Studio)
 - **Scene properties** shows the active scene definition, including its ID, collision groups, and collision profiles.
 - **Scene Layer properties** shows the active layer, including its grid, parallax, and content collections.
 - **Tile properties** shows the selected cell. This pane becomes **Sprite properties** when you select a sprite placement.

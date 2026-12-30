@@ -12,6 +12,7 @@ Tilesheets are useful whenever one image contains several graphics: terrain tile
 - [Regions](#regions)
 - [Working with frames](#working-with-frames)
 - [Overhang and collision](#overhang-and-collision)
+- [Navigation settings](#navigation-settings)
 - [Loading and managing tilesheets](#loading-and-managing-tilesheets)
 - [Common mistakes](#common-mistakes)
 
@@ -24,7 +25,7 @@ The main pieces fit together like this:
 | Type | What it represents |
 | --- | --- |
 | `Tilesheet` | The source image and the collection of regions defined over it. |
-| `TilesheetRegion` | A rectangular area of the source image, divided into a grid of frames. It owns the grid geometry and its default collision settings. |
+| `TilesheetRegion` | A rectangular area of the source image, divided into a grid of frames. It owns the grid geometry and default collision and navigation settings. |
 | `Frame` | A lightweight address: tilesheet + region name + zero-based column and row. It does not copy the source image. |
 | `Tile` / `Sprite` | Something in the world that displays a frame. |
 
@@ -235,6 +236,35 @@ Assigning `Frame.CollisionAdjust` creates an explicit override even when the ass
 `Frame.CollisionType` has its own override. To make a single frame nonblocking in a blocking region, assign `TileCollisionType.None`. Check `HasCollisionTypeOverride` and use `ClearCollisionTypeOverride()` to restore inheritance. This leaves the frame’s collision adjustment alone.
 
 > Since `Frame` is a struct, assign it to a local variable before changing `CollisionAdjust`, as shown above.
+
+## Navigation settings
+
+Set defaults once on a region. Override just the properties that differ on a particular frame
+or scene cell. For example, a sheet of water tiles might contain a single bridge.
+
+```csharp
+using Gondwana.Navigation;
+
+terrain.DefaultRegion.Navigation = new NavigationSettings
+{
+    Terrain = "Water",
+    Walkable = false
+};
+
+var bridge = terrain.GetFrame(1, 0);
+bridge.Navigation = new NavigationSettings { Terrain = "Bridge", Walkable = true };
+
+var crossing = worldLayer[6, 3]!;
+crossing.CurrentFrame = bridge;
+crossing.Navigation = new NavigationSettings { TraversalCost = 3 };
+
+var settings = crossing.EffectiveNavigation; // Bridge, walkable, cost 3
+```
+
+Editing `bridge.Navigation` affects every cell using the same tilesheet frame.
+Editing `crossing.Navigation` affects only that placement. Assign `null` to either
+property to restore inheritance. The [GTS format](GTS-Files#navigation-defaults)
+and [GSCN format](GSCN-Files#navigation-overrides) preserve these overrides.
 
 ## Loading and managing tilesheets
 

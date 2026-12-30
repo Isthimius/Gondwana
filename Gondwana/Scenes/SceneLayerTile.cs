@@ -2,6 +2,7 @@ using System.Drawing;
 using Gondwana.Drawing;
 using Gondwana.Drawing.Animation;
 using Gondwana.Drawing.Collisions;
+using Gondwana.Navigation;
 using Gondwana.Physics.Collisions;
 
 namespace Gondwana.Scenes;
@@ -81,6 +82,22 @@ public class SceneLayerTile : Tile
                 parentSceneLayer.InvalidateFixedGridRenderEligibility();
         }
     }
+
+    /// <summary>Overrides for this placement only. Set to null to inherit the current frame.</summary>
+    public NavigationSettings? Navigation
+    {
+        get;
+        set
+        {
+            value?.ThrowIfInvalid();
+            field = value;
+        }
+    }
+
+    /// <summary>Gets the effective terrain, cost and movement rules in layer grid coordinates.</summary>
+    public NavigationSettings EffectiveNavigation => Navigation is null
+        ? CurrentFrame.EffectiveNavigation
+        : NavigationSettings.Resolve(Navigation, CurrentFrame.EffectiveNavigation, null);
 
     private TileTransform _transform;
 

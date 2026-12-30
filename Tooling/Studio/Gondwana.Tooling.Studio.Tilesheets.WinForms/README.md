@@ -37,9 +37,24 @@ operations and cross-file reference rewrites are not locally undoable. Scene
 painting and fill operations remain outside the current history.
 
 GTS history covers definition add/duplicate/remove/rename/import, image references,
-mask and scalar properties, region geometry and removal, collision overrides, and
-frame-metadata pruning. Undo restores existing instances and sparse-frame absence.
+mask and scalar properties, region geometry and removal, collision and navigation
+overrides, and frame-metadata pruning. Undo restores existing instances and sparse-frame absence.
 
+
+## Navigation
+
+Open **Region → Navigation** for defaults, then select an individual frame and open
+**Frame → Navigation** for overrides. Leave a field blank to inherit the value shown
+in its help text. Changing one property leaves all others independent.
+
+- **Terrain** names the surface for movement profiles. **Walkable** controls access.
+- **TraversalCost** sets the base cost of entering a cell. Use 1 through `NavigationGrid.MaximumTraversalCost`.
+- **Entry** and **Exit** accept compass sides, including multiple values such as `N, S`.
+  A one-way passage heading east uses entry `W` and exit `E`. Use `All` to allow every side.
+
+Save the tilesheet, then use the [scene editor](../Gondwana.Tooling.Studio.Scenes.WinForms/README.md)
+to override individual placements and preview routes. The
+[GTS reference](../../../docs/wiki/GTS-Files.md#navigation-defaults) includes a bridge example.
 
 ## Workflow
 
