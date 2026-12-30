@@ -37,7 +37,7 @@ public sealed class NavigationProfile
 
     internal static void ValidateCost(double cost)
     {
-        if (!double.IsFinite(cost) || cost < 1)
-            throw new ArgumentOutOfRangeException(nameof(cost), "Use a finite cost of at least one.");
+        if (!double.IsFinite(cost) || cost < 1 || cost > NavigationGrid.MaximumTraversalCost)
+            throw new ArgumentOutOfRangeException(nameof(cost), "Cost must be between 1 and NavigationGrid.MaximumTraversalCost.");
     }
 }

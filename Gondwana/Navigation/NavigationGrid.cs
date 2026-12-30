@@ -10,6 +10,12 @@ namespace Gondwana.Navigation;
 /// </summary>
 public sealed partial class NavigationGrid
 {
+    /// <summary>
+    /// Leaves room for a diagonal step (less than twice the cost) through every
+    /// cell of the largest possible grid without overflowing the route total.
+    /// </summary>
+    public const double MaximumTraversalCost = double.MaxValue / (2d * int.MaxValue * int.MaxValue);
+
     private static readonly CardinalDirections[] Directions = Enum.GetValues<CardinalDirections>();
     private readonly HashSet<Point> _blocked = [];
     private readonly Dictionary<Point, double> _costs = [];

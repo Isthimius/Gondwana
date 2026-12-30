@@ -65,7 +65,7 @@ Use **column and row** coordinates on the layer. Cameras, zoom and screen pixels
 - Hex layers always have six possible directions. Each step changes either coordinate by at most one, so the larger coordinate distance is a safe lower bound.
 - On wrapping axes the estimate considers the shorter distance across the seam. Use canonical coordinates for endpoints. The usual [[SceneLayer Wrapping]] dimension constraints apply.
 
-A grid starts open with unit costs. Pass finite costs of at least one and use `SetWalkable` to block a cell. Set it back to true when the door opens. Queries read the latest rules, while existing results keep their original waypoints. Use `CanStep` to check the next edge again. Make edits between searches on the simulation thread.
+A grid starts open with unit costs. Pass costs between one and `NavigationGrid.MaximumTraversalCost` (which reserves space for summing diagonal steps) and use `SetWalkable` to block a cell. Set it back to true when the door opens. Queries read the latest rules, while existing results keep their original waypoints. Use `CanStep` to check the next edge again. Make edits between searches on the simulation thread.
 
 The grid describes which cells a unit can occupy. Movement, collision response and the size of a particular sprite are separate concerns. For a wide unit, block cells that leave insufficient clearance. See [[Coordinate Systems]], [[Movement and Controllers]] and [[Collision Detection]].
 

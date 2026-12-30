@@ -108,7 +108,7 @@ public sealed class NavigationQueryTests
         grid.SetTraversalCost(0, 3, 2.5);
         var field = grid.CreateDistanceField(Point.Empty);
 
-        foreach (var tile in layer)
+        foreach (SceneLayerTile tile in layer)
         {
             var start = tile.GridCoordinatesAbs;
             var path = grid.FindPath(start, field.Destination);
@@ -129,6 +129,7 @@ public sealed class NavigationQueryTests
         var grid = new NavigationGrid(2, 1);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => profile.Allow("Road", 0.5));
+        Assert.Throws<ArgumentOutOfRangeException>(() => profile.Allow("Road", double.MaxValue));
         Assert.Throws<ArgumentOutOfRangeException>(() => grid.FindPath(Point.Empty, new Point(1, 0), profile));
     }
 }
