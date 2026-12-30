@@ -147,8 +147,10 @@ public sealed class NavigationAssetTests : IDisposable
         Assert.Equal(1, grid.CreateDistanceField(goal).GetDistance(Point.Empty));
     }
 
-    [Fact]
-    public void FramesCanRestoreInheritanceAndRemovedFramesDoNotResurrectOverrides()
+    [Theory]
+    [InlineData(32)] // One frame remains.
+    [InlineData(64)] // No complete frame fits.
+    public void FramesCanRestoreInheritanceAndRemovedFramesDoNotResurrectOverrides(int tileWidth)
     {
         using var sheet = TilesheetFactory.FromBitmap("terrain", new SKBitmap(32, 16));
         var region = sheet.DefaultRegion;
@@ -161,7 +163,7 @@ public sealed class NavigationAssetTests : IDisposable
         Assert.False(frame.EffectiveNavigation.Walkable);
 
         frame.Navigation = new NavigationSettings { Terrain = "road" };
-        region.TileSize = new Size(32, 16);
+        region.TileSize = new Size(tileWidth, 16);
         region.TileSize = new Size(16, 16);
         Assert.Null(frame.Navigation);
         Assert.Throws<ArgumentOutOfRangeException>(() => region.SetFrameNavigation(2, 0, new NavigationSettings()));

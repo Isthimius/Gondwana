@@ -1,3 +1,4 @@
+using Gondwana.Drawing.Tilesheets.GTS;
 using Gondwana.Navigation;
 using Gondwana.Scenes.GSCN;
 using Gondwana.Tooling.Studio.Shared.WinForms.Preview;
@@ -31,12 +32,16 @@ internal sealed class NavigationPreview
         Goal = goal;
         _grid = new NavigationGrid(renderer.GetProjection(layer));
 
+        // Many placements can share the same region. Index its frame settings once
+        // per preview so a source edit is picked up on the very next rebuild.
+        var regions = new Dictionary<TilesheetRegionDefinition, Dictionary<Point, NavigationSettings?>>();
+
         foreach (var tile in layer.Tiles)
         {
             if (tile.X < 0 || tile.X >= layer.Columns || tile.Y < 0 || tile.Y >= layer.Rows)
                 continue;
 
-            var settings = ResolveSettings(renderer, tile);
+            var settings = ResolveSettings(renderer, tile, regions);
 
             if (settings.GetValidationError() is { } error)
                 throw new InvalidOperationException($"Cell ({tile.X}, {tile.Y})\n{error}");
@@ -73,7 +78,10 @@ internal sealed class NavigationPreview
         Report = string.Join(Environment.NewLine, report);
     }
 
-    private static NavigationSettings ResolveSettings(ScenePreviewRenderer renderer, SceneLayerTileDefinition tile)
+    private static NavigationSettings ResolveSettings(
+        ScenePreviewRenderer renderer,
+        SceneLayerTileDefinition tile,
+        Dictionary<TilesheetRegionDefinition, Dictionary<Point, NavigationSettings?>> regions)
     {
         // Use the same source precedence and representative animation frame as the canvas.
         var reference = renderer.ResolvePreviewFrame(tile);
@@ -84,16 +92,44 @@ internal sealed class NavigationPreview
 
             if (source is not null && source.TryResolve(reference, out var region, out _) && region is not null)
             {
-                var frame = region.Frames.FirstOrDefault(candidate =>
-                    candidate.XTile == reference.XTile && candidate.YTile == reference.YTile);
+                if (!regions.TryGetValue(region, out var frames))
+                {
+                    frames = IndexFrames(region);
+                    regions.Add(region, frames);
+                }
 
-                return NavigationSettings.Resolve(tile.Navigation, frame?.Navigation, region.Navigation);
+                var cell = new Point(reference.XTile, reference.YTile);
+                return NavigationSettings.Resolve(tile.Navigation, frames.GetValueOrDefault(cell), region.Navigation);
             }
 
             throw new InvalidOperationException($"Missing frame at {Position(new Point(tile.X, tile.Y))}.\nCheck Validation and reload sources.");
         }
 
         return NavigationSettings.Resolve(tile.Navigation, null, null);
+    }
+
+    private static Dictionary<Point, NavigationSettings?> IndexFrames(TilesheetRegionDefinition region)
+    {
+        var frames = new Dictionary<Point, NavigationSettings?>();
+
+        // Validation reports null entries and duplicates. Keep the first usable
+        // definition at each coordinate while the author repairs the source.
+        foreach (var frame in region.Frames ?? [])
+        {
+            if (frame is not null)
+                frames.TryAdd(new Point(frame.XTile, frame.YTile), frame.Navigation);
+        }
+
+        return frames;
+    }
+
+    internal static bool CrossesSeam(NavigationPath path, int waypointIndex)
+    {
+        // On a two-column ring both east and west lead to the same cell. The
+        // actual offset tells us which side of the cell the unit passes through.
+        var from = path.Waypoints[waypointIndex - 1];
+        var offset = path.GetStepOffset(waypointIndex);
+        return new Point(from.X + offset.X, from.Y + offset.Y) != path.Waypoints[waypointIndex];
     }
 
     private static string Position(Point? cell) => cell is { } point ? $"({point.X}, {point.Y})" : "—";

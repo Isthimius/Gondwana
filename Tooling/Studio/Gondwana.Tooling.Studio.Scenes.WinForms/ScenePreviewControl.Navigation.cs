@@ -123,7 +123,7 @@ internal sealed partial class ScenePreviewControl
 
                 // A wrapped step crosses the seam. Joining its canonical coordinates
                 // would draw a false straight line across every obstacle in between.
-                if (Math.Abs(previous.X - next.X) > 1 || Math.Abs(previous.Y - next.Y) > 1)
+                if (NavigationPreview.CrossesSeam(path, i))
                 {
                     graphics.FillEllipse(Brushes.Cyan, from.X - 4, from.Y - 4, 8, 8);
                     graphics.FillEllipse(Brushes.Cyan, to.X - 4, to.Y - 4, 8, 8);

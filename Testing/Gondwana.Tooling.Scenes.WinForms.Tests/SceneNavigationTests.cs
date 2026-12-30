@@ -102,6 +102,50 @@ public sealed partial class SceneEditorTests
         });
 
     [Fact]
+    public void NavigationPreviewUsesThePermittedSideOfATwoColumnRing() =>
+        WithPaintingEditor((editor, _, _, _) =>
+        {
+            var layer = editor.Definition.Layers[0];
+            layer.Rows = 1;
+            layer.Columns = 2;
+            layer.WrapHorizontally = true;
+            layer.Tiles.Add(new() { X = 0, Navigation = new() { Exit = NavigationDirections.W } });
+            layer.Tiles.Add(new() { X = 1, Navigation = new() { Entry = NavigationDirections.E } });
+            using var renderer = new ScenePreviewRenderer();
+            renderer.Configure(editor.Definition, _ => null, _ => null);
+            var goal = new Point(1, 0);
+            var west = new NavigationPreview(renderer, layer, Point.Empty, goal, false);
+            Assert.True(NavigationPreview.CrossesSeam(west.Path!, 1));
+
+            layer.Tiles[0].Navigation = new() { Exit = NavigationDirections.E };
+            layer.Tiles[1].Navigation = new() { Entry = NavigationDirections.W };
+            var east = new NavigationPreview(renderer, layer, Point.Empty, goal, false);
+            Assert.False(NavigationPreview.CrossesSeam(east.Path!, 1));
+        });
+
+    [Fact]
+    public void NavigationPreviewSkipsMalformedFramesAndRebuildsSharedDefaultsAfterEdits() =>
+        WithPaintingEditor((editor, _, tree, _) =>
+        {
+            var source = Assert.IsType<SceneTilesheetSource>(tree.Nodes[0].Tag);
+            var region = Assert.Single(source.Definition.Regions);
+            region.Frames = [null!, new() { XTile = 1, Navigation = new() { TraversalCost = 3 } }];
+            var layer = editor.Definition.Layers[0];
+            layer.Tiles.Add(new() { X = 1, Frame = source.CreateFrame(region, 1, 0) });
+            layer.Tiles.Add(new() { X = 2, Frame = source.CreateFrame(region, 1, 0) });
+            using var renderer = new ScenePreviewRenderer();
+            renderer.Configure(editor.Definition, _ => source, _ => null);
+            var preview = new NavigationPreview(renderer, layer, null, null, false);
+            Assert.Equal(3d, preview.Cost(new Point(1, 0)));
+            Assert.Equal(3d, preview.Cost(new Point(2, 0)));
+
+            region.Frames[1].Navigation = new() { TraversalCost = 7 };
+            var refreshed = new NavigationPreview(renderer, layer, null, null, false);
+            Assert.Equal(7d, refreshed.Cost(new Point(1, 0)));
+            Assert.Equal(7d, refreshed.Cost(new Point(2, 0)));
+        });
+
+    [Fact]
     public void NavigationPreviewResolvesAuthoredDefaultsAndWrapsWithTheLayer() =>
         WithPaintingEditor((editor, _, tree, _) =>
         {

@@ -576,6 +576,7 @@ public sealed class TilesheetRegion : IDisposable
             _area.Width <= 0 ||
             _area.Height <= 0)
         {
+            _frameNavigation.Clear();
             return;
         }
 
@@ -593,7 +594,10 @@ public sealed class TilesheetRegion : IDisposable
         }
 
         if (TileWidthIncludingPadding <= 0 || TileHeightIncludingPadding <= 0)
+        {
+            _frameNavigation.Clear();
             return;
+        }
 
         int xTiles = (_area.Width - _regionMargin.Left - _regionMargin.Right) /
                      TileWidthIncludingPadding;
@@ -602,7 +606,11 @@ public sealed class TilesheetRegion : IDisposable
                      TileHeightIncludingPadding;
 
         if (xTiles <= 0 || yTiles <= 0)
+        {
+            // Restoring the old tile size must not bring back deleted overrides.
+            _frameNavigation.Clear();
             return;
+        }
 
         PruneFrameCollisionAdjustments(xTiles, yTiles);
         PruneFrameCollisionTypes(xTiles, yTiles);

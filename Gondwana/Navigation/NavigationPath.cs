@@ -6,16 +6,19 @@ namespace Gondwana.Navigation;
 public sealed class NavigationPath
 {
     private readonly NavigationProfile? _profile;
+    private readonly List<Point> _stepOffsets;
 
     internal NavigationPath(
         NavigationGrid grid,
         NavigationProfile? profile,
         List<Point> waypoints,
+        List<Point> stepOffsets,
         double totalCost)
     {
         Grid = grid;
         _profile = profile;
         Waypoints = waypoints.AsReadOnly();
+        _stepOffsets = stepOffsets;
         TotalCost = totalCost;
     }
 
@@ -30,9 +33,28 @@ public sealed class NavigationPath
     /// <summary>Sum of the step costs, excluding the start. Positive infinity if unreachable.</summary>
     public double TotalCost { get; }
 
+    /// <summary>
+    /// Gets the signed grid offset used to enter a waypoint before wrapping.
+    /// For example, a westward step from column zero has offset (-1, 0).
+    /// </summary>
+    /// <param name="waypointIndex">Index of the arrival waypoint, from 1 to Waypoints.Count - 1.</param>
+    public Point GetStepOffset(int waypointIndex)
+    {
+        if (waypointIndex < 1 || waypointIndex >= Waypoints.Count)
+            throw new ArgumentOutOfRangeException(nameof(waypointIndex));
+
+        return _stepOffsets[waypointIndex - 1];
+    }
+
     internal bool CanOccupy(Point tile) => Grid.IsWalkable(tile, _profile);
 
-    internal bool CanStep(Point from, Point to) => Grid.CanStep(from, to, _profile);
+    internal bool CanStep(int waypointIndex)
+    {
+        var offset = GetStepOffset(waypointIndex);
+        var from = Waypoints[waypointIndex - 1];
+        var to = Waypoints[waypointIndex];
+        return Grid.StepsFrom(from, _profile).Any(step => step.Tile == to && step.Offset == offset);
+    }
 
     internal NavigationPath Replan(Point from) => Grid.FindPath(from, Waypoints[^1], _profile);
 }

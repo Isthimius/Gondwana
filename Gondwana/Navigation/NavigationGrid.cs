@@ -165,7 +165,7 @@ public sealed partial class NavigationGrid
     public bool CanStep(Point from, Point to, NavigationProfile? profile) =>
         StepsFrom(from, profile).Any(step => step.Tile == to);
 
-    internal IEnumerable<(Point Tile, double Cost)> StepsFrom(
+    internal IEnumerable<(Point Tile, double Cost, Point Offset)> StepsFrom(
         Point current,
         NavigationProfile? profile = null,
         bool backwards = false)
@@ -222,7 +222,8 @@ public sealed partial class NavigationGrid
             }
 
             double length = diagonal ? Math.Sqrt(2) : 1;
-            yield return (neighbor, length * cost);
+            var offset = StepOffset(current, neighbor, direction);
+            yield return (neighbor, length * cost, offset);
         }
     }
 
@@ -248,7 +249,30 @@ public sealed partial class NavigationGrid
         if (Layer is not null)
             return Layer.GetAdjacentTile(Layer[from]!, direction)?.GridCoordinatesAbs;
 
-        // A standalone grid has no projection or wrapping.
+        return SquareNeighbor(from, direction);
+    }
+
+    private Point StepOffset(Point from, Point to, CardinalDirections direction)
+    {
+        // On a two-column ring, east and west lead to the same tile. Use the
+        // actual legal edge before wrapping so a one-way gate stays one-way.
+        if (Layer is { WrapHorizontally: true } or { WrapVertically: true })
+        {
+            Point? local = Layer.CoordinateSystemType switch
+            {
+                CoordinateSystemTypes.HexAxialFlatTop => HexAxialFlatTopCoordinates.UnwrappedNeighbor(from, direction),
+                CoordinateSystemTypes.HexAxialPointedTop => HexAxialPointedTop.UnwrappedNeighbor(from, direction),
+                _ => SquareNeighbor(from, direction)
+            };
+
+            to = local ?? throw new InvalidOperationException("The selected edge has no local neighbor.");
+        }
+
+        return new Point(to.X - from.X, to.Y - from.Y);
+    }
+
+    private static Point? SquareNeighbor(Point from, CardinalDirections direction)
+    {
         return direction switch
         {
             CardinalDirections.N => new Point(from.X, from.Y - 1),

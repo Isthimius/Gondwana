@@ -46,7 +46,7 @@ Read [Pathfinder.cs](https://github.com/Isthimius/Gondwana/blob/master/Gondwana/
 
 1. `frontier` holds the candidates. Ties use discovery order so the same map yields the same answer.
 2. `costSoFar` records the cheapest known price of reaching each tile. Skip an old queue entry if we already found a cheaper way there.
-3. `cameFrom` remembers which previous tile gave us that price. Each improvement updates the price and the previous tile together.
+3. `cameFrom` remembers which previous tile gave us that price. Each improvement updates the price, previous tile and direction of travel together.
 4. `TracePath` follows those links from the destination back to the start, then reverses the list.
 
 ## Use a scene layer
@@ -141,3 +141,7 @@ grid.SetSettings(door, null);   // Restore its authored rules.
 `GetSettings` returns the combined settings. `SetSettings` replaces the runtime overrides for one cell. `SetWalkable`, `SetTraversalCost` and `SetTerrain` each change one property, so the remaining properties keep following the artwork. To change the placement itself for a scene save, edit `groundLayer[door]!.Navigation` instead.
 
 For a one-way bridge, give its cell a west entry and an east exit. Both squares bordering a step must allow it. Travelling east requires permission to leave the origin through its east side and enter the next cell through its west side. Directions refer to the grid and remain independent of how the artwork is drawn. See [[GTS Files]] and [[GSCN Files]].
+
+### Which way did the unit cross the map?
+
+On a two-column map that wraps horizontally, moving east or west from column 0 leads to column 1. A one-way gate may only allow the westward step. The waypoint tells you **where** the unit arrives. Call `path.GetStepOffset(i)` to see which direction it travels. In this example the offset is (−1, 0), so draw the crossing at the map edges. Index 1 is the step from the start to the first neighbor. The final index is `path.Waypoints.Count - 1`.

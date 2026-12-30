@@ -1,6 +1,5 @@
 using System.Drawing;
 using System.Numerics;
-using Gondwana.Drawing.Coordinates;
 using Gondwana.Navigation;
 
 namespace Gondwana.Physics.Movement.Scripted;
@@ -34,7 +33,7 @@ internal sealed class PathFollowMovementScript(
 
         Point from = _path.Waypoints[NextIndex - 1];
 
-        if (_path.CanStep(from, Waypoint))
+        if (_path.CanStep(NextIndex))
             return true;
 
         if (!replan)
@@ -42,21 +41,18 @@ internal sealed class PathFollowMovementScript(
 
         // Mid-step blockage: return along the same edge to the last safe waypoint
         // before turning onto the detour. This also handles a block at a corner.
+        if (_remainingStep is Vector2 remaining)
+            _remainingStep = remaining - StepOffset();
+
         _path = _path.Replan(from);
-        _remainingStep = null;
-
-        if (!_path.Found)
-            return false;
-
-        bool alreadyAligned = Position == new Vector2(from.X, from.Y);
-        NextIndex = alreadyAligned ? 1 : 0;
-        return true;
+        NextIndex = _remainingStep.HasValue ? 0 : 1;
+        return _path.Found;
     }
 
     internal bool MoveTowardWaypoint(ref float distanceLeft)
     {
         var target = new Vector2(Waypoint.X, Waypoint.Y);
-        var delta = _remainingStep ?? GetStepDelta(target);
+        var delta = _remainingStep ?? (NextIndex == 0 ? AlignWithStart(target) : StepOffset());
 
         // On a hex map an edge is one step even when both offset coordinates change.
         float distance = _path.Grid.IsHex
@@ -86,7 +82,13 @@ internal sealed class PathFollowMovementScript(
         return false;
     }
 
-    private Vector2 GetStepDelta(Vector2 target)
+    private Vector2 StepOffset()
+    {
+        var offset = _path.GetStepOffset(NextIndex);
+        return new Vector2(offset.X, offset.Y);
+    }
+
+    private Vector2 AlignWithStart(Vector2 target)
     {
         var delta = target - Position;
         var layer = _path.Grid.Layer;
@@ -100,27 +102,6 @@ internal sealed class PathFollowMovementScript(
 
         if (layer.WrapVertically)
             delta.Y = ShortestDelta(delta.Y, layer.GridRowCount);
-
-        if (NextIndex == 0 || delta.X == 0 || delta.Y == 0)
-            return delta;
-
-        // On a two-cell ring both signs are equally short. A staggered hex grid
-        // permits only one of them. Ask the layer which edge leads to the waypoint.
-        if (layer.WrapHorizontally && layer.GridColumnCount == 2 &&
-            layer.CoordinateSystemType == CoordinateSystemTypes.HexAxialPointedTop)
-        {
-            var from = layer[_path.Waypoints[NextIndex - 1]]!;
-            var east = delta.Y < 0 ? CardinalDirections.NE : CardinalDirections.SE;
-            delta.X = layer.GetAdjacentTile(from, east)?.GridCoordinatesAbs == Waypoint ? 1 : -1;
-        }
-
-        if (layer.WrapVertically && layer.GridRowCount == 2 &&
-            layer.CoordinateSystemType == CoordinateSystemTypes.HexAxialFlatTop)
-        {
-            var from = layer[_path.Waypoints[NextIndex - 1]]!;
-            var south = delta.X < 0 ? CardinalDirections.SW : CardinalDirections.SE;
-            delta.Y = layer.GetAdjacentTile(from, south)?.GridCoordinatesAbs == Waypoint ? 1 : -1;
-        }
 
         return delta;
     }
