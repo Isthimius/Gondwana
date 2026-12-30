@@ -15,6 +15,7 @@ into .NET applications.
 -   Parallax support
 -   Camera / view system
 -   [Weighted A* pathfinding](https://github.com/Isthimius/Gondwana/wiki/Pathfinding) on scene layers and standalone grids
+-   [FollowPath and NavigateTo](https://github.com/Isthimius/Gondwana/wiki/Movement-and-Controllers#movement-collision-and-pathfinding) with waypoint events and replanning
 -   Collision detection
 -   Particle effects
 -   SkiaSharp-based rendering

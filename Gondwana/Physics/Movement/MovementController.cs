@@ -10,7 +10,7 @@ namespace Gondwana.Physics.Movement;
 /// Combines three systems:
 /// <list type="bullet">
 /// <item><description><b>Follow</b> – hard/soft following of pixel or grid targets.</description></item>
-/// <item><description><b>Scripted</b> – tween or constant-speed motion toward a destination.</description></item>
+/// <item><description><b>Scripted</b> – tweens, constant-speed moves, and navigation paths.</description></item>
 /// <item><description><b>Integrated</b> – free physics-style integration (velocity and acceleration).</description></item>
 /// </list>
 /// The controller automatically selects the correct behavior each frame internally through
@@ -24,13 +24,13 @@ public sealed partial class MovementController : IDisposable
     private MovementState _state;
 
     /// <summary>
-    /// Raised when a scripted movement (tween or MoveToward) begins.
+    /// Raised when a scripted movement begins.
     /// Subscribers are notified exactly once per script initialization.
     /// </summary>
     public event Action<ScriptedMovement>? ScriptedMovementStarted;
 
     /// <summary>
-    /// Raised when a scripted movement (tween or MoveToward) completes or is explicitly cancelled.
+    /// Raised when a scripted movement completes or is explicitly cancelled.
     /// Subscribers are notified exactly once per script termination.
     /// </summary>
     public event Action<ScriptedMovement>? ScriptedMovementStopped;
@@ -75,7 +75,7 @@ public sealed partial class MovementController : IDisposable
         if (AdvanceFollow())
             return true;
 
-        // Scripted tween/toward runs next.
+        // Scripted movement runs next.
         if (AdvanceScripted(dt))
             return true;
 
@@ -100,7 +100,7 @@ public sealed partial class MovementController : IDisposable
         _followGridTarget is not null;
 
     /// <summary>
-    /// Indicates whether a scripted movement (tween or MoveToward) is currently active.
+    /// Indicates whether a scripted movement is currently active.
     /// </summary>
     public bool IsScripted =>
         _state.Script.Type != MovementScriptType.None;
@@ -150,6 +150,11 @@ public sealed partial class MovementController : IDisposable
     public void Dispose()
     {
         _scriptCompleted = null;
+        _path = null;
+        _state.Script = default;
+        WaypointReached = null;
+        PathCompleted = null;
+        PathBlocked = null;
 
         ScriptedMovementStarted = null;
         ScriptedMovementStopped = null;
