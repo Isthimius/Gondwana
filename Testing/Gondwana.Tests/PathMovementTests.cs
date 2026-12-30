@@ -33,6 +33,40 @@ public sealed class PathMovementTests : IDisposable
         _scene.Dispose();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void NavigationUsesItsOwnSpeedUntilAnIntegratedCommandTakesOver(bool setVelocity)
+    {
+        _movement.SetMaxSpeed(0.25f);
+        _movement.SetLinearDamping(10f);
+        _movement.SetVelocity(Vector2.UnitY);
+        _movement.SetAcceleration(Vector2.UnitY);
+        bool arrived = false;
+        bool blocked = false;
+        _movement.PathCompleted += _ => arrived = true;
+        _movement.PathBlocked += _ => blocked = true;
+
+        _movement.NavigateTo(_grid, new Point(3, 0), speed: 2f);
+        _movement.AdvanceMovement(0.25f);
+        Assert.Equal(new Vector2(0.5f, 0), _sprite.GetPosition());
+        Assert.Equal(Vector2.Zero, _movement.MovementState.Velocity);
+        Assert.Equal(Vector2.Zero, _movement.MovementState.Acceleration);
+        Assert.True(_movement.IsScripted);
+
+        // A keyboard handler writing zero on every idle frame would cancel the route.
+        if (setVelocity)
+            _movement.SetVelocity(Vector2.Zero);
+        else
+            _movement.SetAcceleration(Vector2.Zero);
+
+        Assert.False(_movement.IsScripted);
+        _movement.AdvanceMovement(2f);
+        Assert.Equal(new Vector2(0.5f, 0), _sprite.GetPosition());
+        Assert.False(arrived);
+        Assert.False(blocked);
+    }
+
     [Fact]
     public void ReplanningRetainsTheUnitProfile()
     {

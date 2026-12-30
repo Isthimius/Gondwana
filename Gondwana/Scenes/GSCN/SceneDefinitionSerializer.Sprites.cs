@@ -38,6 +38,10 @@ public sealed partial class SceneDefinitionSerializer
         if (!layer.Scene!.CollisionProfiles.TryGet(profile, out _))
             throw new InvalidDataException($"Sprite on GSCN layer '{layer.ID}' references missing collision profile '{profile}'.");
 
+        // A template can be used in several scenes. Check its effective name only
+        // after applying this placement's overrides, including an explicit clear.
+        CheckNavigationProfile(layer, placement.Nickname ?? key, settings.NavigationProfileName);
+
         manager.CreateConfiguredSprite(
             settings,
             frame,
@@ -49,6 +53,15 @@ public sealed partial class SceneDefinitionSerializer
             isPlacement: true);
     }
 
+    private static void CheckNavigationProfile(SceneLayer layer, string sprite, string? profileName)
+    {
+        if (!string.IsNullOrWhiteSpace(profileName) && !layer.Scene!.NavigationProfiles.TryGet(profileName, out _))
+        {
+            throw new InvalidDataException(
+                $"Sprite '{sprite}' on GSCN layer '{layer.ID}' references missing navigation profile '{profileName}'.");
+        }
+    }
+
     private static SpritePlacementDefinition CapturePlacement(Sprite sprite)
     {
         if (sprite.Template is not { } template)
@@ -58,6 +71,10 @@ public sealed partial class SceneDefinitionSerializer
         if (!SpriteManager.Instance.ContainsTemplate(template))
             throw new InvalidDataException(
                 $"Sprite '{sprite.Nickname ?? sprite.Id.ToString()}' on layer '{sprite.SceneLayer.ID}' cannot be saved in GSCN because its originating template '{template.Key}' is no longer the registered instance.");
+
+        // A live sprite can arrive with a layer transferred from another scene.
+        // Refuse to save an assignment the destination scene cannot restore.
+        CheckNavigationProfile(sprite.SceneLayer, sprite.Nickname ?? template.Key, sprite.NavigationProfileName);
 
         var placement = new SpritePlacementDefinition
         {
@@ -89,6 +106,7 @@ public sealed partial class SceneDefinitionSerializer
             ValidStates = binding is null ? [.. sprite.ValidStates] : [],
             StartAnimation = binding?.StartOnBind ?? sprite.TileAnimator.IsCycling,
             CollisionProfileName = sprite.CollisionProfileName,
+            NavigationProfileName = sprite.NavigationProfileName,
             AdjustCollisionArea = sprite.AdjustCollisionArea,
             AdjustCollisionAreaByFrame = sprite.AdjustCollisionAreaByFrame,
             CollisionType = sprite.CollisionType,
@@ -123,6 +141,9 @@ public sealed partial class SceneDefinitionSerializer
 
         if (string.IsNullOrWhiteSpace(defaults.CollisionProfileName))
             defaults.CollisionProfileName = SpriteManager.Instance.DefaultCollisionProfile;
+
+        if (string.IsNullOrWhiteSpace(defaults.NavigationProfileName))
+            defaults.NavigationProfileName = null;
 
         if (defaults.AdjustCollisionArea is null || sprite.AdjustCollisionAreaByFrame && frame.Tilesheet is not null)
             defaults.AdjustCollisionArea = frame.CollisionAdjust;
@@ -197,6 +218,9 @@ public sealed partial class SceneDefinitionSerializer
 
         if (!Equals(actual.CollisionProfileName, defaults.CollisionProfileName))
             (changes ??= new()).CollisionProfileName = actual.CollisionProfileName;
+
+        if (!Equals(actual.NavigationProfileName, defaults.NavigationProfileName))
+            (changes ??= new()).NavigationProfileName = actual.NavigationProfileName;
 
         if (!Equals(actual.AdjustCollisionArea, defaults.AdjustCollisionArea))
             (changes ??= new()).AdjustCollisionArea = actual.AdjustCollisionArea;

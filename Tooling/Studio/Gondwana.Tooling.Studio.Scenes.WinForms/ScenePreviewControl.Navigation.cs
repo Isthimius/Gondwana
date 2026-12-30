@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Gondwana.Navigation;
 using Gondwana.Scenes.GSCN;
 
 namespace Gondwana.Tooling.Studio.Scenes.WinForms;
@@ -14,9 +15,14 @@ internal sealed partial class ScenePreviewControl
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal IReadOnlySet<Point>? NavigationStroke { get; set; }
 
-    internal NavigationPreview ShowNavigation(SceneLayerDefinition layer, Point? start, Point? goal, bool reachability)
+    internal NavigationPreview ShowNavigation(
+        SceneLayerDefinition layer,
+        Point? start,
+        Point? goal,
+        bool reachability,
+        NavigationProfile? profile = null)
     {
-        Navigation = new NavigationPreview(_renderer, layer, start, goal, reachability);
+        Navigation = new NavigationPreview(_renderer, layer, start, goal, reachability, profile);
         Invalidate();
         return Navigation;
     }

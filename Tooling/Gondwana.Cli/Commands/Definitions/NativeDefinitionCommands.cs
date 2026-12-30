@@ -94,7 +94,8 @@ internal abstract class NativeDefinitionCommand : Command<NativeDefinitionSettin
                         DefinitionConsole.Row(external, member, field, uri);
                         externalCount++;
                     }
-                });
+                },
+                missingNavigationProfile: message => errors.Add(message));
 
             if (referenceCount > 0)
             {

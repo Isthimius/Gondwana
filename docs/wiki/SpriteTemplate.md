@@ -11,7 +11,7 @@ Use templates when several actors share the same initial artwork, rendering prop
 | Scene layer and position | None | Required |
 | Rendering configuration | Initial values | Independently mutable values |
 | Animation | Optional cycle key and startup setting | Independent Animator and playback state |
-| Movement and collision | Initial collision settings | Own movement controller and collider |
+| Movement and collision | Optional navigation profile name and initial collision settings | Own movement controller and collider |
 | Rendering and simulation | Does not participate | Participates normally |
 
 Runtime-only sprites can start from a frame. Use a registered template for any sprite that must be [saved with a scene](Sprites#saving-sprites-with-native-definitions).
@@ -90,6 +90,7 @@ The optional `id` argument sets the new sprite's nickname; each sprite receives 
 | `ValidStates` | Ordered local state names for a sprite without a machine | Empty list |
 | `CurrentState` | Starting state, falling back to the machine default or first local name | `null` |
 | `StartAnimation` | Start the assigned cycle or activate the machine on creation | `false` |
+| `NavigationProfileName` | Named terrain rules resolved in the destination scene | `null` (grid rules) |
 | `CollisionProfileName` | Profile resolved in the destination scene | Manager default |
 | `AdjustCollisionArea` | Explicit collision adjustment | `null` |
 | `AdjustCollisionAreaByFrame` | Follow frame collision adjustments | `false` |
@@ -135,6 +136,12 @@ Omit `CurrentState` to use the machine's default. With `StartAnimation = false`,
 A sprite can also carry local state names, for example `door.ConfigureStates(["Open", "Closed"], "Closed")`. These names can coexist with ordinary cycle playback. Changing a local state updates the logical value only. A bound machine supplies its own valid names and cycle mappings.
 
 The base `Tile` animator continues to run individual cycles on both scene-layer tiles and sprites. Only a `Sprite` can bind a state machine.
+
+### Navigation profile
+
+Set `goblin.NavigationProfileName` to `"Infantry"` before creating guards to give each one the same default terrain rules. The destination scene must define `Infantry` when that name is used. For a single exception, choose another name on the GSCN placement or call `guard1.SetNavigationProfile("Swimmer")` at runtime. The other guards keep their own assignments.
+
+See [[Navigation Profiles]] for a complete example and [[GSPR Files]] for where to edit the name.
 
 ### Collision settings
 

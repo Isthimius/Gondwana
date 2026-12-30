@@ -12,6 +12,7 @@ namespace Gondwana.Tooling.Studio.Scenes.WinForms;
 internal sealed class NavigationPreview
 {
     private readonly NavigationGrid _grid;
+    private readonly NavigationProfile? _profile;
 
     internal SceneLayerDefinition Layer { get; }
     internal Point? Start { get; }
@@ -25,8 +26,10 @@ internal sealed class NavigationPreview
         SceneLayerDefinition layer,
         Point? start,
         Point? goal,
-        bool showReachability)
+        bool showReachability,
+        NavigationProfile? profile = null)
     {
+        _profile = profile;
         Layer = layer;
         Start = start;
         Goal = goal;
@@ -51,17 +54,17 @@ internal sealed class NavigationPreview
 
         var report = new List<string> { $"Start {Position(start)}   Goal {Position(goal)}" };
 
-        if (start is { } origin && _grid.IsWalkable(origin))
+        if (start is { } origin && IsWalkable(origin))
         {
             if (showReachability)
             {
-                Reachable = _grid.GetReachableTiles(origin);
+                Reachable = _grid.GetReachableTiles(origin, profile: _profile);
                 report.Add($"{Reachable.Count:N0} reachable cells");
             }
 
-            if (goal is { } destination && _grid.IsWalkable(destination))
+            if (goal is { } destination && IsWalkable(destination))
             {
-                Path = _grid.FindPath(origin, destination);
+                Path = _grid.FindPath(origin, destination, _profile);
                 report.Add(Path.Found
                     ? $"{Path.Waypoints.Count - 1} steps   Cost {Path.TotalCost:0.##}"
                     : "No route to the goal.");
@@ -72,7 +75,7 @@ internal sealed class NavigationPreview
             report.Add("The start is blocked.");
         }
 
-        if (goal is { } target && !_grid.IsWalkable(target))
+        if (goal is { } target && !IsWalkable(target))
             report.Add("The goal is blocked.");
 
         Report = string.Join(Environment.NewLine, report);
@@ -134,9 +137,9 @@ internal sealed class NavigationPreview
 
     private static string Position(Point? cell) => cell is { } point ? $"({point.X}, {point.Y})" : "—";
 
-    internal bool IsWalkable(Point cell) => _grid.IsWalkable(cell);
+    internal bool IsWalkable(Point cell) => _grid.IsWalkable(cell, _profile);
 
-    internal double Cost(Point cell) => _grid.GetTraversalCost(cell);
+    internal double Cost(Point cell) => _grid.GetTraversalCost(cell, _profile);
 
     internal string Describe(Point cell)
     {

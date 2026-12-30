@@ -26,8 +26,8 @@ second set of format-specific editors inside Studio.
 | GANI | [Animations & State Machines](./Gondwana.Tooling.Studio.Animations.WinForms/README.md) | Author tile and sprite animation cycles, edit sprite state machines, and preview transitions |
 | GVID | [Video](./Plugin/Gondwana.Tooling.Studio.Plugin.Video/README.md) | Optional editor for video sources and playback defaults |
 | GSND | [Audio](./Gondwana.Tooling.Studio.Audio.WinForms/README.md) | Sound definitions and source references |
-| GSCN | [Scenes](./Gondwana.Tooling.Studio.Scenes.WinForms/README.md) | Scenes, layers, placements, navigation painting and route previews |
-| GSPR | [Sprites](./Gondwana.Tooling.Studio.Sprites.WinForms/README.md) | Sprite definitions, scene/layer and frame references |
+| GSCN | [Scenes](./Gondwana.Tooling.Studio.Scenes.WinForms/README.md) | Scenes, layers, placements, navigation profiles, terrain painting and route previews |
+| GSPR | [Sprites](./Gondwana.Tooling.Studio.Sprites.WinForms/README.md) | Reusable sprite templates, artwork, animation and default navigation profile names |
 
 GTS, GANI, GSND, GVID, GSCN, and GSPR support multiple logical definitions per file.
 For exact editing behavior and limitations, consult each editor's README.

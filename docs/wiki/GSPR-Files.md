@@ -27,6 +27,20 @@ Use `LoadTemplate(path, key)` for a selected member or `ToTemplate(definition)` 
 
 Load artwork and animation cycles before materializing the templates that refer to them. Templates can be registered before creating any scene. Optional `TilesheetSources` and `AnimationSources` identify loose or packed documents for authoring tools. Runtime validation checks the logical configuration. Authoring validation also checks source metadata. Capture accepts `includeAuthoringReferences`, and materialization accepts `trackProvenance`. Each loaded template tracks its own member identity and source fidelity.
 
+## Navigation profile default
+
+Select a template in the GSPR editor and enter a name under **Properties → Navigation → NavigationProfileName**. Leave the field blank for the grid's ordinary terrain rules.
+
+```json
+{
+  "Definitions": [
+    { "Key": "Guard", "Visible": true, "NavigationProfileName": "Infantry" }
+  ]
+}
+```
+
+The template stores just the name. Define `Infantry` in each destination scene where a guard uses it. In the GSCN editor, choose **View → Navigation Profiles** to edit the rules. A [placement override](GSCN-Files#sprite-navigation-overrides) selects a different profile or clears the choice for one sprite. See [[Navigation Profiles]] for how `NavigateTo` uses the assignment.
+
 ## Sprite state defaults
 
 In Studio or the standalone GSPR tool, open **Animations → Sprite states…**. For an unbound template, choose **Local states** and enter one name per line. For a bound template, choose a loose GANI or a GAF entry and select the machine by key. The machine supplies the read-only state list. Select a starting state or **Use default state**. The template preview shows the state and mapped cycle. Save, reopen, and return to **Sprite states…** to verify the source and initial state.

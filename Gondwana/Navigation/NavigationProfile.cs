@@ -10,6 +10,8 @@ public sealed class NavigationProfile
 {
     private readonly Dictionary<string, double> _rules = new(StringComparer.OrdinalIgnoreCase);
 
+    internal IEnumerable<KeyValuePair<string, double>> TerrainRules => _rules;
+
     /// <summary>Sets an absolute entry cost for the named terrain.</summary>
     public NavigationProfile Allow(string terrain, double cost = 1)
     {

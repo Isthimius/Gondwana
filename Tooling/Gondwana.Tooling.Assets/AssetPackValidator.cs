@@ -181,7 +181,8 @@ public static class AssetPackValidator
                     entry.Location, entry.Bytes, Resolve, Observe, cancellation,
                     (reference, error) => problems.Add(new("pack.reference", reference?.ReferencePath ?? source, error.Message)),
                     (member, uri, field) => problems.Add(new("pack.uri", source, $"{member}.{field} uses external URI {uri}.", true)),
-                    resolvedMachine: entry.Location.AssetType == AssetTypes.SpriteDefinition ? RememberMachine : null);
+                    resolvedMachine: entry.Location.AssetType == AssetTypes.SpriteDefinition ? RememberMachine : null,
+                    missingNavigationProfile: message => problems.Add(new("pack.navigation", source, message)));
 
                 foreach (var (identity, member) in entry.Document!.Members())
                 {

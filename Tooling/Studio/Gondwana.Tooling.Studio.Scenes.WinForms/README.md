@@ -85,7 +85,9 @@ Each `SceneEditorControl` owns a nested DockPanelSuite workspace with:
 - **Scene structure** — scene/layer navigation, layer add/remove commands, and
   preview-only visibility checkboxes for individual layers or the entire scene.
 - **Scene preview** — definition-driven composition and tile selection.
-- **Navigation** — walkability, costs, reachability and route previews for the active layer.
+- **Navigation** — walkability, costs, reachability and route previews for the active layer and selected profile.
+- **Navigation Profiles** — a matrix of terrain rules for the active scene.
+- **Sprites** — template sources, previews and sprite placement.
 - **Tilesheets** — the shared GANI/GSCN tilesheet and region browser, with a
   numbered thumbnail grid for frame selection and assignment.
 - **Animations** — physical GANI sources, animation-key members, and a horizontal strip of the selected cycle’s frames.
@@ -110,9 +112,21 @@ Layouts, including hidden panes, persist per editor type and entry application.
 
 ## Navigation
 
+Open **View → Navigation Profiles**. Choose **Add profile…** for each unit type.
+Each column holds one profile and each row names a terrain. Double-click a profile cell
+or choose **Set rule…** to enter a terrain name and a cost of at least one, or check
+**Blocked**. Use **Clear rule** to leave the cell blank and use the tile's base cost.
+A tile marked unwalkable stays closed to all profiles.
+
+**Rename…** updates explicit placement references in the scene. Reassign any placements
+that inherit the name from a loaded template before renaming it. **Remove** requires
+reassigning all known uses first. Editing the scene leaves external GSPR files alone.
+
+Open **View → Navigation** and choose a **Profile** or **(No profile)** for the grid's base rules.
 Choose **Select** in **Scene preview**, click a cell, and choose **Set start** in **Navigation**.
 Repeat with **Set goal** for the destination. The pane shows step count and total cost.
-**Show reachability** highlights cells isolated from the start. These checks leave the document unchanged.
+**Show reachability** highlights cells isolated from the start. Change **Profile** to
+compare routes without moving the endpoints or changing the document.
 
 **Block**, **Allow** and **Set cost** paint one property at a time. Use **Apply to selection**
 for a rectangle or **Use brush** for a drag stroke. One undo reverses the entire operation.
@@ -444,8 +458,9 @@ one-cell offset in both grid directions.
 Selecting a placement in **Scene structure**, **Sprites**, or **Scene preview**
 displays that instance in **Sprite properties**.
 Values are grouped under Identity, Placement, Source, Animation, Rendering,
-Alignment, and Collision. Inherited values are shown alongside instance
-overrides; explicitly overridden values can be reset to inherit from GSPR.
+Alignment, Navigation and Collision. Under **Navigation**, choose **NavigationProfileName**
+to select a profile for this placement. **(No profile)** clears an inherited name, and
+**Reset to template** restores the GSPR default.
 Double-click a placement in Scene structure, Sprites, or Scene preview to focus
 the same **Sprite properties** pane. Edits enter scene undo history immediately.
 **Position** expands into fractional X and Y grid coordinates. Clearing either

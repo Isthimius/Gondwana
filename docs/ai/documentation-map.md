@@ -101,7 +101,8 @@ Relevant pages include:
   - **Audio - NAudio**
   - **Audio - Browser Audio**
 
-- [Pathfinding](../wiki/Pathfinding.md) for grid searches, unit profiles, movement budgets and distance fields
+- [Pathfinding](../wiki/Pathfinding.md) for grid searches, movement budgets and distance fields
+  - [Navigation Profiles](../wiki/Navigation-Profiles.md) for scene rules, sprite defaults and per-trip overrides
 - **Movement and Controllers**
   - **Moving Sprites and Direct Drawings**
 - **Input Handling**
@@ -123,7 +124,7 @@ For behavior-sensitive work, pair these pages with searches in `Testing/Gondwana
 
 - **Studio and Desktop Tools**
 - **Gondwana Studio** for editing assets and previewing video definitions
-- [Navigation in Studio](../wiki/Navigation-in-Studio.md) for terrain defaults, painting overrides and previewing routes
+- [Navigation in Studio](../wiki/Navigation-in-Studio.md) for terrain defaults, the profile matrix, painting overrides and comparing routes
 - **Studio Plugin Packages**
 - **Standalone Desktop Tools**
 - **External Asset Importing**

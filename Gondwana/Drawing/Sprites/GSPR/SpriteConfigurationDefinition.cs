@@ -3,7 +3,7 @@ using Gondwana.Physics.Collisions;
 
 namespace Gondwana.Drawing.Sprites.GSPR;
 
-/// <summary>Scene-independent initial values shared by GSPR templates and inline GSCN placements.</summary>
+/// <summary>Initial values supplied by GSPR templates and GSCN placement overrides.</summary>
 public class SpriteConfigurationDefinition : ISpriteSettings
 {
     /// <summary>
@@ -98,6 +98,12 @@ public class SpriteConfigurationDefinition : ISpriteSettings
     /// Gets or sets the collision profile name.
     /// </summary>
     public string? CollisionProfileName { get; set; }
+
+    /// <summary>
+    /// Optional navigation profile name resolved in the destination scene.
+    /// Null or whitespace uses the grid's own terrain rules.
+    /// </summary>
+    public string? NavigationProfileName { get; set; }
 
     /// <summary>
     /// Gets or sets whether this tile participates in collision detection.

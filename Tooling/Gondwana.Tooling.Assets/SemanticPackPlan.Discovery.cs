@@ -1,5 +1,7 @@
 using Gondwana.Assets;
 using Gondwana.Drawing.Animation;
+using Gondwana.Drawing.Sprites.GSPR;
+using Gondwana.Scenes.GSCN;
 
 namespace Gondwana.Tooling.Assets;
 
@@ -20,6 +22,7 @@ internal sealed partial class SemanticPackPlan
     /// <param name="failed">Optional diagnostic receiver for inspection that continues past unresolved references.</param>
     /// <param name="external">Optional observer for URI references, which are never fetched.</param>
     /// <param name="resolvedMachine">Receives the referring member and the exact GANI machine selected for it.</param>
+    /// <param name="missingNavigationProfile">Optional diagnostic for a placed template whose scene lacks its inherited profile.</param>
     /// <returns>The validated authoring document with inferred source metadata, if native.</returns>
     internal static PackDefinitionDocument? Discover(
         AssetLocation owner,
@@ -29,7 +32,8 @@ internal sealed partial class SemanticPackPlan
         CancellationToken cancellation,
         Action<DefinitionReference?, Exception>? failed = null,
         Action<string, string, string>? external = null,
-        Action<string, AnimationStateMachineDefinition>? resolvedMachine = null)
+        Action<string, AnimationStateMachineDefinition>? resolvedMachine = null,
+        Action<string>? missingNavigationProfile = null)
     {
         var plan = new SemanticPackPlan(
             Path.GetDirectoryName(owner.Path)!,
@@ -46,6 +50,7 @@ internal sealed partial class SemanticPackPlan
             plan._discoveryProblem = error => failed(null, error);
 
         plan._externalReference = external;
+        Dictionary<(string Scene, string Template), string>? inheritedProfiles = null;
 
         plan._referenceResolver = (
             location, type, selector,
@@ -90,6 +95,21 @@ internal sealed partial class SemanticPackPlan
                     resolvedMachine(plan._referenceMember, machine);
                 }
 
+                // Each scene member can point at a different GSPR for the same key.
+                // Reuse the exact template already selected by the caller's resolver.
+                if (missingNavigationProfile is not null && type == AssetTypes.SpriteDefinition && selector is not null)
+                {
+                    var template = target.Document!.Members().Select(item => item.Member)
+                        .OfType<SpriteDefinition>()
+                        .Single(item => string.Equals(item.Key, selector, StringComparison.OrdinalIgnoreCase));
+
+                    if (!string.IsNullOrWhiteSpace(template.NavigationProfileName))
+                    {
+                        inheritedProfiles ??= [];
+                        inheritedProfiles[(plan._referenceMember, selector.ToUpperInvariant())] = template.NavigationProfileName;
+                    }
+                }
+
                 return target;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -104,6 +124,43 @@ internal sealed partial class SemanticPackPlan
 
         plan._discovering = true;
         plan.Analyze(entry);
+
+        if (inheritedProfiles is not null && missingNavigationProfile is not null)
+            CheckInheritedProfiles(entry.Document!, inheritedProfiles, missingNavigationProfile, cancellation);
+
         return entry.Document;
+    }
+
+    private static void CheckInheritedProfiles(
+        PackDefinitionDocument document,
+        Dictionary<(string Scene, string Template), string> inheritedProfiles,
+        Action<string> report,
+        CancellationToken cancellation)
+    {
+        foreach (var (_, member) in document.Members())
+        {
+            if (member is not SceneDefinition scene)
+                continue;
+
+            var known = scene.NavigationProfiles.Select(profile => profile.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var layer in scene.Layers)
+            {
+                foreach (var sprite in layer.Sprites)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+
+                    // A placement may supply another name or explicitly clear the default.
+                    if (sprite.Overrides?.NavigationProfileNameSpecified == true || sprite.TemplateKey is not { } key)
+                        continue;
+
+                    if (inheritedProfiles.TryGetValue((scene.ID, key.ToUpperInvariant()), out var name) && !known.Contains(name))
+                    {
+                        report($"Scene '{scene.ID}', layer '{layer.ID}', sprite '{sprite.Nickname ?? key}' " +
+                            $"inherits missing navigation profile '{name}' from template '{key}'.");
+                    }
+                }
+            }
+        }
     }
 }

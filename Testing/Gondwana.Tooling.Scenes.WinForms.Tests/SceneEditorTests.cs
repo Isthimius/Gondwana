@@ -615,6 +615,7 @@ public sealed partial class SceneEditorTests
                     [
                         "Animations",
                         "Navigation",
+                        "Navigation Profiles",
                         "Paint source preview",
                         "Scene Layer properties",
                         "Scene preview",

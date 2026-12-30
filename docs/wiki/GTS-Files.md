@@ -491,6 +491,8 @@ An explicit value stays fixed if its parent changes, even when it originally mat
 | `Entry` | `All` | Sides a unit can enter through. |
 | `Exit` | `All` | Sides a unit can leave through. |
 
+For a river that only some units can cross, set `Terrain` to `Water` and keep `Walkable` true. In the GSCN editor use **View → Navigation Profiles** to block `Water` for infantry and set a swimming cost for other units. A cell with `Walkable` set to false is closed to everyone. See [[Navigation Profiles]].
+
 For a one-way bridge running west to east, put these settings on the bridge frame.
 
 ```json

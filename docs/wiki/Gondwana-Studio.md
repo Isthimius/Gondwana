@@ -697,7 +697,7 @@ shutdown, and confirmed Reload document remain available.
 
 ## Visual scene authoring
 
-Open **Navigation** to paint blocked cells and traversal costs, compare routes and highlight isolated areas on a layer. Previewing a path leaves the document unchanged. See [[Navigation in Studio]] for a step-by-step example.
+With a GSCN document active, open **View → Navigation Profiles** to define each unit's terrain costs and restrictions. Open **View → Navigation** to paint cell overrides and compare routes and reachable cells using the **Profile** dropdown. Previewing a profile leaves the document unchanged. Assign the profile name in GSPR **Properties** or GSCN **Sprite properties** for gameplay. See [[Navigation in Studio]] for a step-by-step example.
 
 GSCN documents use the same Select, Paint, Erase, rectangle, Fill and bulk-property
 controls as the standalone editor. See [[GSCN Files#visual-map-editing]] for source

@@ -266,6 +266,8 @@ Editing `crossing.Navigation` affects only that placement. Assign `null` to eith
 property to restore inheritance. The [GTS format](GTS-Files#navigation-defaults)
 and [GSCN format](GSCN-Files#navigation-overrides) preserve these overrides.
 
+This example closes water to everyone. If a swimmer should cross it, keep water walkable and block `Water` only for units on foot in [[Navigation Profiles]].
+
 ## Loading and managing tilesheets
 
 `TilesheetRegistry` is the normal entry point for live tilesheets. It can load from several sources:

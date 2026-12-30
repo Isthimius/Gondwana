@@ -19,7 +19,7 @@ public static class SceneDefinitionValidator
     ];
 
     /// <summary>
-    /// Validates structural scene, layer, tile, frame, and collision-profile metadata.
+    /// Validates scene, layer, tile, frame, collision and navigation metadata.
     /// </summary>
     /// <param name="definition">The persisted definition to process.</param>
     /// <returns>The validation errors; an empty collection indicates that validation passed.</returns>
@@ -83,6 +83,22 @@ public static class SceneDefinitionValidator
                 if (!knownGroups.Contains(group))
                     errors.Add($"Collision profile '{profile.Name}' references unknown CollidesWith group '{group}'.");
             }
+        }
+
+        var navigationProfiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var profile in definition.NavigationProfiles ?? [])
+        {
+            if (profile is null)
+            {
+                errors.Add("NavigationProfiles contains a null entry.");
+                continue;
+            }
+
+            errors.AddRange(profile.GetValidationErrors());
+
+            if (!string.IsNullOrWhiteSpace(profile.Name) && !navigationProfiles.Add(profile.Name))
+                errors.Add($"Navigation profile '{profile.Name}' is duplicated.");
         }
 
         var spriteIds = new HashSet<Guid>();
@@ -195,6 +211,12 @@ public static class SceneDefinitionValidator
 
                 if (placement.Overrides is { } overrides)
                 {
+                    // Only an explicit assignment can be checked before loading the template.
+                    var navigation = overrides.NavigationProfileName;
+
+                    if (!string.IsNullOrWhiteSpace(navigation) && !navigationProfiles.Contains(navigation))
+                        errors.Add($"{label}, sprite '{placement.Nickname ?? placement.TemplateKey}': unknown navigation profile '{navigation}'.");
+
                     // Structure can be checked without loading templates. Inherited animation may satisfy startup.
                     var baseline = new SpriteConfigurationDefinition { AnimationKey = "inherited" };
                     var settings = overrides.Apply(baseline);

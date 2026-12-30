@@ -377,6 +377,11 @@ sprite named `tower` can use the tilesheet `stone` if the GAF supplies that
 tilesheet and its image. Missing dependencies and duplicate resource keys
 fail validation. Keys stay unchanged and require no prefix.
 
+`--pack` also checks the navigation profile each placed sprite inherits from
+its resolved GSPR template. A missing profile in the scene produces a
+`pack.navigation` diagnostic. An explicit placement override, including `null`,
+replaces the template default.
+
 ### `gondwana assets pack <source> <output>`
 
 | Argument / Option | Short | Default | Description |
@@ -636,6 +641,11 @@ references are resolved only within the input archive. Remote URIs are not
 fetched. These are structural and direct-reference checks, not recursive
 dependency, media playback, frame bounds or runtime validation. Failures
 return 1 and leave files unchanged.
+
+`gondwana scene validate` checks inherited navigation profile names against
+the scene after resolving the sprite templates. `gondwana sprite validate`
+checks the template independently, so its profile name need only exist when
+a scene uses it.
 
 GVID participates in asset packing. The CLI has no top-level `video info` or `video validate` command. Use the [Video editor](Gondwana-Studio#video-editor) or `Engine.Instance.Serializers.Video.ValidateDocument(document)` for GVID metadata.
 

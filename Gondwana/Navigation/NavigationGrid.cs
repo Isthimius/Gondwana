@@ -157,7 +157,20 @@ public sealed partial class NavigationGrid
 
     public void SetTraversalCost(int x, int y, double cost) => SetTraversalCost(new Point(x, y), cost);
 
-    public double GetTraversalCost(Point tile) => GetSettings(tile).TraversalCost!.Value;
+    public double GetTraversalCost(Point tile) => GetTraversalCost(tile, null);
+
+    /// <summary>
+    /// Returns a terrain's entry cost for the specified profile, before edge adjustments
+    /// or diagonal movement. Use IsWalkable to check whether the unit can occupy the cell.
+    /// </summary>
+    public double GetTraversalCost(Point tile, NavigationProfile? profile) =>
+        EntryCost(GetSettings(tile), profile);
+
+    private static double EntryCost(NavigationSettings settings, NavigationProfile? profile)
+    {
+        double cost = settings.TraversalCost!.Value;
+        return profile?.EntryCost(settings.Terrain!, cost) ?? cost;
+    }
 
     /// <summary>Checks one step using exactly the same rules as the path search.</summary>
     public bool CanStep(Point from, Point to) => CanStep(from, to, null);
@@ -206,10 +219,7 @@ public sealed partial class NavigationGrid
                 continue;
 
             var arrival = backwards ? here : there;
-            double cost = arrival.TraversalCost!.Value;
-
-            if (profile is not null)
-                cost = profile.EntryCost(arrival.Terrain!, cost);
+            double cost = EntryCost(arrival, profile);
 
             if (profile?.AdjustCost is { } adjust)
             {

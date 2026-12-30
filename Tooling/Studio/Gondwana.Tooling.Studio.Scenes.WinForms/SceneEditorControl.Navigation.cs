@@ -12,6 +12,12 @@ public sealed partial class SceneEditorControl
 
     private readonly CheckBox _showNavigation = new() { AutoSize = true, Text = "Show navigation overlay" };
     private readonly CheckBox _showReachable = new() { AutoSize = true, Text = "Show reachability", Checked = true };
+    private readonly ComboBox _previewProfile = new()
+    {
+        DropDownStyle = ComboBoxStyle.DropDownList,
+        AccessibleName = "Navigation preview profile",
+        Width = 170
+    };
     private readonly ComboBox _navigationBrush = new()
     {
         DropDownStyle = ComboBoxStyle.DropDownList,
@@ -58,6 +64,10 @@ public sealed partial class SceneEditorControl
         };
         _showReachable.CheckedChanged += (_, _) => RefreshNavigation();
 
+        _previewProfile.SelectedIndexChanged += PreviewProfileChanged;
+        content.Controls.Add(NavigationRow(
+            new Label { Text = "Profile", AutoSize = true, Anchor = AnchorStyles.Left },
+            _previewProfile));
         content.Controls.Add(NavigationRow(_showNavigation, _showReachable));
         content.Controls.Add(_navigationCell);
         content.Controls.Add(NavigationRow(
@@ -125,8 +135,55 @@ public sealed partial class SceneEditorControl
         RefreshNavigation();
     }
 
+    private sealed record ProfileChoice(string Label, SceneNavigationProfileDefinition? Profile)
+    {
+        public override string ToString() => Label;
+    }
+
+    private void PreviewProfileChanged(object? sender, EventArgs e)
+    {
+        if (_showNavigation.Checked)
+            RefreshNavigation();
+        else
+            _showNavigation.Checked = true;
+    }
+
+    private void RefreshProfileChoices()
+    {
+        var choices = new List<ProfileChoice> { new(SceneNavigationProfileConverter.DisplayName(null), null) };
+
+        foreach (var profile in Definition.NavigationProfiles)
+        {
+            if (!string.IsNullOrWhiteSpace(profile.Name))
+                choices.Add(new ProfileChoice(SceneNavigationProfileConverter.DisplayName(profile.Name), profile));
+        }
+
+        if (_previewProfile.Items.Cast<ProfileChoice>().SequenceEqual(choices))
+            return;
+
+        // A renamed profile remains selected by identity. A removed profile or
+        // a switch to another scene falls back to the grid's own rules.
+        var selected = (_previewProfile.SelectedItem as ProfileChoice)?.Profile;
+        _previewProfile.SelectedIndexChanged -= PreviewProfileChanged;
+        _previewProfile.BeginUpdate();
+
+        try
+        {
+            _previewProfile.Items.Clear();
+            _previewProfile.Items.AddRange(choices.ToArray());
+            int index = choices.FindIndex(choice => choice.Profile == selected);
+            _previewProfile.SelectedIndex = Math.Max(0, index);
+        }
+        finally
+        {
+            _previewProfile.EndUpdate();
+            _previewProfile.SelectedIndexChanged += PreviewProfileChanged;
+        }
+    }
+
     private void RefreshNavigation()
     {
+        RefreshProfileChoices();
         _preview.ClearNavigation();
 
         if (!_showNavigation.Checked)
@@ -154,14 +211,20 @@ public sealed partial class SceneEditorControl
 
         try
         {
-            var preview = _preview.ShowNavigation(layer, _navigationStart, _navigationGoal, _showReachable.Checked);
+            var choice = _previewProfile.SelectedItem as ProfileChoice;
+            var preview = _preview.ShowNavigation(
+                layer,
+                _navigationStart,
+                _navigationGoal,
+                _showReachable.Checked,
+                choice?.Profile?.ToProfile());
             _navigationResult.Text = preview.Report;
             UpdateNavigationCell();
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
             // Invalid metadata and invalid wrap geometry must remain editable.
-            _navigationCell.Text = "Check layer settings.";
+            _navigationCell.Text = "Check layer and profile settings.";
             _navigationResult.Text = ex.Message;
         }
     }

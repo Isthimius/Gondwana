@@ -237,6 +237,17 @@ internal sealed partial class SpriteProperties(
         set => Edit("Change sprite CollisionTypeByFrame", () => entry.CollisionTypeByFrame = value);
     }
 
+    /// <summary>Names an optional navigation profile supplied by the destination scene.</summary>
+    [Category("Navigation")]
+    [Description("Type a name defined in the destination scene's Navigation Profiles pane. Leave blank to use the grid's own terrain rules.")]
+    public string? NavigationProfileName
+    {
+        get => entry.NavigationProfileName;
+        set => Edit(
+            "Change sprite NavigationProfileName",
+            () => entry.NavigationProfileName = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
+    }
+
     /// <summary>Gets or sets the optional name used to resolve the sprite collision profile.</summary>
     [Category("Collision")]
     [Description("Choose a built-in collision profile or type a profile name defined by the destination scene. Leave empty to use the sprite manager default.")]

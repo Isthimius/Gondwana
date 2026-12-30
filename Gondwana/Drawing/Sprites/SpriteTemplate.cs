@@ -83,6 +83,12 @@ public sealed class SpriteTemplate : ISpriteSettings
     public string? CollisionProfileName { get; set; }
 
     /// <summary>
+    /// Optional navigation profile name resolved in the destination scene.
+    /// Null or whitespace uses the grid's own terrain rules.
+    /// </summary>
+    public string? NavigationProfileName { get; set; }
+
+    /// <summary>
     /// Gets or sets an explicit initial collision adjustment. Null preserves frame-derived defaults.
     /// </summary>
     public CollisionAdjust? AdjustCollisionArea { get; set; }

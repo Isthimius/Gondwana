@@ -40,6 +40,7 @@ See the wiki pages for the public usage contract; this file records implementati
 | `Timer` | TimerManager owns concurrent dictionary and detached ID arrays; Timer retains schedule/events | Instance-aware membership removal; clocks and pause unchanged |
 | `ViewManager` | Private ordered list, real live wrapper, detached above/below ranges; owner add/clear | Cache live wrapper used in rendering |
 | `CollisionGroupRegistry`, `CollisionProfileRegistry` | Private dictionaries, detached name arrays; define/lookup APIs; engine-thread access | Keep unchanged; profile `CollidesWith` is intentionally editable configuration |
+| `NavigationProfileRegistry` | Scene-owned dictionary with case-insensitive names. `GetProfileNames()` returns a detached array. | Define or replace by name. Sprites resolve the profile per trip. |
 | `CompositeSprite`, `DirectComposite` | Private ordered child lists, real wrappers, owner add/remove and disposal subscriptions | Keep unchanged |
 | `EffectsManager` | Private locked list and detached read-only snapshots; update/start/dispose own state | Keep unchanged |
 | `RuntimeProfiler` and telemetry | Private history/source collections, detached snapshots; internal accumulator dictionaries/metric arrays belong to private processing state | No runtime membership exposure change |

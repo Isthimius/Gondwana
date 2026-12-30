@@ -199,6 +199,7 @@ public sealed partial class SpriteDefinitionSerializer
             CurrentState = template.CurrentState,
             StartAnimation = template.StartAnimation,
             CollisionProfileName = template.CollisionProfileName,
+            NavigationProfileName = template.NavigationProfileName,
             AdjustCollisionArea = template.AdjustCollisionArea,
             AdjustCollisionAreaByFrame = template.AdjustCollisionAreaByFrame,
             CollisionType = template.CollisionType,
@@ -279,6 +280,7 @@ public sealed partial class SpriteDefinitionSerializer
             template.CurrentState = definition.CurrentState;
             template.StartAnimation = definition.StartAnimation;
             template.CollisionProfileName = definition.CollisionProfileName;
+            template.NavigationProfileName = definition.NavigationProfileName;
             template.AdjustCollisionArea = definition.AdjustCollisionArea;
             template.AdjustCollisionAreaByFrame = definition.AdjustCollisionAreaByFrame;
             template.CollisionType = definition.CollisionType;

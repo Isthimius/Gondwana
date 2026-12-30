@@ -107,7 +107,11 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
     {
         get
         {
-            if (_effective is null || !ReferenceEquals(_placement.Overrides, _effectiveOverrides))
+            // Scene-wide renames edit each explicit profile name in place, including on undo.
+            bool profileRenamed = _placement.Overrides is { NavigationProfileNameSpecified: true } settings &&
+                                  settings.NavigationProfileName != _effective?.NavigationProfileName;
+
+            if (_effective is null || !ReferenceEquals(_placement.Overrides, _effectiveOverrides) || profileRenamed)
             {
                 _effectiveOverrides = _placement.Overrides;
                 _effective = _effectiveOverrides?.Apply(_template ?? new SpriteConfigurationDefinition())
@@ -381,6 +385,19 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
     public void ResetStartAnimation() => Inherit(nameof(StartAnimation));
     public bool ShouldSerializeStartAnimation() => IsOverridden(nameof(StartAnimation));
 
+    [Category("Navigation")]
+    [Description("Choose a scene profile for this sprite. Select (No profile) to use grid rules or reset to inherit the template.")]
+    [TypeConverter(typeof(SceneNavigationProfileConverter))]
+    [RefreshProperties(RefreshProperties.All)]
+    public string? NavigationProfileName
+    {
+        get => Effective.NavigationProfileName;
+        set => SetOverride(o => o.NavigationProfileName = string.IsNullOrWhiteSpace(value) ? null : value);
+    }
+
+    public void ResetNavigationProfileName() => Inherit(nameof(NavigationProfileName));
+    public bool ShouldSerializeNavigationProfileName() => IsOverridden(nameof(NavigationProfileName));
+
     [Category("Collision")]
     [Description("Collision rules for this sprite. Select the sprite manager default or reset to inherit the template profile.")]
     [TypeConverter(typeof(SceneProfileConverter))]
@@ -522,6 +539,9 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
                 case nameof(CollisionProfileName):
                     overrides.CollisionProfileNameSpecified = false;
                     break;
+                case nameof(NavigationProfileName):
+                    overrides.NavigationProfileNameSpecified = false;
+                    break;
                 case nameof(AdjustCollisionArea):
                     overrides.AdjustCollisionAreaSpecified = false;
                     break;
@@ -591,6 +611,7 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
         nameof(AnimationKey) or
         nameof(StartAnimation) or
         nameof(CollisionProfileName) or
+        nameof(NavigationProfileName) or
         nameof(AdjustCollisionArea) or
         nameof(AdjustCollisionAreaByFrame) or
         nameof(CollisionType) or
@@ -614,6 +635,7 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
             nameof(AnimationStateMachineKey) => overrides.AnimationStateMachineKeySpecified,
             nameof(AnimationKey) => overrides.AnimationKeySpecified,
             nameof(CollisionProfileName) => overrides.CollisionProfileNameSpecified,
+            nameof(NavigationProfileName) => overrides.NavigationProfileNameSpecified,
             nameof(AdjustCollisionArea) => overrides.AdjustCollisionAreaSpecified,
             nameof(CollisionType) => overrides.CollisionTypeSpecified,
             nameof(CollisionsEnabled) => overrides.CollisionsEnabledSpecified,
@@ -702,6 +724,9 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
             if (source.CollisionProfileNameSpecified)
                 overrides.CollisionProfileName = source.CollisionProfileName;
 
+            if (source.NavigationProfileNameSpecified)
+                overrides.NavigationProfileName = source.NavigationProfileName;
+
             if (source.AdjustCollisionAreaSpecified)
                 overrides.AdjustCollisionArea = source.AdjustCollisionArea;
 
@@ -738,6 +763,7 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
                 overrides.AnimationStateMachineKeySpecified,
                 overrides.CurrentStateSpecified,
                 overrides.CollisionProfileNameSpecified,
+                overrides.NavigationProfileNameSpecified,
                 overrides.AdjustCollisionAreaSpecified,
                 overrides.CollisionTypeSpecified,
                 overrides.CollisionsEnabledSpecified,
@@ -750,6 +776,7 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
         !overrides.AnimationKeySpecified &&
         !overrides.AnimationStateMachineKeySpecified && !overrides.CurrentStateSpecified && overrides.ValidStates is null &&
         !overrides.CollisionProfileNameSpecified &&
+        !overrides.NavigationProfileNameSpecified &&
         !overrides.AdjustCollisionAreaSpecified &&
         !overrides.CollisionTypeSpecified &&
         !overrides.CollisionsEnabledSpecified &&
