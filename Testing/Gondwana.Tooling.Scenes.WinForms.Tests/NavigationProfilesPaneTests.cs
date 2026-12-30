@@ -24,6 +24,8 @@ public sealed partial class SceneEditorTests
             region.Navigation = new() { Terrain = "Water" };
             region.Frames.Add(new() { Navigation = new() { Terrain = "Bridge" } });
 
+            var toolbar = Descendants(editor).OfType<ToolStrip>().Single(strip => strip.Name == "GscnNavigationProfilesToolbar");
+            Assert.True(toolbar.ShowItemToolTips);
             var matrix = Descendants(editor).OfType<DataGridView>().Single(grid => grid.Name == "NavigationProfileMatrix");
             Assert.Equal(3, matrix.ColumnCount);
             Assert.Equal(2, matrix.RowCount);
@@ -60,21 +62,23 @@ public sealed partial class SceneEditorTests
         var rules = new SceneNavigationRules(document);
         var profile = rules.Add("Guard");
         document.History.ResetSaved();
-        using var dialog = new NavigationRuleDialog(rules, profile, ["Water"], null);
+        using var dialog = new NavigationRuleDialog(rules, profile, ["Water", " Water "], null);
         dialog.Show();
         Application.DoEvents();
 
         var terrain = Descendants(dialog).OfType<ComboBox>().Single();
         var blocked = Descendants(dialog).OfType<CheckBox>().Single();
         var cost = Descendants(dialog).OfType<TextBox>().Single();
-        terrain.SelectedItem = "Water";
+        terrain.Text = " Sand ";
+        Assert.Equal("Sand", dialog.Terrain);
+        terrain.SelectedItem = " Water ";
         blocked.Checked = true;
         Assert.False(cost.Enabled);
         Assert.False(document.IsDirty);
         Assert.IsType<Button>(dialog.AcceptButton).PerformClick();
         var rule = Assert.Single(profile.Rules);
         Assert.True(rule.Blocked);
-        Assert.Equal("Water", rule.Terrain);
+        Assert.Equal(" Water ", rule.Terrain);
         document.History.Undo();
         Assert.Empty(profile.Rules);
         Assert.False(document.IsDirty);

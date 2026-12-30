@@ -204,7 +204,7 @@ Hard follow can consume the frame immediately. Soft follow may schedule or refre
 
 ### Scripted movement comes next
 
-An active `MoveTo`, `MoveBy`, or `MoveToward` owns movement before integrated velocity/acceleration runs.
+An active `MoveTo`, `MoveBy`, `MoveToward`, `FollowPath` or `NavigateTo` takes priority over integrated velocity and acceleration.
 
 Starting a script clears integrated velocity and acceleration.
 
@@ -468,7 +468,7 @@ mover.Movement.SetLinearDamping(
 
 Damping reduces velocity over time in a frame-rate-independent way.
 
-It applies to integrated movement, not scripted motion.
+Damping applies to integrated movement and to the physics steps used by `MoveToward`. Tweens and navigation paths set positions directly and keep their own timing.
 
 ### Setting velocity or acceleration cancels scripts
 
@@ -817,6 +817,23 @@ sprite.Movement.NavigateTo(grid, goal, speed: 2f)
 ```
 
 On an otherwise open, four-way grid without wrapping, the sprite takes four steps. It goes down one row, right twice and back up. At two grid units per second the trip takes two seconds. A 0.75-second update gives the sprite 1.5 units to spend. It reaches (0, 1), turns, and finishes the update at (0.5, 1). Carrying the remaining distance into the next step keeps the speed steady across corners.
+
+### How navigation interacts with other movement
+
+`NavigateTo` and `FollowPath` each occupy the controller's one script slot for the whole trip. A sprite at speed 4 advances one grid unit in a quarter second. It moves continuously between waypoints, turns at each corner and stops on arrival. It has no acceleration ramp, corner rounding or easing curve.
+
+| What happens | Effect on the route |
+| --- | --- |
+| Start a route while accelerating or coasting | The controller clears both acceleration and velocity. They stay cleared after arrival. |
+| Call `SetVelocity` or `SetAcceleration` during a trip | Cancels the route immediately, even when the new vector is zero. The next update can use integrated motion. |
+| Set a maximum speed or linear damping | These settings stay available for physics movement. The route keeps its own speed. |
+| Start a tween with `MoveTo` or `MoveBy` | The tween replaces the route. Its interpolation and easing apply to the new move. |
+| Manually change the sprite's position during a route | If the sprite is off its expected position when the controller checks it, the trip ends with `PathBlocked`. |
+| Switch from following a live target | Call `Unfollow()` **before** `NavigateTo`. Following has priority and `Unfollow()` cancels the current script. |
+
+For click-to-move controls, let the route run while the keyboard is idle. Sending `SetVelocity(Vector2.Zero)` every frame would cancel it. Set velocity when the player takes over. Use `PathCompleted` for arrival and `PathBlocked` for failed travel. Cancelling or replacing the route discards its completion callback.
+
+For animation, `MovementState.Velocity` can be zero and `HasMotion` false throughout a walk. Track position changes or movement events. `IsScripted` also covers tweens, so it cannot distinguish a walk from another script on its own.
 
 ### Choose the rules for a trip
 

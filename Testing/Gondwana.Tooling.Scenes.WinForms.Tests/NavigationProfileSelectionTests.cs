@@ -90,6 +90,14 @@ public sealed partial class SceneEditorTests
         Assert.False(field.CanResetValue(sprite));
         field.SetValue(sprite, "Scout");
         Assert.Equal("Scout", sprite.NavigationProfileName);
+
+        // Keep the property grid on the same placement while its profile is renamed.
+        var rules = new SceneNavigationRules(document);
+        rules.Rename(document.Definition.NavigationProfiles[1], "Ranger");
+        Assert.Equal("Ranger", sprite.NavigationProfileName);
+        document.History.Undo();
+        Assert.Equal("Scout", sprite.NavigationProfileName);
+
         field.SetValue(sprite, choices[0]);
         Assert.True(placement.Overrides!.NavigationProfileNameSpecified);
         Assert.Null(sprite.NavigationProfileName);

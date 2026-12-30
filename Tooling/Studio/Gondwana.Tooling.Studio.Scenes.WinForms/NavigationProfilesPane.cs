@@ -43,8 +43,7 @@ internal sealed class NavigationProfilesPane : UserControl
         var bar = new PaneToolStrip("GscnNavigationProfilesToolbar")
         {
             LayoutStyle = ToolStripLayoutStyle.Flow,
-            CanOverflow = false,
-            ShowItemToolTips = true
+            CanOverflow = false
         };
 
         bar.AddCommand("Add profile…", Command.Add, (_, _) => AddProfile(), showText: true);
@@ -52,6 +51,8 @@ internal sealed class NavigationProfilesPane : UserControl
         _remove = bar.AddCommand("Remove", Command.Remove, (_, _) => RemoveProfile(), showText: true);
         _set = bar.AddCommand("Set rule…", Command.Properties, (_, _) => EditRule(), showText: true);
         _clear = bar.AddCommand("Clear rule", Command.Prune, (_, _) => ClearRule(), showText: true);
+        ToolingAppearance.Apply(bar);
+        bar.ShowItemToolTips = true;
 
         _matrix.CurrentCellChanged += (_, _) => UpdateCommands();
         _matrix.ColumnHeaderMouseClick += (_, e) =>

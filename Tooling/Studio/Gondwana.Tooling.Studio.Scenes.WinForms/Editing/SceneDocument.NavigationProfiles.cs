@@ -124,9 +124,7 @@ internal sealed class SceneNavigationRules(SceneDocument document, Func<string?,
     internal void SetRule(SceneNavigationProfileDefinition profile, string terrain, bool blocked, double cost = 1)
     {
         RequireActive(profile);
-        terrain = terrain.Trim();
-
-        if (terrain.Length == 0)
+        if (string.IsNullOrWhiteSpace(terrain))
             throw new ArgumentException("Enter a terrain name.");
 
         if (!double.IsFinite(cost) || cost < 1 || cost > NavigationGrid.MaximumTraversalCost)

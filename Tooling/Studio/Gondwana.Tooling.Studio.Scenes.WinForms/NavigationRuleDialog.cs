@@ -12,7 +12,8 @@ internal sealed class NavigationRuleDialog : Form
     private readonly TextBox _cost = new() { AccessibleName = "Cost", Dock = DockStyle.Fill };
     private readonly CheckBox _blocked = new() { Text = "Blocked", AutoSize = true };
 
-    internal string Terrain => _terrain.Text.Trim();
+    // Keep imported terrain names intact. Only trim free text for a new name.
+    internal string Terrain => _terrain.Items.Contains(_terrain.Text) ? _terrain.Text : _terrain.Text.Trim();
 
     internal NavigationRuleDialog(
         SceneNavigationRules rules,

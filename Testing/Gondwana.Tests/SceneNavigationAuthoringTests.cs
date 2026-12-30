@@ -51,7 +51,7 @@ public sealed class SceneNavigationAuthoringTests
         using var document = SceneDocument.Create(Path.GetTempPath());
         var rules = new SceneNavigationRules(document);
         var profile = rules.Add("Scout");
-        rules.SetRule(profile, " Mud ", blocked: false, cost: 2.5);
+        rules.SetRule(profile, "Mud", blocked: false, cost: 2.5);
         document.History.ResetSaved();
 
         Assert.Throws<ArgumentException>(() => rules.SetRule(profile, "", blocked: true));

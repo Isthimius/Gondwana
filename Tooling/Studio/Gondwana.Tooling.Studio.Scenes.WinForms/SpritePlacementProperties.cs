@@ -107,7 +107,11 @@ internal class SpritePlacementProperties : IThumbnailPropertySource, IAnimationK
     {
         get
         {
-            if (_effective is null || !ReferenceEquals(_placement.Overrides, _effectiveOverrides))
+            // Scene-wide renames edit each explicit profile name in place, including on undo.
+            bool profileRenamed = _placement.Overrides is { NavigationProfileNameSpecified: true } settings &&
+                                  settings.NavigationProfileName != _effective?.NavigationProfileName;
+
+            if (_effective is null || !ReferenceEquals(_placement.Overrides, _effectiveOverrides) || profileRenamed)
             {
                 _effectiveOverrides = _placement.Overrides;
                 _effective = _effectiveOverrides?.Apply(_template ?? new SpriteConfigurationDefinition())
