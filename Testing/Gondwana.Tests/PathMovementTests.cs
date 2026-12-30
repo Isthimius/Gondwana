@@ -34,6 +34,23 @@ public sealed class PathMovementTests : IDisposable
     }
 
     [Fact]
+    public void ReplanningRetainsTheUnitProfile()
+    {
+        var infantry = new NavigationProfile().Block("Water");
+        _grid.SetTerrain(new Point(0, 1), "Water");
+        var blocked = new List<Point>();
+        _movement.PathBlocked += blocked.Add;
+        var goal = new Point(2, 0);
+        _movement.NavigateTo(_grid, goal, speed: 1f, profile: infantry);
+        _grid.SetWalkable(1, 0, false);
+
+        _movement.AdvanceMovement(4f);
+
+        Assert.Equal(goal, Assert.Single(blocked));
+        Assert.Equal(Vector2.Zero, _sprite.GetPosition());
+    }
+
+    [Fact]
     public void OneScriptFollowsTheEntireDetourAndSpendsTheRemainingFrameAfterTurning()
     {
         var goal = new Point(2, 0);

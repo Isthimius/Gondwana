@@ -5,9 +5,16 @@ namespace Gondwana.Navigation;
 /// <summary>A snapshot of one route. Later edits to the grid affect future queries.</summary>
 public sealed class NavigationPath
 {
-    internal NavigationPath(NavigationGrid grid, List<Point> waypoints, double totalCost)
+    private readonly NavigationProfile? _profile;
+
+    internal NavigationPath(
+        NavigationGrid grid,
+        NavigationProfile? profile,
+        List<Point> waypoints,
+        double totalCost)
     {
         Grid = grid;
+        _profile = profile;
         Waypoints = waypoints.AsReadOnly();
         TotalCost = totalCost;
     }
@@ -23,9 +30,9 @@ public sealed class NavigationPath
     /// <summary>Sum of the step costs, excluding the start. Positive infinity if unreachable.</summary>
     public double TotalCost { get; }
 
-    internal bool CanOccupy(Point tile) => Grid.IsWalkable(tile);
+    internal bool CanOccupy(Point tile) => Grid.IsWalkable(tile, _profile);
 
-    internal bool CanStep(Point from, Point to) => Grid.CanStep(from, to);
+    internal bool CanStep(Point from, Point to) => Grid.CanStep(from, to, _profile);
 
-    internal NavigationPath Replan(Point from) => Grid.FindPath(from, Waypoints[^1]);
+    internal NavigationPath Replan(Point from) => Grid.FindPath(from, Waypoints[^1], _profile);
 }

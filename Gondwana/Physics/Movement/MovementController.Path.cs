@@ -25,7 +25,7 @@ public sealed partial class MovementController
     /// <param name="path">A successful path starting at the grid cell nearest the mover.</param>
     /// <param name="speed">Positive, finite speed in grid units per second.</param>
     /// <returns>This controller for fluent configuration.</returns>
-    /// <remarks>Use <see cref="NavigateTo"/> to automatically search for a detour.</remarks>
+    /// <remarks>Use <see cref="NavigateTo(NavigationGrid, Point, float)"/> to automatically search for a detour.</remarks>
     public MovementController FollowPath(NavigationPath path, float speed)
     {
         ArgumentNullException.ThrowIfNull(path);
@@ -45,11 +45,19 @@ public sealed partial class MovementController
     /// <param name="destination">The goal in grid coordinates.</param>
     /// <param name="speed">Positive, finite speed in grid units per second.</param>
     /// <returns>This controller for fluent configuration.</returns>
-    public MovementController NavigateTo(NavigationGrid navigation, Point destination, float speed)
+    public MovementController NavigateTo(NavigationGrid navigation, Point destination, float speed) =>
+        NavigateTo(navigation, destination, speed, null);
+
+    /// <summary>Uses the same unit profile for the initial route and subsequent detours.</summary>
+    public MovementController NavigateTo(
+        NavigationGrid navigation,
+        Point destination,
+        float speed,
+        NavigationProfile? profile)
     {
         ArgumentNullException.ThrowIfNull(navigation);
         var start = GetPathStart(navigation, speed);
-        var path = navigation.FindPath(start, destination);
+        var path = navigation.FindPath(start, destination, profile);
         return StartPath(path, destination, speed, replan: true);
     }
 

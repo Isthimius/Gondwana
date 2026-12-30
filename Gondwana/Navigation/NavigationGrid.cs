@@ -8,11 +8,12 @@ namespace Gondwana.Navigation;
 /// A map of legal steps and their costs. All positions are zero-based (column, row)
 /// coordinates. A layer supplies its own adjacency and wrapping rules.
 /// </summary>
-public sealed class NavigationGrid
+public sealed partial class NavigationGrid
 {
     private static readonly CardinalDirections[] Directions = Enum.GetValues<CardinalDirections>();
     private readonly HashSet<Point> _blocked = [];
     private readonly Dictionary<Point, double> _costs = [];
+    private readonly Dictionary<Point, string> _terrain = [];
     private bool _allowDiagonals;
 
     /// <summary>Creates a four-way rectangular grid. All cells start open and cost one to enter.</summary>
@@ -72,7 +73,30 @@ public sealed class NavigationGrid
 
     /// <summary>Returns the cheapest legal path. Blocked or out-of-bounds endpoints yield no route.</summary>
     public NavigationPath FindPath(Point start, Point destination) =>
-        Pathfinder.FindPath(this, start, destination);
+        FindPath(start, destination, null);
+
+    /// <summary>Uses the specified unit's terrain and edge rules for this trip.</summary>
+    public NavigationPath FindPath(Point start, Point destination, NavigationProfile? profile) =>
+        Pathfinder.FindPath(this, start, destination, profile);
+
+    /// <summary>Names a cell's terrain for profile lookup. An empty string removes the name.</summary>
+    public void SetTerrain(Point tile, string terrain)
+    {
+        CheckBounds(tile);
+        ArgumentNullException.ThrowIfNull(terrain);
+
+        if (GetTerrain(tile) == terrain)
+            return;
+
+        _terrain[tile] = terrain;
+        Version++;
+    }
+
+    public string GetTerrain(Point tile)
+    {
+        CheckBounds(tile);
+        return _terrain.GetValueOrDefault(tile, string.Empty);
+    }
 
     /// <summary>Changes whether a tile can be occupied without losing its traversal cost.</summary>
     public void SetWalkable(Point tile, bool walkable)
@@ -88,13 +112,15 @@ public sealed class NavigationGrid
 
     public bool IsWalkable(Point tile) => Contains(tile) && !_blocked.Contains(tile);
 
+    public bool IsWalkable(Point tile, NavigationProfile? profile) =>
+        IsWalkable(tile) && (profile is null || double.IsFinite(profile.EntryCost(GetTerrain(tile), 1)));
+
     /// <summary>Sets the cost to enter a tile. One is the minimum used by A* to estimate distances.</summary>
     public void SetTraversalCost(Point tile, double cost)
     {
         CheckBounds(tile);
 
-        if (!double.IsFinite(cost) || cost < 1)
-            throw new ArgumentOutOfRangeException(nameof(cost), "Use a finite cost of at least one.");
+        NavigationProfile.ValidateCost(cost);
 
         if (cost == GetTraversalCost(tile))
             return;
@@ -112,11 +138,17 @@ public sealed class NavigationGrid
     }
 
     /// <summary>Checks one step using exactly the same rules as the path search.</summary>
-    public bool CanStep(Point from, Point to) => StepsFrom(from).Any(step => step.Tile == to);
+    public bool CanStep(Point from, Point to) => CanStep(from, to, null);
 
-    internal IEnumerable<(Point Tile, double Cost)> StepsFrom(Point from)
+    public bool CanStep(Point from, Point to, NavigationProfile? profile) =>
+        StepsFrom(from, profile).Any(step => step.Tile == to);
+
+    internal IEnumerable<(Point Tile, double Cost)> StepsFrom(
+        Point current,
+        NavigationProfile? profile = null,
+        bool backwards = false)
     {
-        if (!IsWalkable(from))
+        if (!IsWalkable(current, profile))
             yield break;
 
         foreach (var direction in Directions)
@@ -127,15 +159,37 @@ public sealed class NavigationGrid
             if (diagonal && !AllowDiagonals)
                 continue;
 
-            if (Neighbor(from, direction) is not Point to || to == from || !IsWalkable(to))
+            if (Neighbor(current, direction) is not Point neighbor ||
+                neighbor == current || !IsWalkable(neighbor, profile))
                 continue;
+
+            // Looking backwards from the goal visits a predecessor. Charge the cost
+            // to enter the CURRENT cell, just as a unit would on the way to the goal.
+            Point from = backwards ? neighbor : current;
+            Point to = backwards ? current : neighbor;
 
             // A diagonal cannot squeeze past either of the two walls beside it.
-            if (diagonal && (!IsWalkable(new Point(from.X, to.Y)) || !IsWalkable(new Point(to.X, from.Y))))
+            if (diagonal && (!IsWalkable(new Point(from.X, to.Y), profile) ||
+                !IsWalkable(new Point(to.X, from.Y), profile)))
                 continue;
 
+            double cost = GetTraversalCost(to);
+
+            if (profile is not null)
+                cost = profile.EntryCost(GetTerrain(to), cost);
+
+            if (profile?.AdjustCost is { } adjust)
+            {
+                cost = adjust(from, to, cost);
+
+                if (double.IsPositiveInfinity(cost))
+                    continue;
+
+                NavigationProfile.ValidateCost(cost);
+            }
+
             double length = diagonal ? Math.Sqrt(2) : 1;
-            yield return (to, length * GetTraversalCost(to));
+            yield return (neighbor, length * cost);
         }
     }
 

@@ -5,10 +5,14 @@ namespace Gondwana.Navigation;
 /// <summary>A* on the legal steps supplied by a navigation grid.</summary>
 internal static class Pathfinder
 {
-    internal static NavigationPath FindPath(NavigationGrid grid, Point start, Point destination)
+    internal static NavigationPath FindPath(
+        NavigationGrid grid,
+        Point start,
+        Point destination,
+        NavigationProfile? profile)
     {
-        if (!grid.IsWalkable(start) || !grid.IsWalkable(destination))
-            return new NavigationPath(grid, [], double.PositiveInfinity);
+        if (!grid.IsWalkable(start, profile) || !grid.IsWalkable(destination, profile))
+            return new NavigationPath(grid, profile, [], double.PositiveInfinity);
 
         // Each time we find a cheaper way to a tile, remember how we got there.
         var cameFrom = new Dictionary<Point, Point>();
@@ -29,10 +33,10 @@ internal static class Pathfinder
             if (current.Tile == destination)
             {
                 var route = TracePath(cameFrom, destination);
-                return new NavigationPath(grid, route, current.Cost);
+                return new NavigationPath(grid, profile, route, current.Cost);
             }
 
-            foreach (var step in grid.StepsFrom(current.Tile))
+            foreach (var step in grid.StepsFrom(current.Tile, profile))
             {
                 double nextCost = current.Cost + step.Cost;
 
@@ -46,7 +50,7 @@ internal static class Pathfinder
             }
         }
 
-        return new NavigationPath(grid, [], double.PositiveInfinity);
+        return new NavigationPath(grid, profile, [], double.PositiveInfinity);
     }
 
     private static List<Point> TracePath(Dictionary<Point, Point> cameFrom, Point destination)

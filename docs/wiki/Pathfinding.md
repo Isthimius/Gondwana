@@ -68,3 +68,60 @@ Use **column and row** coordinates on the layer. Cameras, zoom and screen pixels
 A grid starts open with unit costs. Pass finite costs of at least one and use `SetWalkable` to block a cell. Set it back to true when the door opens. Queries read the latest rules, while existing results keep their original waypoints. Use `CanStep` to check the next edge again. Make edits between searches on the simulation thread.
 
 The grid describes which cells a unit can occupy. Movement, collision response and the size of a particular sprite are separate concerns. For a wide unit, block cells that leave insufficient clearance. See [[Coordinate Systems]], [[Movement and Controllers]] and [[Collision Detection]].
+
+## Give different units different rules
+
+A terrain name is a label. A profile decides how much that label costs a particular unit. These APIs use `Gondwana.Navigation` and `System.Drawing.Point`.
+
+```csharp
+var map = new NavigationGrid(5, 3);
+var river = new Point(2, 1);
+map.SetTerrain(river, "Water");
+
+var infantry = new NavigationProfile().Block("Water");
+var amphibian = new NavigationProfile().Allow("Water", cost: 1.5);
+
+var onFoot = map.FindPath(new Point(0, 1), new Point(4, 1), infantry);
+var swimming = map.FindPath(new Point(0, 1), new Point(4, 1), amphibian);
+```
+
+The infantry takes six steps. The amphibian crosses the water for a total of 4.5. Unlisted terrain keeps the grid price. Names ignore case. A hard block on the grid applies to all units, so use a terrain label for a restriction that only affects some of them.
+
+Pass the same profile to `sprite.Movement.NavigateTo(map, goal, speed: 3f, profile: infantry)`. When a step closes, a detour still respects the unit's terrain rules. Costs decide which route to take. Speed determines how quickly the sprite follows it.
+
+An optional `AdjustCost` function can implement one-way edges or penalties. It receives the actual travel direction, including during reverse search. Return positive infinity to forbid that step. For an allowed step return a finite number of at least one. The grid applies the diagonal multiplier afterwards.
+
+```csharp
+var eastbound = new NavigationProfile
+{
+    AdjustCost = (from, to, cost) =>
+        to.X < from.X ? double.PositiveInfinity : cost
+};
+```
+
+This example uses an unwrapped grid. On wrapped maps compare the intended direction across the seam too. Keep callbacks free of side effects and keep the map stable for the duration of a search.
+
+## Which search should I use?
+
+| Question | Call | Approach |
+| --- | --- | --- |
+| How do I get to the gate? | `map.FindPath(start, gate, infantry)` | A* prioritizes estimated total cost. |
+| Where can I move this turn? | `map.GetReachableTiles(start, budget: 6, profile: infantry)` | Dijkstra explores outward in order of cost paid. |
+| How can fifty units get to the same gate? | `map.CreateDistanceField(gate, infantry)` | Reverse Dijkstra records each tile's cheapest next step. |
+| Which route uses the fewest steps regardless of price? | `map.CreateStepField(gate, infantry)` | Breadth-first search counts each legal step once. |
+
+A movement range maps each reachable coordinate to its cheapest cost. An open start costs zero and the limit is inclusive. Leave off the budget to find every reachable cell.
+
+### Working backwards from one destination
+
+Imagine the last step into the gate costs five. Whether you search forwards or backwards, you pay five to **enter** the gate. When building a field, stand at the gate and ask which neighbors can move into it. For each neighbor, record the gate as its next step and five as the remaining cost. Repeat for the rest of the map. Looking at the price of entering the neighbor here would charge for the wrong square.
+
+```csharp
+var field = map.CreateDistanceField(gate, infantry);
+Point? next = field.GetNextStep(start);
+double remaining = field.GetDistance(start);
+```
+
+Every unit with the same destination and rules can reuse the field. At the goal, the distance is zero. An unreachable tile has infinite distance. Neither has a next step. A field is a snapshot. Rebuild it after terrain, doors, wrapping, profiles or callback inputs change. For a change through the grid's own setters, `map.Version` can help decide when to rebuild.
+
+See [NavigationGrid.Queries.cs](https://github.com/Isthimius/Gondwana/blob/master/Gondwana/Navigation/NavigationGrid.Queries.cs) for the two queue types. A priority queue visits cheaper routes first. A regular first-in, first-out queue is enough when each move counts as one step.
