@@ -837,7 +837,36 @@ public class SceneLayer : IEnumerable<SceneLayerTile>, IDisposable
         return contentBounds.IntersectsWith(queryBounds) ? new[] { PointF.Empty } : Array.Empty<PointF>();
     }
 
-    internal LayerPeriod GetPeriod() => CoordinateSystem.GetWrapPeriod(this);
+    // A search can visit thousands of edges. Validate the period once per geometry,
+    // but never reuse it across changes to the projection, dimensions, origin or axes.
+    private sealed record PeriodCache(
+        ISceneLayerCoordinates Coordinates,
+        Size GridSize,
+        Size TileSize,
+        Point Origin,
+        LayerPeriod Period);
+
+    private PeriodCache? _periodCache;
+
+    internal LayerPeriod GetPeriod()
+    {
+        var cached = _periodCache;
+        var gridSize = new Size(GridColumnCount, GridRowCount);
+        var tileSize = new Size(TileWidth, TileHeight);
+
+        if (cached is not null &&
+            cached.Coordinates == CoordinateSystem &&
+            cached.GridSize == gridSize &&
+            cached.TileSize == tileSize &&
+            cached.Origin == OriginPx &&
+            cached.Period.WrapColumns == WrapHorizontally &&
+            cached.Period.WrapRows == WrapVertically)
+            return cached.Period;
+
+        var period = CoordinateSystem.GetWrapPeriod(this);
+        _periodCache = new PeriodCache(CoordinateSystem, gridSize, tileSize, OriginPx, period);
+        return period;
+    }
 
     /// <summary>
     /// Computes the world-space pixel bounding rectangle for this SceneLayer.

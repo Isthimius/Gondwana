@@ -339,19 +339,22 @@ public sealed partial class MovementController
         // Clear the old script before invoking external code so that an event
         // handler can safely begin a new movement.
         _state.Script = default;
+        _path = null;
         _scriptCompleted = null;
 
         ScriptedMovementStopped?.Invoke(script);
     }
 
     private MovementController StartScript(
-        ScriptedMovement script)
+        ScriptedMovement script,
+        PathFollowMovementScript? path = null)
     {
         // A newly assigned script supersedes any completion callback associated
         // with the previously active script.
         _scriptCompleted = null;
 
         _state.Script = script;
+        _path = path;
 
         // Scripted movement overrides integrated movement.
         _state.Acceleration = Vector2.Zero;
@@ -374,6 +377,9 @@ public sealed partial class MovementController
 
             case MovementScriptType.Toward:
                 return AdvanceToward(dt);
+
+            case MovementScriptType.FollowPath when _path is not null:
+                return AdvancePath(_path, dt);
 
             default:
                 return false;
@@ -504,6 +510,7 @@ public sealed partial class MovementController
         // Event handlers and callbacks may safely begin another movement
         // without that new movement subsequently being erased.
         _state.Script = default;
+        _path = null;
         _scriptCompleted = null;
 
         ScriptedMovementStopped?.Invoke(script);

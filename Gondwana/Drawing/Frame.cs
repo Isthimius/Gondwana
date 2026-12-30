@@ -1,5 +1,6 @@
 using System.Drawing;
 using Gondwana.Drawing.Tilesheets;
+using Gondwana.Navigation;
 using Gondwana.Physics.Collisions;
 using SkiaSharp;
 
@@ -91,6 +92,25 @@ public struct Frame
 
     /// <summary>Gets untransformed source atlas padding; placement transforms never alter slicing.</summary>
     public readonly Spacing TilePadding => Tilesheet?.GetRegion(RegionName)?.TilePadding ?? Spacing.None;
+
+    /// <summary>Explicit navigation overrides shared by all uses of this frame. Assign null to inherit.</summary>
+    public NavigationSettings? Navigation
+    {
+        readonly get => Tilesheet?.GetRegion(RegionName)?.GetFrameNavigationOverride(XTile, YTile);
+        set
+        {
+            var region = Tilesheet?.GetRegion(RegionName)
+                         ?? throw new InvalidOperationException(
+                             $"Tilesheet region '{RegionName}' could not be resolved for this frame.");
+
+            region.SetFrameNavigation(XTile, YTile, value);
+        }
+    }
+
+    /// <summary>Gets the frame's navigation settings after applying inherited region defaults.</summary>
+    public readonly NavigationSettings EffectiveNavigation =>
+        Tilesheet?.GetRegion(RegionName)?.GetFrameNavigation(XTile, YTile)
+        ?? NavigationSettings.Resolve(null, null, null);
 
     /// <summary>
     /// Gets or sets the collision adjustment associated with this frame's region coordinates.

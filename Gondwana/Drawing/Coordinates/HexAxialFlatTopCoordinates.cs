@@ -208,28 +208,32 @@ internal sealed class HexAxialFlatTopCoordinates : ISceneLayerCoordinates
 
     /// <summary>
     /// Gets the adjacent scene layer tile in the specified cardinal direction.
-    /// For flat-top hexagons, valid directions are E, W, NE, SE, NW, SW. N and S return null.
+    /// For flat-top hexagons, columns run north to south. East and west face vertices.
     /// </summary>
     /// <param name="gp">The source tile.</param>
     /// <param name="dir">The cardinal direction to search.</param>
     /// <returns>The adjacent tile in the specified direction, or null if none exists or direction is invalid.</returns>
     public SceneLayerTile? GetAdjacentSceneLayerTile(SceneLayerTile gp, CardinalDirections dir)
     {
-        int x = gp.GridCoordinatesAbs.X;
-        int y = gp.GridCoordinatesAbs.Y;
+        var next = UnwrappedNeighbor(gp.GridCoordinatesAbs, dir);
+        return next is Point tile ? gp.SceneLayer.ResolveWrappedTile(tile.X, tile.Y) : null;
+    }
+
+    // A route needs the local edge before wrapping maps it back onto the layer.
+    internal static Point? UnwrappedNeighbor(Point origin, CardinalDirections dir)
+    {
+        int x = origin.X;
+        int y = origin.Y;
         bool even = (x & 1) == 0;
-        var m = gp.SceneLayer;
 
         return dir switch
         {
-            CardinalDirections.E => m.ResolveWrappedTile(x + 1, y),
-            CardinalDirections.W => m.ResolveWrappedTile(x - 1, y),
-            CardinalDirections.NE => m.ResolveWrappedTile(x + 1, y - (even ? 1 : 0)),
-            CardinalDirections.SE => m.ResolveWrappedTile(x + 1, y + (even ? 0 : 1)),
-            CardinalDirections.NW => m.ResolveWrappedTile(x - 1, y - (even ? 1 : 0)),
-            CardinalDirections.SW => m.ResolveWrappedTile(x - 1, y + (even ? 0 : 1)),
-            CardinalDirections.N => null, // not a direct neighbor in hex grid
-            CardinalDirections.S => null,
+            CardinalDirections.N => new Point(x, y - 1),
+            CardinalDirections.S => new Point(x, y + 1),
+            CardinalDirections.NE => new Point(x + 1, y - (even ? 1 : 0)),
+            CardinalDirections.SE => new Point(x + 1, y + (even ? 0 : 1)),
+            CardinalDirections.NW => new Point(x - 1, y - (even ? 1 : 0)),
+            CardinalDirections.SW => new Point(x - 1, y + (even ? 0 : 1)),
             _ => null
         };
     }

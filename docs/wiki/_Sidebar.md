@@ -46,6 +46,7 @@
 
 - [[Tile Animation]]
   - [[Animations & State Machines (.gani)|GANI-Files]]
+- [[Pathfinding]]
 - [[Movement and Controllers]]
   - [[Moving Sprites and Direct Drawings]]
 - [[Input Handling]]
@@ -129,6 +130,7 @@
 
 - [[Studio & Desktop Tools|Studio-and-Desktop-Tools]]
 - [[Gondwana Studio]]
+  - [[Navigation in Studio]]
   - [[Studio Plugin Packages]]
 - [[Standalone Desktop Tools]]
   - [Scene Viewer](Standalone-Desktop-Tools#scene-viewer)

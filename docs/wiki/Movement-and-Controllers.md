@@ -161,7 +161,7 @@ Every `MovementController` supports three movement families.
 | Family | Primary APIs | Purpose | Typical examples |
 |---|---|---|---|
 | **Follow** | `FollowPixelSoft`, `FollowPixelHard`, `FollowTileSoft`, `FollowTileHard` | Track a live target | name tags, companions, attached effects |
-| **Scripted** | `MoveTo`, `MoveBy`, `MoveToward` | Execute an authored move | doors, cutscenes, UI-like motion |
+| **Scripted** | `MoveTo`, `MoveBy`, `MoveToward`, `FollowPath`, `NavigateTo` | Execute a move or route | doors, cutscenes, sprite navigation |
 | **Integrated** | `SetVelocity`, `SetAcceleration`, `SetMaxSpeed`, `SetLinearDamping` | Continuous velocity/acceleration motion | players, projectiles, momentum |
 
 The important distinction is not just which API you call.
@@ -374,9 +374,13 @@ mover.Movement.MoveToward(
 
 Unlike a duration-based tween, `MoveToward` advances at a position-space speed until it reaches the destination or is cancelled.
 
+### Follow a navigation path
+
+A sprite can follow an existing `NavigationPath` or ask a `NavigationGrid` to find a route. Both commands run as a single script, even when there are many turns. See [Movement, Collision, and Pathfinding](#movement-collision-and-pathfinding) for a worked example.
+
 ### Script callbacks
 
-Duration/speed scripts can be configured fluently:
+Use fluent callbacks to mark the start and successful end of a script.
 
 ```csharp
 mover.Movement
@@ -638,6 +642,8 @@ The controller applies wrapping through its physics-style movement step. Integra
 
 When wrapping is applied, the controller asks the layer's coordinate system for an equivalent scene-layer coordinate after movement crosses a wrapped boundary.
 
+A navigation path uses its own grid's topology. If a path crosses a layer boundary from column 0 to column 9 on a ten-column map, the sprite moves one step left. It leaves `WrapX` and `WrapY` unchanged.
+
 Wrapping is ignored for pixel-space movers.
 
 For scene-layer-level wrapping behavior and rendering implications, also see [[SceneLayer Wrapping]].
@@ -789,9 +795,53 @@ mover.Movement.StopAllMovement();
 
 ## Movement, Collision, and Pathfinding
 
-`MovementController` calculates movement.
+A `NavigationGrid` chooses a route through cells. A sprite's `MovementController` moves it along that route. Collision resolution can still displace the sprite after movement.
 
-It is not a complete collision or navigation system.
+### Walk around a wall
+
+Assume a sprite starts at (0, 0) on a layer at least three columns wide and two rows high. Put a wall between the sprite and its goal.
+
+```csharp
+using System.Drawing;
+using Gondwana.Navigation;
+
+var grid = new NavigationGrid(sprite.SceneLayer);
+grid.SetWalkable(1, 0, false);
+var goal = new Point(2, 0);
+
+sprite.Movement.Unfollow();
+sprite.Movement.WaypointReached += cell => Console.WriteLine($"Reached {cell}");
+sprite.Movement.PathBlocked += target => Console.WriteLine($"Cannot reach {target}");
+sprite.Movement.NavigateTo(grid, goal, speed: 2f)
+    .OnComplete(() => Console.WriteLine("Arrived"));
+```
+
+On an otherwise open, four-way grid without wrapping, the sprite takes four steps. It goes down one row, right twice and back up. At two grid units per second the trip takes two seconds. A 0.75-second update gives the sprite 1.5 units to spend. It reaches (0, 1), turns, and finishes the update at (0.5, 1). Carrying the remaining distance into the next step keeps the speed steady across corners.
+
+### Choose who decides on a detour
+
+Use `NavigateTo` when a newly closed gate should trigger another search. If a step becomes impassable while the sprite is partway through it, the sprite retraces that portion to the last waypoint before taking the new route. If no route exists, it stops and raises `PathBlocked`. This also covers an initial failed search on the next positive movement update.
+
+Use `FollowPath` when the game has already picked a route and wants to approve any change. For example, a player may have confirmed a preview in a turn-based game.
+
+```csharp
+var path = grid.FindPath(Point.Empty, goal);
+
+if (path.Found)
+    sprite.Movement.FollowPath(path, speed: 2f);
+```
+
+Both commands check each step against the grid as the sprite moves. `FollowPath` stops and raises `PathBlocked` when a step closes. Changes to the cost of a legal step leave an active route alone. To reconsider costs, issue a new command. Traversal cost influences route selection. The positive, finite `speed` argument sets the actual pace. A square diagonal covers √2 grid units. Each hex edge covers one unit even if both the column and row change.
+
+### Coordinates, events and cancellation
+
+- A prepared path must start at the nearest grid cell to the sprite. A fractional position first moves to that cell at the requested speed. Layer-backed paths require the same scene layer as the sprite.
+- The entire trip is one `MovementScriptType.FollowPath` script. `WaypointReached` reports each waypoint after the start, including the destination. If the sprite already occupies the destination, it completes without a waypoint event.
+- Successful arrival invokes the script's `OnComplete` callback and raises `PathCompleted` with the destination. `PathBlocked` reports the intended destination when the script stops early due to an obstruction or an external position correction.
+- `CancelScript()` and `StopAllMovement()` discard the trip and its completion callback. Waypoint handlers can cancel or start a different script. A replacement starts moving on the next update.
+- As with other scripts, live target following takes priority. Use `Unfollow()` to leave that mode first.
+
+See [[Pathfinding]] for how the grid chooses waypoints and determines legal steps.
 
 ### Collision is separate
 
@@ -807,17 +857,9 @@ For example, collision resolution can zero horizontal velocity while preserving 
 
 The movement controller does not by itself decide what the correct collision response should be.
 
-### Scripted movement is not obstacle avoidance
+A path represents the cells the game has marked as passable. Account for the sprite's footprint when marking narrow passages. If a collision moves the sprite off its route, the next movement update stops the script and raises `PathBlocked`. Update the grid and issue another command when the game is ready.
 
-`MoveTo` and `MoveToward` know the destination.
-
-They do not calculate a route around walls.
-
-### Follow is not pathfinding
-
-A following companion continually pursues its target.
-
-If it must navigate around obstacles, a pathfinding/navigation layer must supply that behavior.
+`MoveTo`, `MoveToward` and the live target following helpers still move directly toward their targets. For a moving target that must be approached around walls, call `NavigateTo` again when the target changes cells.
 
 See [[Collision Detection]] for collision concepts.
 
@@ -897,11 +939,9 @@ Do not call internal movement advancement from game code.
 
 Configure the controller and let the engine update it.
 
-### Assuming movement implies collision or pathfinding
+### Expecting a straight move to go around a wall
 
-It does not.
-
-Those are separate concerns.
+Use `NavigateTo` or `FollowPath` for obstacle-aware routes. Keep the navigation grid in sync with doors, walls and other obstacles that matter to the game.
 
 ### Mutating a copied `MovementState`
 
@@ -1011,6 +1051,9 @@ mover.Movement.Unfollow();
 ### Scripted movement
 
 ```csharp
+sprite.Movement.FollowPath(path, speed);
+sprite.Movement.NavigateTo(grid, destination, speed);
+
 mover.Movement.MoveTo(
     target,
     durationSec: seconds);
@@ -1092,6 +1135,7 @@ mover.Movement.ScriptedMovementStopped +=
 - [[DirectDrawing]] — direct-drawing types and positioning models
 - [[Using Views and Cameras]] — views, cameras, following, and presentation
 - [[Coordinate Systems]] — scene-layer coordinate systems
+- [[Pathfinding]] — finding a route through a grid
 - [[Collision Detection]] — collision concepts separate from movement
 - [[Input Handling]] — driving movement from keyboard, mouse, touch, or gamepad input
 
@@ -1102,6 +1146,7 @@ mover.Movement.ScriptedMovementStopped +=
 - [`Gondwana/Physics/Movement/MovementController.cs`](https://isthimius.github.io/Gondwana/api/latest/MovementController_8cs_source.html)
 - [`Gondwana/Physics/Movement/MovementController.Follow.cs`](https://isthimius.github.io/Gondwana/api/latest/MovementController_8Follow_8cs_source.html)
 - [`Gondwana/Physics/Movement/MovementController.Scripted.cs`](https://isthimius.github.io/Gondwana/api/latest/MovementController_8Scripted_8cs_source.html)
+- [`Gondwana/Physics/Movement/MovementController.Path.cs`](https://github.com/Isthimius/Gondwana/blob/master/Gondwana/Physics/Movement/MovementController.Path.cs)
 - [`Gondwana/Physics/Movement/MovementController.Integrated.cs`](https://isthimius.github.io/Gondwana/api/latest/MovementController_8Integrated_8cs_source.html)
 - [`Gondwana/Physics/Movement/MovementState.cs`](https://isthimius.github.io/Gondwana/api/latest/MovementState_8cs_source.html)
 - [`Gondwana/Physics/Movement/MovementSpace.cs`](https://isthimius.github.io/Gondwana/api/latest/MovementSpace_8cs_source.html)

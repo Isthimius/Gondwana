@@ -125,6 +125,7 @@ The platform adapter projects handle render-surface creation, presentation, nati
 
 ## Movement and Animation
 
+- [[Pathfinding]] with weighted A*, six-way hex neighbors and wrapped maps
 - Integrated movement
 - Target following
 - Scripted movement paths

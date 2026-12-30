@@ -1,11 +1,12 @@
 using System.ComponentModel;
 using System.Drawing;
+using Gondwana.Navigation;
 using Gondwana.Physics.Collisions;
 
 namespace Gondwana.Drawing.Tilesheets.GTS;
 
 /// <summary>
-/// Defines a rectangular region within a tilesheet, including layout and collision metadata.
+/// Defines a rectangular region within a tilesheet, including layout, collision and navigation metadata.
 /// </summary>
 public sealed class TilesheetRegionDefinition
 {
@@ -62,11 +63,11 @@ public sealed class TilesheetRegionDefinition
     [Description("Default collision behavior inherited by frames without an explicit per-frame collision type.")]
     public TileCollisionType CollisionType { get; set; } = TileCollisionType.None;
 
-    /// <summary>
-    /// Gets or sets per-frame collision metadata for this region. A missing collision
-    /// property on a frame means that frame inherits the corresponding region value.
-    /// </summary>
-    [Description(
-        "Optional per-frame collision overrides; frames without overrides inherit the region collision settings.")]
+    /// <summary>Optional navigation defaults inherited by every frame in the region.</summary>
+    [Description("Default terrain, movement cost and permitted steps for frames in this region.")]
+    public NavigationSettings? Navigation { get; set; }
+
+    /// <summary>Per-frame metadata. Each omitted property inherits its region value.</summary>
+    [Description("Optional collision and navigation overrides for individual frames.")]
     public List<TilesheetFrameDefinition> Frames { get; set; } = [];
 }

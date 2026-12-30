@@ -283,7 +283,9 @@ internal sealed class ScenePreviewRenderer : IDisposable
             definition.TileWidth,
             definition.TileHeight,
             definition.CoordinateSystemType,
-            definition.OriginPx);
+            definition.OriginPx,
+            definition.WrapHorizontally,
+            definition.WrapVertically);
 
         if (_projections.TryGetValue(definition, out var cached) &&
             cached.Fingerprint == fingerprint)
@@ -313,7 +315,9 @@ internal sealed class ScenePreviewRenderer : IDisposable
         int TileWidth,
         int TileHeight,
         CoordinateSystemTypes CoordinateSystemType,
-        Point OriginPx);
+        Point OriginPx,
+        bool WrapHorizontally,
+        bool WrapVertically);
 
     private sealed class ProjectionLayer : SceneLayer
     {
@@ -347,7 +351,9 @@ internal sealed class ScenePreviewRenderer : IDisposable
                 Math.Max(1, definition.TileHeight),
                 definition.CoordinateSystemType)
             {
-                OriginPx = definition.OriginPx
+                OriginPx = definition.OriginPx,
+                WrapHorizontally = definition.WrapHorizontally,
+                WrapVertically = definition.WrapVertically
             };
 
             return layer;

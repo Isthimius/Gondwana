@@ -577,13 +577,21 @@ Direct drawings are well suited for:
 
 Use a sprite or an explicit collision component/system when collision semantics are required.
 
-### Scripts and follow are not pathfinding
+### Navigate a sprite around obstacles
 
-A sprite using `MoveTo` does not automatically navigate around walls.
+`MoveTo` and live target following take direct routes. For a sprite that needs to go around walls, supply a navigation grid in the sprite's layer coordinates.
 
-A companion using follow movement does not automatically find a route around obstacles.
+```csharp
+var grid = new Gondwana.Navigation.NavigationGrid(sprite.SceneLayer);
+grid.SetWalkable(1, 0, false);
 
-See [[Movement and Controllers]] and [[Collision Detection]] for the separation between movement, collision response, and pathfinding.
+sprite.Movement.Unfollow();
+sprite.Movement.NavigateTo(grid, new System.Drawing.Point(2, 0), speed: 2f);
+```
+
+Use `FollowPath` for a route you have already calculated. Both commands require a grid-space mover. A pixel-space drawing can track the moving sprite using `FollowTileHard` or `FollowTileSoft`.
+
+See [[Pathfinding]], [[Movement and Controllers]] and [[Collision Detection]] for search, movement and collision behavior.
 
 ---
 
