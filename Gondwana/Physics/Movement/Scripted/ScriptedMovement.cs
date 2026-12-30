@@ -4,8 +4,7 @@ namespace Gondwana.Physics.Movement.Scripted;
 
 /// <summary>
 /// Represents the state and parameters of a scripted movement operation applied to an object.
-/// Supports two movement modes: tween-based interpolation (<see cref="MovementScriptType.TweenTo"/>) 
-/// and continuous directional movement (<see cref="MovementScriptType.Toward"/>).
+/// Supports tweening, continuous directional movement, and path following.
 /// </summary>
 public struct ScriptedMovement
 {
@@ -27,6 +26,7 @@ public struct ScriptedMovement
     /// The target position or destination for the movement.
     /// For <see cref="MovementScriptType.TweenTo"/>, this is the final position after interpolation completes.
     /// For <see cref="MovementScriptType.Toward"/>, this is the position the object continuously moves toward.
+    /// For <see cref="MovementScriptType.FollowPath"/>, this is the final destination.
     /// </summary>
     public Vector2 Target;
 
@@ -46,7 +46,7 @@ public struct ScriptedMovement
 
     /// <summary>
     /// The movement speed in units per second.
-    /// Only used by <see cref="MovementScriptType.Toward"/> for continuous directional movement.
+    /// Used by <see cref="MovementScriptType.Toward"/> and <see cref="MovementScriptType.FollowPath"/>.
     /// Determines how quickly the object moves toward the target position each frame.
     /// </summary>
     public float SpeedPerSec;

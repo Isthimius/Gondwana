@@ -529,6 +529,7 @@ public partial class Sprite : Tile, IMovableOnSceneLayer, ICollisionMovableEntit
             if (_sceneLayer != null)
                 _sceneLayer.RefreshQueue.AddWorldRect(VisualBoundsWorld);
 
+            Movement.Dispose();
             SpriteMoved = null;
             VisualBoundsChanged = null;
             StateChanged = null;

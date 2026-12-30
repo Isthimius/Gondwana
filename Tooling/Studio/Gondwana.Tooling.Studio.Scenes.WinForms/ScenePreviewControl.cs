@@ -131,6 +131,7 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
             CancelGesture();
 
         CancelSpriteGesture();
+        ClearNavigation();
         _definition = definition;
         _renderer.Configure(definition, findTilesheet, findAnimation);
         _showLayer = showLayer;
@@ -391,6 +392,10 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
         foreach (var layer in visibleLayers)
             DrawLayer(e.Graphics, layer);
 
+        if (Navigation is { } navigation && ReferenceEquals(_selectedLayer, navigation.Layer) &&
+            visibleLayers.Contains(navigation.Layer))
+            DrawNavigation(e.Graphics, navigation);
+
         if (_spriteGhost is { } ghost)
             DrawSprite(
                 e.Graphics,
@@ -434,7 +439,7 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
 
         UpdateOffset();
 
-        if (TryStartSpriteGesture(e.Location))
+        if (!PaintingNavigation && TryStartSpriteGesture(e.Location))
             return;
 
         if (RequireSelectedLayer && (_selectedLayer is null ||
@@ -1121,20 +1126,7 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
                     layer.Columns,
                     layer.Rows));
 
-            var corners = new[]
-                {
-                    Point.Empty, new Point(ClientSize.Width, 0),
-                    new Point(0, ClientSize.Height), new Point(ClientSize.Width, ClientSize.Height)
-                }
-                .Select(point => projection.WorldPxToGrid(ScreenToWorld(point))).ToArray();
-
-            // Cull off-screen selection cells using the existing inverse projection.
-            cells.Intersect(
-                Rectangle.FromLTRB(
-                    (int)Math.Floor(corners.Min(point => point.X)) - 2,
-                    (int)Math.Floor(corners.Min(point => point.Y)) - 2,
-                    (int)Math.Ceiling(corners.Max(point => point.X)) + 3,
-                    (int)Math.Ceiling(corners.Max(point => point.Y)) + 3));
+            cells.Intersect(VisibleCells(projection));
 
             using var selectedPen = new Pen(Color.Gold, 2f);
 
@@ -1153,6 +1145,23 @@ internal sealed partial class ScenePreviewControl : UserControl, IMessageFilter
                     }
                 }
         }
+    }
+
+    // Cull off-screen selections and navigation marks using the existing inverse projection.
+    private Rectangle VisibleCells(SceneLayer projection)
+    {
+        var corners = new[]
+            {
+                Point.Empty, new Point(ClientSize.Width, 0),
+                new Point(0, ClientSize.Height), new Point(ClientSize.Width, ClientSize.Height)
+            }
+            .Select(point => projection.WorldPxToGrid(ScreenToWorld(point))).ToArray();
+
+        return Rectangle.FromLTRB(
+            (int)Math.Floor(corners.Min(point => point.X)) - 2,
+            (int)Math.Floor(corners.Min(point => point.Y)) - 2,
+            (int)Math.Ceiling(corners.Max(point => point.X)) + 3,
+            (int)Math.Ceiling(corners.Max(point => point.Y)) + 3);
     }
 
     private static RectangleF TileBounds(SceneLayer projection, SceneLayerDefinition definition, int x, int y) =>

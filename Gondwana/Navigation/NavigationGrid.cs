@@ -8,7 +8,7 @@ namespace Gondwana.Navigation;
 /// A map of legal steps and their costs. All positions are zero-based (column, row)
 /// coordinates. A layer supplies its own adjacency and wrapping rules.
 /// </summary>
-public sealed class NavigationGrid
+public sealed partial class NavigationGrid
 {
     /// <summary>
     /// Leaves room for a diagonal step (less than twice the cost) through every
@@ -17,8 +17,9 @@ public sealed class NavigationGrid
     public const double MaximumTraversalCost = double.MaxValue / (2d * int.MaxValue * int.MaxValue);
 
     private static readonly CardinalDirections[] Directions = Enum.GetValues<CardinalDirections>();
-    private readonly HashSet<Point> _blocked = [];
-    private readonly Dictionary<Point, double> _costs = [];
+    private static readonly NavigationSettings Inherit = new();
+    private static readonly NavigationSettings Closed = new() { Walkable = false };
+    private readonly Dictionary<Point, NavigationSettings> _overrides = [];
     private bool _allowDiagonals;
 
     /// <summary>Creates a four-way rectangular grid. All cells start open and cost one to enter.</summary>
@@ -46,7 +47,7 @@ public sealed class NavigationGrid
             for (int y = 0; y < Height; y++)
             {
                 if (!walkable[x, y])
-                    _blocked.Add(new Point(x, y));
+                    _overrides[new Point(x, y)] = Closed;
             }
         }
     }
@@ -78,51 +79,103 @@ public sealed class NavigationGrid
 
     /// <summary>Returns the cheapest legal path. Blocked or out-of-bounds endpoints yield no route.</summary>
     public NavigationPath FindPath(Point start, Point destination) =>
-        Pathfinder.FindPath(this, start, destination);
+        FindPath(start, destination, null);
 
-    /// <summary>Changes whether a tile can be occupied without losing its traversal cost.</summary>
-    public void SetWalkable(Point tile, bool walkable)
+    /// <summary>Uses the specified unit's terrain and edge rules for this trip.</summary>
+    public NavigationPath FindPath(Point start, Point destination, NavigationProfile? profile) =>
+        Pathfinder.FindPath(this, start, destination, profile);
+
+    /// <summary>
+    /// Replaces the runtime overrides on one tile. Pass null to restore inheritance.
+    /// Does not edit the scene, frames or tilesheet.
+    /// </summary>
+    public void SetSettings(Point tile, NavigationSettings? settings)
     {
         CheckBounds(tile);
-        bool changed = walkable ? _blocked.Remove(tile) : _blocked.Add(tile);
+        settings?.ThrowIfInvalid();
 
-        if (changed)
-            Version++;
+        if (settings is null || settings == Inherit)
+        {
+            if (_overrides.Remove(tile))
+                Version++;
+
+            return;
+        }
+
+        if (_overrides.GetValueOrDefault(tile) == settings)
+            return;
+
+        _overrides[tile] = settings;
+        Version++;
     }
+
+    /// <summary>Gets the current runtime, placement, frame and region settings in precedence order.</summary>
+    public NavigationSettings GetSettings(Point tile)
+    {
+        CheckBounds(tile);
+        var authored = Layer?[tile]?.EffectiveNavigation;
+
+        if (_overrides.TryGetValue(tile, out var settings))
+            return NavigationSettings.Resolve(settings, authored, null);
+
+        return authored ?? NavigationSettings.Resolve(null, null, null);
+    }
+
+    // Start an edit with just the existing overrides. Copying the effective settings
+    // would freeze unrelated values that should still follow a changing frame.
+    private NavigationSettings Overrides(Point tile) => _overrides.GetValueOrDefault(tile, Inherit);
+
+    /// <summary>Names a cell's terrain for profile lookup. An empty string removes the name.</summary>
+    public void SetTerrain(Point tile, string terrain)
+    {
+        ArgumentNullException.ThrowIfNull(terrain);
+        SetSettings(tile, Overrides(tile) with { Terrain = terrain });
+    }
+
+    public string GetTerrain(Point tile) => GetSettings(tile).Terrain!;
+
+    /// <summary>Changes whether a tile can be occupied without losing its traversal cost.</summary>
+    public void SetWalkable(Point tile, bool walkable) =>
+        SetSettings(tile, Overrides(tile) with { Walkable = walkable });
 
     public void SetWalkable(int x, int y, bool walkable) => SetWalkable(new Point(x, y), walkable);
 
-    public bool IsWalkable(Point tile) => Contains(tile) && !_blocked.Contains(tile);
+    public bool IsWalkable(Point tile) => IsWalkable(tile, null);
+
+    public bool IsWalkable(Point tile, NavigationProfile? profile) =>
+        Contains(tile) && AllowsUnit(GetSettings(tile), profile);
+
+    private static bool AllowsUnit(NavigationSettings settings, NavigationProfile? profile) =>
+        settings.Walkable == true && (profile is null || double.IsFinite(profile.EntryCost(settings.Terrain!, 1)));
 
     /// <summary>Sets the cost to enter a tile. One is the minimum used by A* to estimate distances.</summary>
     public void SetTraversalCost(Point tile, double cost)
     {
-        CheckBounds(tile);
-
-        if (!double.IsFinite(cost) || cost < 1 || cost > MaximumTraversalCost)
-            throw new ArgumentOutOfRangeException(nameof(cost), "Cost must be between 1 and MaximumTraversalCost.");
-
-        if (cost == GetTraversalCost(tile))
-            return;
-
-        _costs[tile] = cost;
-        Version++;
+        NavigationProfile.ValidateCost(cost);
+        SetSettings(tile, Overrides(tile) with { TraversalCost = cost });
     }
 
     public void SetTraversalCost(int x, int y, double cost) => SetTraversalCost(new Point(x, y), cost);
 
-    public double GetTraversalCost(Point tile)
-    {
-        CheckBounds(tile);
-        return _costs.GetValueOrDefault(tile, 1);
-    }
+    public double GetTraversalCost(Point tile) => GetSettings(tile).TraversalCost!.Value;
 
     /// <summary>Checks one step using exactly the same rules as the path search.</summary>
-    public bool CanStep(Point from, Point to) => StepsFrom(from).Any(step => step.Tile == to);
+    public bool CanStep(Point from, Point to) => CanStep(from, to, null);
 
-    internal IEnumerable<(Point Tile, double Cost)> StepsFrom(Point from)
+    public bool CanStep(Point from, Point to, NavigationProfile? profile) =>
+        StepsFrom(from, profile).Any(step => step.Tile == to);
+
+    internal IEnumerable<(Point Tile, double Cost, Point Offset)> StepsFrom(
+        Point current,
+        NavigationProfile? profile = null,
+        bool backwards = false)
     {
-        if (!IsWalkable(from))
+        if (!Contains(current))
+            yield break;
+
+        var here = GetSettings(current);
+
+        if (!AllowsUnit(here, profile))
             yield break;
 
         foreach (var direction in Directions)
@@ -133,16 +186,62 @@ public sealed class NavigationGrid
             if (diagonal && !AllowDiagonals)
                 continue;
 
-            if (Neighbor(from, direction) is not Point to || to == from || !IsWalkable(to))
+            if (Neighbor(current, direction) is not Point neighbor ||
+                neighbor == current || !Contains(neighbor))
                 continue;
+
+            var there = GetSettings(neighbor);
+
+            if (!AllowsUnit(there, profile) || !AllowsDirection(here, there, direction, backwards))
+                continue;
+
+            // Looking backwards from the goal visits a predecessor. Charge the cost
+            // to enter the CURRENT cell, just as a unit would on the way to the goal.
+            Point from = backwards ? neighbor : current;
+            Point to = backwards ? current : neighbor;
 
             // A diagonal cannot squeeze past either of the two walls beside it.
-            if (diagonal && (!IsWalkable(new Point(from.X, to.Y)) || !IsWalkable(new Point(to.X, from.Y))))
+            if (diagonal && (!IsWalkable(new Point(from.X, to.Y), profile) ||
+                !IsWalkable(new Point(to.X, from.Y), profile)))
                 continue;
 
+            var arrival = backwards ? here : there;
+            double cost = arrival.TraversalCost!.Value;
+
+            if (profile is not null)
+                cost = profile.EntryCost(arrival.Terrain!, cost);
+
+            if (profile?.AdjustCost is { } adjust)
+            {
+                cost = adjust(from, to, cost);
+
+                if (double.IsPositiveInfinity(cost))
+                    continue;
+
+                NavigationProfile.ValidateCost(cost);
+            }
+
             double length = diagonal ? Math.Sqrt(2) : 1;
-            yield return (to, length * GetTraversalCost(to));
+            var offset = StepOffset(current, neighbor, direction);
+            yield return (neighbor, length * cost, offset);
         }
+    }
+
+    private static bool AllowsDirection(
+        NavigationSettings here,
+        NavigationSettings there,
+        CardinalDirections direction,
+        bool backwards)
+    {
+        // Compass values run clockwise. Four positions across the dial gives
+        // the opposite side. To go east, leave via E and enter via W.
+        var facing = (NavigationDirections)(1 << (int)direction);
+        var opposite = (NavigationDirections)(1 << (((int)direction + 4) % 8));
+
+        if (backwards)
+            return (there.Exit & opposite) != 0 && (here.Entry & facing) != 0;
+
+        return (here.Exit & facing) != 0 && (there.Entry & opposite) != 0;
     }
 
     private Point? Neighbor(Point from, CardinalDirections direction)
@@ -150,7 +249,30 @@ public sealed class NavigationGrid
         if (Layer is not null)
             return Layer.GetAdjacentTile(Layer[from]!, direction)?.GridCoordinatesAbs;
 
-        // A standalone grid has no projection or wrapping.
+        return SquareNeighbor(from, direction);
+    }
+
+    private Point StepOffset(Point from, Point to, CardinalDirections direction)
+    {
+        // On a two-column ring, east and west lead to the same tile. Use the
+        // actual legal edge before wrapping so a one-way gate stays one-way.
+        if (Layer is { WrapHorizontally: true } or { WrapVertically: true })
+        {
+            Point? local = Layer.CoordinateSystemType switch
+            {
+                CoordinateSystemTypes.HexAxialFlatTop => HexAxialFlatTopCoordinates.UnwrappedNeighbor(from, direction),
+                CoordinateSystemTypes.HexAxialPointedTop => HexAxialPointedTop.UnwrappedNeighbor(from, direction),
+                _ => SquareNeighbor(from, direction)
+            };
+
+            to = local ?? throw new InvalidOperationException("The selected edge has no local neighbor.");
+        }
+
+        return new Point(to.X - from.X, to.Y - from.Y);
+    }
+
+    private static Point? SquareNeighbor(Point from, CardinalDirections direction)
+    {
         return direction switch
         {
             CardinalDirections.N => new Point(from.X, from.Y - 1),

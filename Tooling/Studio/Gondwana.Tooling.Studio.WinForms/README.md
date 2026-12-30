@@ -14,6 +14,13 @@ It brings the standalone editors together in one dockable, multi-document interf
 Studio reuses the standalone editor controls. It does not require a running game
 or `GameHost`.
 
+## Navigation
+
+Set terrain, entry and exit sides, walkability and traversal cost on a GTS region or frame.
+In a GSCN, open **Navigation** to paint exceptions, choose route endpoints and check
+which cells are reachable. The [navigation guide](https://github.com/Isthimius/Gondwana/wiki/Navigation-in-Studio)
+walks through a detour you can reproduce with a blank layer.
+
 ## Document navigation
 
 The **Back** (left arrow) and **Forward** (right arrow) buttons at the end of
