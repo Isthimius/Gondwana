@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "collected_at": "2026-12-31T20:35:10+00:00",
+  "collected_at": "2026-12-31T20:36:59+00:00",
   "history_days": 30,
   "streams": [
     {
@@ -2964,21 +2964,21 @@
       "history_complete": true,
       "max_age_hours": null,
       "latest": {
-        "id": 53033133030,
+        "id": 53033231060,
         "attempt": 1,
         "event": "push",
-        "created_at": "2026-12-31T20:26:14Z",
-        "updated_at": "2026-12-31T20:34:52Z",
-        "sha": "b2b6fc10a7dc",
-        "duration_seconds": 518,
+        "created_at": "2026-12-31T20:27:01Z",
+        "updated_at": "2026-12-31T20:35:45Z",
+        "sha": "4a95aa795042",
+        "duration_seconds": 524,
         "status": "passed",
         "jobs": [
           {
-            "id": 164214215394,
+            "id": 164214551524,
             "name": "build",
             "status": "passed",
-            "check_id": 164214215394,
-            "duration_seconds": 513,
+            "check_id": 164214551524,
+            "duration_seconds": 519,
             "steps": [
               {
                 "name": "Set up job",
@@ -2990,7 +2990,7 @@
                 "name": "Checkout",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 11
+                "duration_seconds": 12
               },
               {
                 "name": "Setup .NET",
@@ -3002,7 +3002,7 @@
                 "name": "Install .NET 10 WebAssembly workload",
                 "number": 4,
                 "status": "passed",
-                "duration_seconds": 25
+                "duration_seconds": 27
               },
               {
                 "name": "Check the games solution",
@@ -3014,7 +3014,7 @@
                 "name": "Restore workloads",
                 "number": 6,
                 "status": "passed",
-                "duration_seconds": 21
+                "duration_seconds": 23
               },
               {
                 "name": "Restore",
@@ -3044,13 +3044,13 @@
                 "name": "Gondwana.Tests unit tests",
                 "number": 11,
                 "status": "passed",
-                "duration_seconds": 58
+                "duration_seconds": 56
               },
               {
                 "name": "Setup Node for browser presentation tests",
                 "number": 12,
                 "status": "passed",
-                "duration_seconds": 1
+                "duration_seconds": 4
               },
               {
                 "name": "Browser helper tests",
@@ -3062,7 +3062,7 @@
                 "name": "Report repository health test counts",
                 "number": 14,
                 "status": "passed",
-                "duration_seconds": 0
+                "duration_seconds": 1
               },
               {
                 "name": "Post Setup Node for browser presentation tests",
@@ -3074,7 +3074,7 @@
                 "name": "Post Setup .NET",
                 "number": 27,
                 "status": "passed",
-                "duration_seconds": 1
+                "duration_seconds": 0
               },
               {
                 "name": "Post Checkout",
@@ -3091,23 +3091,23 @@
             ]
           },
           {
-            "id": 164214215837,
+            "id": 164214551909,
             "name": "changes",
             "status": "passed",
-            "check_id": 164214215837,
-            "duration_seconds": 19,
+            "check_id": 164214551909,
+            "duration_seconds": 12,
             "steps": [
               {
                 "name": "Set up job",
                 "number": 1,
                 "status": "passed",
-                "duration_seconds": 2
+                "duration_seconds": 1
               },
               {
                 "name": "Run actions/checkout@v7",
                 "number": 2,
                 "status": "passed",
-                "duration_seconds": 12
+                "duration_seconds": 8
               },
               {
                 "name": "Run dorny/paths-filter@v4",
@@ -3119,7 +3119,7 @@
                 "name": "Plan affected Windows suites",
                 "number": 4,
                 "status": "passed",
-                "duration_seconds": 1
+                "duration_seconds": 0
               },
               {
                 "name": "Post Run actions/checkout@v7",
@@ -3136,42 +3136,42 @@
             ]
           },
           {
-            "id": 164214461743,
+            "id": 164214657445,
             "name": "windows / ${{ matrix.name }}",
             "status": "skipped",
-            "check_id": 164214461743,
+            "check_id": 164214657445,
             "duration_seconds": 0,
             "steps": []
           },
           {
-            "id": 164214462072,
-            "name": "winforms-editor-tests",
-            "status": "skipped",
-            "check_id": 164214462072,
-            "duration_seconds": 0,
-            "steps": []
-          },
-          {
-            "id": 164214462243,
+            "id": 164214657613,
             "name": "blazor-consumer",
             "status": "skipped",
-            "check_id": 164214462243,
+            "check_id": 164214657613,
             "duration_seconds": 0,
             "steps": []
           },
           {
-            "id": 164214462309,
+            "id": 164214657917,
             "name": "changelog-tests",
             "status": "skipped",
-            "check_id": 164214462309,
+            "check_id": 164214657917,
             "duration_seconds": 0,
             "steps": []
           },
           {
-            "id": 164214462471,
+            "id": 164214658605,
             "name": "demo-tests",
             "status": "skipped",
-            "check_id": 164214462471,
+            "check_id": 164214658605,
+            "duration_seconds": 0,
+            "steps": []
+          },
+          {
+            "id": 164214659358,
+            "name": "winforms-editor-tests",
+            "status": "skipped",
+            "check_id": 164214659358,
             "duration_seconds": 0,
             "steps": []
           }
@@ -3180,7 +3180,7 @@
         "diagnostics": {
           "jobs": [
             {
-              "id": 164214215394,
+              "id": 164214551524,
               "annotations_complete": true,
               "warning_annotations": 10,
               "failure_annotations": 0,
@@ -3224,7 +3224,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 164214215837,
+              "id": 164214551909,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -3236,7 +3236,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 164214461743,
+              "id": 164214657445,
               "annotations_complete": false,
               "warning_annotations": null,
               "failure_annotations": null,
@@ -3248,7 +3248,80 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 164214462072,
+              "id": 164214657613,
+              "annotations_complete": false,
+              "warning_annotations": null,
+              "failure_annotations": null,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            },
+            {
+              "id": 164214657917,
+              "annotations_complete": false,
+              "warning_annotations": null,
+              "failure_annotations": null,
+              "warning_codes": {},
+              "tests": [],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            },
+            {
+              "id": 164214658605,
+              "annotations_complete": false,
+              "warning_annotations": null,
+              "failure_annotations": null,
+              "warning_codes": {},
+              "tests": [
+                {
+                  "suite": "spot",
+                  "label": "Spot demo unit tests",
+                  "state": "not-run",
+                  "counts": null
+                },
+                {
+                  "suite": "platformer",
+                  "label": "Platformer demo unit tests",
+                  "state": "not-run",
+                  "counts": null
+                },
+                {
+                  "suite": "slider",
+                  "label": "Slider demo unit tests",
+                  "state": "not-run",
+                  "counts": null
+                },
+                {
+                  "suite": "asteroids",
+                  "label": "Asteroids demo unit tests",
+                  "state": "not-run",
+                  "counts": null
+                },
+                {
+                  "suite": "adventure",
+                  "label": "Adventure demo unit tests",
+                  "state": "not-run",
+                  "counts": null
+                },
+                {
+                  "suite": "mazechase",
+                  "label": "Maze Chase demo unit tests",
+                  "state": "not-run",
+                  "counts": null
+                }
+              ],
+              "msbuild": null,
+              "doxygen": null,
+              "msbuild_state": "not-applicable",
+              "doxygen_state": "not-applicable"
+            },
+            {
+              "id": 164214659358,
               "annotations_complete": false,
               "warning_annotations": null,
               "failure_annotations": null,
@@ -3307,79 +3380,6 @@
               "doxygen": null,
               "msbuild_state": "not-run",
               "doxygen_state": "not-applicable"
-            },
-            {
-              "id": 164214462243,
-              "annotations_complete": false,
-              "warning_annotations": null,
-              "failure_annotations": null,
-              "warning_codes": {},
-              "tests": [],
-              "msbuild": null,
-              "doxygen": null,
-              "msbuild_state": "not-applicable",
-              "doxygen_state": "not-applicable"
-            },
-            {
-              "id": 164214462309,
-              "annotations_complete": false,
-              "warning_annotations": null,
-              "failure_annotations": null,
-              "warning_codes": {},
-              "tests": [],
-              "msbuild": null,
-              "doxygen": null,
-              "msbuild_state": "not-applicable",
-              "doxygen_state": "not-applicable"
-            },
-            {
-              "id": 164214462471,
-              "annotations_complete": false,
-              "warning_annotations": null,
-              "failure_annotations": null,
-              "warning_codes": {},
-              "tests": [
-                {
-                  "suite": "spot",
-                  "label": "Spot demo unit tests",
-                  "state": "not-run",
-                  "counts": null
-                },
-                {
-                  "suite": "platformer",
-                  "label": "Platformer demo unit tests",
-                  "state": "not-run",
-                  "counts": null
-                },
-                {
-                  "suite": "slider",
-                  "label": "Slider demo unit tests",
-                  "state": "not-run",
-                  "counts": null
-                },
-                {
-                  "suite": "asteroids",
-                  "label": "Asteroids demo unit tests",
-                  "state": "not-run",
-                  "counts": null
-                },
-                {
-                  "suite": "adventure",
-                  "label": "Adventure demo unit tests",
-                  "state": "not-run",
-                  "counts": null
-                },
-                {
-                  "suite": "mazechase",
-                  "label": "Maze Chase demo unit tests",
-                  "state": "not-run",
-                  "counts": null
-                }
-              ],
-              "msbuild": null,
-              "doxygen": null,
-              "msbuild_state": "not-applicable",
-              "doxygen_state": "not-applicable"
             }
           ],
           "annotations_complete": true,
@@ -3399,26 +3399,16 @@
         }
       },
       "last_success": {
-        "id": 53033133030,
+        "id": 53033231060,
         "attempt": 1,
         "event": "push",
-        "created_at": "2026-12-31T20:26:14Z",
-        "updated_at": "2026-12-31T20:34:52Z",
-        "sha": "b2b6fc10a7dc",
-        "duration_seconds": 518
+        "created_at": "2026-12-31T20:27:01Z",
+        "updated_at": "2026-12-31T20:35:45Z",
+        "sha": "4a95aa795042",
+        "duration_seconds": 524
       },
-      "active": [
-        {
-          "id": 53033231060,
-          "attempt": 1,
-          "event": "push",
-          "created_at": "2026-12-31T20:27:01Z",
-          "updated_at": "2026-12-31T20:27:05Z",
-          "sha": "4a95aa795042",
-          "duration_seconds": null
-        }
-      ],
-      "active_count": 1,
+      "active": [],
+      "active_count": 0,
       "history": [
         {
           "date": "2026-12-02",
@@ -3596,7 +3586,7 @@
         },
         {
           "date": "2026-12-31",
-          "status": "running",
+          "status": "passed",
           "count": 5,
           "partial": false
         }
@@ -8064,122 +8054,53 @@
       "key": "pages",
       "group": "Documentation and publishing",
       "label": "GitHub Pages deployment",
-      "status": "passed",
+      "status": "warning",
       "overdue": false,
       "history_complete": false,
       "max_age_hours": null,
       "latest": {
-        "id": 53034034340,
+        "id": 53034514649,
         "attempt": 1,
         "event": "dynamic",
-        "created_at": "2026-12-31T20:33:07Z",
-        "updated_at": "2026-12-31T20:34:11Z",
-        "sha": "a3ebf297b2db",
-        "duration_seconds": 64,
-        "status": "passed",
+        "created_at": "2026-12-31T20:36:45Z",
+        "updated_at": "2026-12-31T20:36:47Z",
+        "sha": "857ce6412406",
+        "duration_seconds": 2,
+        "status": "warning",
         "jobs": [
           {
-            "id": 164217204151,
+            "id": 164218767611,
             "name": "build",
-            "status": "passed",
-            "check_id": 164217204151,
-            "duration_seconds": 21,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Checkout",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 7
-              },
-              {
-                "name": "Upload artifact",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 9
-              },
-              {
-                "name": "Post Checkout",
-                "number": 6,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Complete job",
-                "number": 7,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
+            "status": "warning",
+            "check_id": 164218767611,
+            "duration_seconds": 0,
+            "steps": []
           },
           {
-            "id": 164217415279,
+            "id": 164218776192,
             "name": "report-build-status",
-            "status": "passed",
-            "check_id": 164217415279,
-            "duration_seconds": 4,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 0
-              },
-              {
-                "name": "Report Build Status",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Complete job",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
+            "status": "warning",
+            "check_id": 164218776192,
+            "duration_seconds": 0,
+            "steps": []
           },
           {
-            "id": 164217415352,
+            "id": 164218776407,
             "name": "deploy",
-            "status": "passed",
-            "check_id": 164217415352,
-            "duration_seconds": 28,
-            "steps": [
-              {
-                "name": "Set up job",
-                "number": 1,
-                "status": "passed",
-                "duration_seconds": 1
-              },
-              {
-                "name": "Deploy to GitHub Pages",
-                "number": 2,
-                "status": "passed",
-                "duration_seconds": 24
-              },
-              {
-                "name": "Complete job",
-                "number": 3,
-                "status": "passed",
-                "duration_seconds": 0
-              }
-            ]
+            "status": "warning",
+            "check_id": 164218776407,
+            "duration_seconds": 0,
+            "steps": []
           }
         ],
         "jobs_complete": true,
         "diagnostics": {
           "jobs": [
             {
-              "id": 164217204151,
+              "id": 164218767611,
               "annotations_complete": true,
-              "warning_annotations": 1,
-              "failure_annotations": 0,
+              "warning_annotations": 0,
+              "failure_annotations": 1,
               "warning_codes": {},
               "tests": [],
               "msbuild": null,
@@ -8188,7 +8109,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 164217415279,
+              "id": 164218776192,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -8200,7 +8121,7 @@
               "doxygen_state": "not-applicable"
             },
             {
-              "id": 164217415352,
+              "id": 164218776407,
               "annotations_complete": true,
               "warning_annotations": 0,
               "failure_annotations": 0,
@@ -8213,8 +8134,8 @@
             }
           ],
           "annotations_complete": true,
-          "warning_annotations": 1,
-          "failure_annotations": 0,
+          "warning_annotations": 0,
+          "failure_annotations": 1,
           "test_totals": {
             "total": 0,
             "passed": 0,
@@ -8237,8 +8158,18 @@
         "sha": "a3ebf297b2db",
         "duration_seconds": 64
       },
-      "active": [],
-      "active_count": 0,
+      "active": [
+        {
+          "id": 53034514899,
+          "attempt": 1,
+          "event": "dynamic",
+          "created_at": "2026-12-31T20:36:45Z",
+          "updated_at": "2026-12-31T20:37:12Z",
+          "sha": "857ce6412406",
+          "duration_seconds": null
+        }
+      ],
+      "active_count": 1,
       "history": [
         {
           "date": "2026-12-02",
@@ -8369,7 +8300,7 @@
         {
           "date": "2026-12-23",
           "status": "unknown",
-          "count": 8,
+          "count": 6,
           "partial": true
         },
         {
@@ -8416,12 +8347,22 @@
         },
         {
           "date": "2026-12-31",
-          "status": "passed",
-          "count": 60,
+          "status": "warning",
+          "count": 62,
           "partial": false
         }
       ],
-      "recent_failures": []
+      "recent_failures": [
+        {
+          "id": 53034514649,
+          "attempt": 1,
+          "event": "dynamic",
+          "created_at": "2026-12-31T20:36:45Z",
+          "updated_at": "2026-12-31T20:36:47Z",
+          "sha": "857ce6412406",
+          "duration_seconds": 2
+        }
+      ]
     },
     {
       "key": "gitlab",
@@ -12759,16 +12700,16 @@
       "stream": "master-ci",
       "kind": "annotations",
       "first_seen": "2026-12-08T21:57:54+00:00",
-      "occurrences": 77,
-      "last_seen": "2026-12-31T20:35:10+00:00",
+      "occurrences": 78,
+      "last_seen": "2026-12-31T20:36:59+00:00",
       "state": "open",
       "label": "Master push CI — warning annotations",
-      "evidence": "53033133030:1",
+      "evidence": "53033231060:1",
       "run": {
-        "id": 53033133030,
+        "id": 53033231060,
         "attempt": 1
       },
-      "run_created_at": "2026-12-31T20:26:14Z",
+      "run_created_at": "2026-12-31T20:27:01Z",
       "count": 10,
       "resolved_at": null,
       "recovery_run": null,
@@ -12780,16 +12721,16 @@
       "stream": "master-ci",
       "kind": "msbuild",
       "first_seen": "2026-12-08T22:06:04+00:00",
-      "occurrences": 76,
-      "last_seen": "2026-12-31T20:35:10+00:00",
+      "occurrences": 77,
+      "last_seen": "2026-12-31T20:36:59+00:00",
       "state": "open",
       "label": "Master push CI — MSBuild warning lines",
-      "evidence": "53033133030:1",
+      "evidence": "53033231060:1",
       "run": {
-        "id": 53033133030,
+        "id": 53033231060,
         "attempt": 1
       },
-      "run_created_at": "2026-12-31T20:26:14Z",
+      "run_created_at": "2026-12-31T20:27:01Z",
       "count": 197,
       "resolved_at": null,
       "recovery_run": null,
@@ -12875,6 +12816,27 @@
       },
       "run_created_at": "2026-12-31T20:33:07Z",
       "count": 1,
+      "resolved_at": null,
+      "recovery_run": null,
+      "recovery_created_at": null,
+      "notify": false
+    },
+    {
+      "key": "pages:workflow-warning",
+      "stream": "pages",
+      "kind": "workflow-warning",
+      "first_seen": "2026-12-08T21:57:54+00:00",
+      "occurrences": 93,
+      "last_seen": "2026-12-31T20:36:59+00:00",
+      "state": "open",
+      "label": "GitHub Pages deployment — workflow cancellation or warning",
+      "evidence": "53034514649:1",
+      "run": {
+        "id": 53034514649,
+        "attempt": 1
+      },
+      "run_created_at": "2026-12-31T20:36:45Z",
+      "count": null,
       "resolved_at": null,
       "recovery_run": null,
       "recovery_created_at": null,
@@ -13352,30 +13314,6 @@
         "attempt": 1
       },
       "recovery_created_at": "2026-12-16T02:54:46Z",
-      "notify": false
-    },
-    {
-      "key": "pages:workflow-warning",
-      "stream": "pages",
-      "kind": "workflow-warning",
-      "first_seen": "2026-12-08T21:57:54+00:00",
-      "occurrences": 92,
-      "last_seen": "2026-12-31T17:57:59+00:00",
-      "state": "resolved",
-      "label": "GitHub Pages deployment — workflow cancellation or warning",
-      "evidence": "53012642002:1",
-      "run": {
-        "id": 53012642002,
-        "attempt": 1
-      },
-      "run_created_at": "2026-12-31T17:57:35Z",
-      "count": null,
-      "resolved_at": "2026-12-31T18:40:06+00:00",
-      "recovery_run": {
-        "id": 53012878544,
-        "attempt": 1
-      },
-      "recovery_created_at": "2026-12-31T17:59:21Z",
       "notify": false
     },
     {
