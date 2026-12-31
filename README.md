@@ -21,8 +21,6 @@ The engine supports layered worlds, multiple views and cameras, parallax, stable
 
 The engine carries forward the predictability of classic rendering systems with explicit composition, stable ordering, understandable timing, and direct access to the pipeline, but within a modern, modular .NET architecture.
 
-<br clear="left" />
-
 ## 🎮 Gondwana in Action
 
 Open [Gondwana.Games.sln](Gondwana.Games.sln) to work on [Spot!, Slider and Maze Chase](Games/) with published Gondwana NuGet packages. [Gondwana.sln](Gondwana.sln) includes the same games alongside the engine, tools and [demos](Demos/).
