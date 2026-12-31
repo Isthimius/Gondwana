@@ -47,20 +47,7 @@ cd MyFirstGame
 dotnet run --project WinForms
 ```
 
-Open `MyFirstGame.sln`. Write gameplay in `Shared/` and edit the starter scene in `Shared/assets/MyFirstGame.gaf` with [Gondwana Studio](docs/wiki/Gondwana-Studio.md). The WinForms project handles the window, rendering and platform input. For a cross-platform desktop or browser game, start with `gondwana-avalonia` or `gondwana-blazor` instead.
-
-With the [Gondwana CLI](Tooling/Gondwana.Cli/README.md) installed, add another platform from the same game directory. Both hosts use your existing game code and archive.
-
-```console
-gondwana add blazor
-gondwana run blazor
-```
-
-The [template guide](Tooling/Gondwana.Templates/README.md) covers each host, the .NET 10 WebAssembly workload and the shared classes. These examples use the two-project templates. If you see a single project at the root, check the installed template version. Updating templates leaves existing games unchanged.
-
-Upgrading a 2.6.x project or seeing `NU1202` on .NET 8? See [Migrating to Gondwana 2.7.0](docs/wiki/Migrating-to-Gondwana-2.7.0.md) for safe version pins and the .NET 10 upgrade steps.
-
-For a guided introduction, see **[Make Your First Game in 30 Minutes with Gondwana](https://github.com/Isthimius/Gondwana/wiki/Make-Your-First-Game-in-30-Minutes)**.
+Open `MyFirstGame.sln`. Write gameplay in `Shared/` and edit the starter scene in `Shared/assets/MyFirstGame.gaf` with [Gondwana Studio](docs/wiki/Gondwana-Studio.md). The WinForms project handles the window, rendering, and platform input. For a cross-platform desktop or browser game, start with `gondwana-avalonia` or `gondwana-blazor` instead. The [template guide](Tooling/Gondwana.Templates/README.md) covers each available platform host, the .NET 10 WebAssembly workload, and the shared classes. For a guided introduction, see **[Make Your First Game in 30 Minutes with Gondwana](https://github.com/Isthimius/Gondwana/wiki/Make-Your-First-Game-in-30-Minutes)**.
 
 > [!NOTE]
 > Gondwana is actively developed. Its public API is usable today, but breaking changes may occur between versions as the engine and tooling mature.
