@@ -17,9 +17,9 @@ Gondwana targets Windows, Linux, macOS, and WebAssembly through SkiaSharp-based 
 
 The engine supports layered worlds, multiple views and cameras, parallax, stable z-ordering, multiple grid projections, particles, game UI widgets, audio, video, keyboard, mouse, gamepad and touch input, and reusable content definitions.
 
-Game behavior remains ordinary C#. **Gondwana Studio** and the standalone authoring tools provide optional visual workflows for assets, tilesheets, animations, sounds, scenes, and sprites without requiring an editor to own the project or dictate its runtime architecture.
+**Gondwana Studio** and the standalone authoring tools provide optional visual workflows for assets, tilesheets, animations, sounds, scenes, and sprites without requiring an editor to own the project or dictate its runtime architecture. Game behavior remains ordinary C#.
 
-The engine carries forward the predictability of classic rendering systems - explicit composition, stable ordering, understandable timing, and direct access to the pipeline - within a modern, modular .NET architecture.
+The engine carries forward the predictability of classic rendering systems with explicit composition, stable ordering, understandable timing, and direct access to the pipeline, but within a modern, modular .NET architecture.
 
 <br clear="left" />
 
