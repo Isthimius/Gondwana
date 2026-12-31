@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-28 03:15:17 UTC.
+As of: 2026-12-31 17:31:10 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -10,7 +10,7 @@ As of: 2026-12-28 03:15:17 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v280---2026-12-31">v2.8.0</a></summary>
 <ul>
 <li><a href="#gondwana">Gondwana</a></li>
 <li><a href="#gondwanaavalonia">Gondwana.Avalonia</a></li>
@@ -283,7 +283,7 @@ As of: 2026-12-28 03:15:17 UTC.
 <details>
 <summary><a href="#v230---may-19-2026">v2.3.0</a></summary>
 <ul>
-<li><a href="#added-143">Added</a></li>
+<li><a href="#added-146">Added</a></li>
 <li><a href="#fixed-82">Fixed</a></li>
 <li><a href="#documentation-46">Documentation</a></li>
 <li><a href="#ci-6">CI</a></li>
@@ -295,7 +295,7 @@ As of: 2026-12-28 03:15:17 UTC.
 <details>
 <summary><a href="#v224---may-09-2026">v2.2.4</a></summary>
 <ul>
-<li><a href="#added-144">Added</a></li>
+<li><a href="#added-147">Added</a></li>
 <li><a href="#fixed-83">Fixed</a></li>
 <li><a href="#documentation-47">Documentation</a></li>
 <li><a href="#maintenance-94">Maintenance</a></li>
@@ -306,7 +306,7 @@ As of: 2026-12-28 03:15:17 UTC.
 <details>
 <summary><a href="#v223---may-05-2026">v2.2.3</a></summary>
 <ul>
-<li><a href="#added-145">Added</a></li>
+<li><a href="#added-148">Added</a></li>
 <li><a href="#fixed-84">Fixed</a></li>
 <li><a href="#ci-7">CI</a></li>
 </ul>
@@ -316,7 +316,7 @@ As of: 2026-12-28 03:15:17 UTC.
 <details>
 <summary><a href="#v222---may-03-2026">v2.2.2</a></summary>
 <ul>
-<li><a href="#added-146">Added</a></li>
+<li><a href="#added-149">Added</a></li>
 <li><a href="#fixed-85">Fixed</a></li>
 </ul>
 </details>
@@ -325,7 +325,7 @@ As of: 2026-12-28 03:15:17 UTC.
 <details>
 <summary><a href="#v221---april-30-2026">v2.2.1</a></summary>
 <ul>
-<li><a href="#added-147">Added</a></li>
+<li><a href="#added-150">Added</a></li>
 <li><a href="#fixed-86">Fixed</a></li>
 <li><a href="#documentation-48">Documentation</a></li>
 </ul>
@@ -335,7 +335,7 @@ As of: 2026-12-28 03:15:17 UTC.
 <details>
 <summary><a href="#v220---april-29-2026">v2.2.0</a></summary>
 <ul>
-<li><a href="#added-148">Added</a></li>
+<li><a href="#added-151">Added</a></li>
 <li><a href="#ci-8">CI</a></li>
 </ul>
 </details>
@@ -392,7 +392,7 @@ As of: 2026-12-28 03:15:17 UTC.
 </details>
 <!-- generated-changelog-toc:end -->
 
-# [Unreleased]
+# [v2.8.0] - 2026-12-31
 
 > **WARNING: This release contains breaking changes.**
 
@@ -402,10 +402,16 @@ As of: 2026-12-28 03:15:17 UTC.
 
 - Load packed definitions in dependency order ([#721](https://github.com/Isthimius/Gondwana/pull/721))
 - Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+- Add weighted A* pathfinding for scene layers and grids ([#744](https://github.com/Isthimius/Gondwana/pull/744))
+- Add scene profiles, sprite defaults and Studio previews ([#748](https://github.com/Isthimius/Gondwana/pull/748))
 
 ### Fixed
 
 - Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+
+### Refactoring
+
+- **[BREAKING]** Retire legacy CPS and gamepad APIs and move LoadedContent ([#749](https://github.com/Isthimius/Gondwana/pull/749))
 
 ### Documentation
 
@@ -421,6 +427,10 @@ As of: 2026-12-28 03:15:17 UTC.
 
 - Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
 
+### Refactoring
+
+- **[BREAKING]** Retire legacy CPS and gamepad APIs and move LoadedContent ([#749](https://github.com/Isthimius/Gondwana/pull/749))
+
 ## Gondwana.Blazor
 
 ### Added
@@ -435,6 +445,7 @@ As of: 2026-12-28 03:15:17 UTC.
 
 - Move Spot!, Slider and Maze Chase to Gondwana.Games.sln ([#712](https://github.com/Isthimius/Gondwana/pull/712))
 - Group projects and tests by game and role ([#715](https://github.com/Isthimius/Gondwana/pull/715))
+- **[BREAKING]** Retire legacy CPS and gamepad APIs and move LoadedContent ([#749](https://github.com/Isthimius/Gondwana/pull/749))
 
 ### Maintenance
 
@@ -456,11 +467,19 @@ As of: 2026-12-28 03:15:17 UTC.
 
 - Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
 
+### Refactoring
+
+- **[BREAKING]** Retire legacy CPS and gamepad APIs and move LoadedContent ([#749](https://github.com/Isthimius/Gondwana/pull/749))
+
 ## Gondwana.Input.SDL2
 
 ### Fixed
 
 - Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+
+### Refactoring
+
+- **[BREAKING]** Retire legacy CPS and gamepad APIs and move LoadedContent ([#749](https://github.com/Isthimius/Gondwana/pull/749))
 
 ## Gondwana.Video
 
@@ -473,6 +492,10 @@ As of: 2026-12-28 03:15:17 UTC.
 ### Fixed
 
 - Resolve non-graphics build warnings and reconcile API and health diagnostics ([#714](https://github.com/Isthimius/Gondwana/pull/714))
+
+### Refactoring
+
+- **[BREAKING]** Retire legacy CPS and gamepad APIs and move LoadedContent ([#749](https://github.com/Isthimius/Gondwana/pull/749))
 
 ### Maintenance
 
@@ -508,6 +531,8 @@ As of: 2026-12-28 03:15:17 UTC.
 
 - Add or move loose files into GAFs ([#724](https://github.com/Isthimius/Gondwana/pull/724))
 - Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+- Add per-folder GAF packing, unpacking and entry rename ([#743](https://github.com/Isthimius/Gondwana/pull/743))
+- Add scene profiles, sprite defaults and Studio previews ([#748](https://github.com/Isthimius/Gondwana/pull/748))
 
 ### Fixed
 
@@ -520,6 +545,7 @@ As of: 2026-12-28 03:15:17 UTC.
 - Generate a shared game and starter scene, then add hosts with the CLI ([#716](https://github.com/Isthimius/Gondwana/pull/716))
 - Create multiple game hosts with gondwana new ([#718](https://github.com/Isthimius/Gondwana/pull/718))
 - Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+- Add scene profiles, sprite defaults and Studio previews ([#748](https://github.com/Isthimius/Gondwana/pull/748))
 
 ### Fixed
 
@@ -548,6 +574,10 @@ As of: 2026-12-28 03:15:17 UTC.
 - Load packed definitions in dependency order ([#721](https://github.com/Isthimius/Gondwana/pull/721))
 - Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
 
+### Refactoring
+
+- **[BREAKING]** Retire legacy CPS and gamepad APIs and move LoadedContent ([#749](https://github.com/Isthimius/Gondwana/pull/749))
+
 ## Tooling / Gondwana.Tooling.Studio.Assets.WinForms
 
 ### Added
@@ -555,6 +585,7 @@ As of: 2026-12-28 03:15:17 UTC.
 - Share theme-aware message colors across diagnostics, previews and commands ([#723](https://github.com/Isthimius/Gondwana/pull/723))
 - Add or move loose files into GAFs ([#724](https://github.com/Isthimius/Gondwana/pull/724))
 - Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+- Add per-folder GAF packing, unpacking and entry rename ([#743](https://github.com/Isthimius/Gondwana/pull/743))
 
 ### Fixed
 
@@ -598,6 +629,9 @@ As of: 2026-12-28 03:15:17 UTC.
 - Share theme-aware message colors across diagnostics, previews and commands ([#723](https://github.com/Isthimius/Gondwana/pull/723))
 - Add or move loose files into GAFs ([#724](https://github.com/Isthimius/Gondwana/pull/724))
 - Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+- Add per-folder GAF packing, unpacking and entry rename ([#743](https://github.com/Isthimius/Gondwana/pull/743))
+- Add weighted A* pathfinding for scene layers and grids ([#744](https://github.com/Isthimius/Gondwana/pull/744))
+- Add scene profiles, sprite defaults and Studio previews ([#748](https://github.com/Isthimius/Gondwana/pull/748))
 
 ### Fixed
 
@@ -610,6 +644,11 @@ As of: 2026-12-28 03:15:17 UTC.
 - Use current application settings and workspace sessions ([#698](https://github.com/Isthimius/Gondwana/pull/698))
 
 ## Tooling / Gondwana.Tooling.Studio.Scenes.WinForms
+
+### Added
+
+- Add weighted A* pathfinding for scene layers and grids ([#744](https://github.com/Isthimius/Gondwana/pull/744))
+- Add scene profiles, sprite defaults and Studio previews ([#748](https://github.com/Isthimius/Gondwana/pull/748))
 
 ### Fixed
 
@@ -625,8 +664,13 @@ As of: 2026-12-28 03:15:17 UTC.
 ### Added
 
 - Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+- Add scene profiles, sprite defaults and Studio previews ([#748](https://github.com/Isthimius/Gondwana/pull/748))
 
 ## Tooling / Gondwana.Tooling.Studio.Sprites.WinForms
+
+### Added
+
+- Add scene profiles, sprite defaults and Studio previews ([#748](https://github.com/Isthimius/Gondwana/pull/748))
 
 ### Fixed
 
@@ -641,6 +685,11 @@ As of: 2026-12-28 03:15:17 UTC.
 - Clean up compiler, analyzer and CLI packaging warnings ([#707](https://github.com/Isthimius/Gondwana/pull/707))
 
 ## Tooling / Gondwana.Tooling.Studio.Tilesheets.WinForms
+
+### Added
+
+- Add weighted A* pathfinding for scene layers and grids ([#744](https://github.com/Isthimius/Gondwana/pull/744))
+- Add scene profiles, sprite defaults and Studio previews ([#748](https://github.com/Isthimius/Gondwana/pull/748))
 
 ### Fixed
 
@@ -658,6 +707,8 @@ As of: 2026-12-28 03:15:17 UTC.
 - Share theme-aware message colors across diagnostics, previews and commands ([#723](https://github.com/Isthimius/Gondwana/pull/723))
 - Add or move loose files into GAFs ([#724](https://github.com/Isthimius/Gondwana/pull/724))
 - Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+- Add per-folder GAF packing, unpacking and entry rename ([#743](https://github.com/Isthimius/Gondwana/pull/743))
+- Add weighted A* pathfinding for scene layers and grids ([#744](https://github.com/Isthimius/Gondwana/pull/744))
 
 ### Fixed
 
@@ -682,6 +733,9 @@ As of: 2026-12-28 03:15:17 UTC.
 - Add local Gondwana reinstall workflow ([#720](https://github.com/Isthimius/Gondwana/pull/720))
 - Load packed definitions in dependency order ([#721](https://github.com/Isthimius/Gondwana/pull/721))
 - Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+- Add per-folder GAF packing, unpacking and entry rename ([#743](https://github.com/Isthimius/Gondwana/pull/743))
+- Add weighted A* pathfinding for scene layers and grids ([#744](https://github.com/Isthimius/Gondwana/pull/744))
+- Add scene profiles, sprite defaults and Studio previews ([#748](https://github.com/Isthimius/Gondwana/pull/748))
 
 ### Fixed
 
@@ -696,6 +750,7 @@ As of: 2026-12-28 03:15:17 UTC.
 - **[BREAKING]** Require manifest packages for plugin discovery ([#699](https://github.com/Isthimius/Gondwana/pull/699))
 - Move Spot!, Slider and Maze Chase to Gondwana.Games.sln ([#712](https://github.com/Isthimius/Gondwana/pull/712))
 - Group projects and tests by game and role ([#715](https://github.com/Isthimius/Gondwana/pull/715))
+- **[BREAKING]** Retire legacy CPS and gamepad APIs and move LoadedContent ([#749](https://github.com/Isthimius/Gondwana/pull/749))
 
 ### Tests
 
@@ -709,10 +764,13 @@ As of: 2026-12-28 03:15:17 UTC.
 
 - Retire v2.7.0 migration paths and overlay filename fallback ([#695](https://github.com/Isthimius/Gondwana/pull/695))
 - Retire the Windows-1252 archive migration filter ([#700](https://github.com/Isthimius/Gondwana/pull/700))
+- Bump version to 2.8.0 ([#750](https://github.com/Isthimius/Gondwana/pull/750))
 
 ### Other Changes
 
 - Update release notes for Gondwana version 2.7.0
+
+Full Changelog: https://github.com/Isthimius/Gondwana/compare/v2.7.0...v2.8.0
 
 # [v2.7.0] - 2026-12-20
 

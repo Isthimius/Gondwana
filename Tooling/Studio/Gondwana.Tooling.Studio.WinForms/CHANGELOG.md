@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-28 03:15:43 UTC.
+As of: 2026-12-31 17:31:29 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -10,7 +10,7 @@ As of: 2026-12-28 03:15:43 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v280---december-31-2026">v2.8.0</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
 <li><a href="#fixed">Fixed</a></li>
@@ -66,7 +66,7 @@ As of: 2026-12-28 03:15:43 UTC.
 </details>
 <!-- generated-changelog-toc:end -->
 
-# [Unreleased]
+# v2.8.0 - December 31, 2026
 
 > **WARNING: This release contains breaking changes.**
 
@@ -75,6 +75,9 @@ As of: 2026-12-28 03:15:43 UTC.
 - Share theme-aware message colors across diagnostics, previews and commands ([#723](https://github.com/Isthimius/Gondwana/pull/723))
 - Add or move loose files into GAFs ([#724](https://github.com/Isthimius/Gondwana/pull/724))
 - Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+- Add per-folder GAF packing, unpacking and entry rename ([#743](https://github.com/Isthimius/Gondwana/pull/743))
+- Add weighted A* pathfinding for scene layers and grids ([#744](https://github.com/Isthimius/Gondwana/pull/744))
+- Add scene profiles, sprite defaults and Studio previews ([#748](https://github.com/Isthimius/Gondwana/pull/748))
 
 ## Fixed
 

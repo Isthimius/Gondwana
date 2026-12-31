@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-28 03:15:39 UTC.
+As of: 2026-12-31 17:31:26 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -10,7 +10,7 @@ As of: 2026-12-28 03:15:39 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v280---december-31-2026">v2.8.0</a></summary>
 <ul>
 <li><a href="#added">Added</a></li>
 <li><a href="#fixed">Fixed</a></li>
@@ -44,12 +44,14 @@ As of: 2026-12-28 03:15:39 UTC.
 </details>
 <!-- generated-changelog-toc:end -->
 
-# [Unreleased]
+# v2.8.0 - December 31, 2026
 
 ## Added
 
 - Add or move loose files into GAFs ([#724](https://github.com/Isthimius/Gondwana/pull/724))
 - Add GAF pack workflows and Keepocaplypse ([#741](https://github.com/Isthimius/Gondwana/pull/741))
+- Add per-folder GAF packing, unpacking and entry rename ([#743](https://github.com/Isthimius/Gondwana/pull/743))
+- Add scene profiles, sprite defaults and Studio previews ([#748](https://github.com/Isthimius/Gondwana/pull/748))
 
 ## Fixed
 

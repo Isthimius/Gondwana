@@ -2,7 +2,7 @@
 
 All notable changes to Gondwana.Tooling.Studio.Scenes.WinForms are documented here.
 
-As of: 2026-12-28 03:15:44 UTC.
+As of: 2026-12-31 17:31:29 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -10,8 +10,9 @@ As of: 2026-12-28 03:15:44 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v280---december-31-2026">v2.8.0</a></summary>
 <ul>
+<li><a href="#added">Added</a></li>
 <li><a href="#fixed">Fixed</a></li>
 <li><a href="#refactoring">Refactoring</a></li>
 </ul>
@@ -21,7 +22,7 @@ As of: 2026-12-28 03:15:44 UTC.
 <details>
 <summary><a href="#v270---december-20-2026">v2.7.0</a></summary>
 <ul>
-<li><a href="#added">Added</a></li>
+<li><a href="#added-1">Added</a></li>
 <li><a href="#fixed-1">Fixed</a></li>
 <li><a href="#refactoring-1">Refactoring</a></li>
 <li><a href="#documentation">Documentation</a></li>
@@ -35,7 +36,7 @@ As of: 2026-12-28 03:15:44 UTC.
 <details>
 <summary><a href="#v262---november-03-2026">v2.6.2</a></summary>
 <ul>
-<li><a href="#added-1">Added</a></li>
+<li><a href="#added-2">Added</a></li>
 <li><a href="#fixed-2">Fixed</a></li>
 <li><a href="#documentation-1">Documentation</a></li>
 </ul>
@@ -45,7 +46,7 @@ As of: 2026-12-28 03:15:44 UTC.
 <details>
 <summary><a href="#v261---october-08-2026">v2.6.1</a></summary>
 <ul>
-<li><a href="#added-2">Added</a></li>
+<li><a href="#added-3">Added</a></li>
 <li><a href="#maintenance-1">Maintenance</a></li>
 <li><a href="#other-changes-1">Other Changes</a></li>
 </ul>
@@ -55,7 +56,12 @@ As of: 2026-12-28 03:15:44 UTC.
 </details>
 <!-- generated-changelog-toc:end -->
 
-# [Unreleased]
+# v2.8.0 - December 31, 2026
+
+## Added
+
+- Add weighted A* pathfinding for scene layers and grids ([#744](https://github.com/Isthimius/Gondwana/pull/744))
+- Add scene profiles, sprite defaults and Studio previews ([#748](https://github.com/Isthimius/Gondwana/pull/748))
 
 ## Fixed
 

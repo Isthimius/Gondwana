@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-As of: 2026-12-28 03:15:32 UTC.
+As of: 2026-12-31 17:31:23 UTC.
 
 <!-- generated-changelog-toc:start -->
 <details>
@@ -10,7 +10,7 @@ As of: 2026-12-28 03:15:32 UTC.
 <ul>
 <li>
 <details>
-<summary><a href="#unreleased">Unreleased</a></summary>
+<summary><a href="#v280---december-31-2026">v2.8.0</a></summary>
 <ul>
 <li><a href="#refactoring">Refactoring</a></li>
 </ul>
@@ -30,7 +30,7 @@ As of: 2026-12-28 03:15:32 UTC.
 </details>
 <!-- generated-changelog-toc:end -->
 
-# [Unreleased]
+# v2.8.0 - December 31, 2026
 
 ## Refactoring
 
