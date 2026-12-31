@@ -401,7 +401,7 @@ Each background cycle performs the engine's simulation-oriented work:
 6. Resolve collisions after movement.
 7. Update cameras and raise `AfterBackgroundTasksExecute`.
 
-The engine tracks simulation and foreground render rates separately. On desktop the post-cycle plugin hook runs after any due foreground work and legacy performance sampling.
+The post-cycle plugin hook runs after any due foreground work.
 
 ## 3. Render When Due
 
@@ -417,11 +417,7 @@ Desktop GPU presentation runs separately: the platform GL callback replays the n
 
 ## 4. Sample Performance
 
-For new diagnostics use the opt-in [[Runtime Telemetry]] profiler. When enabled, the legacy `CPSCalculated` sampler reports
-
-- Gross engine cycles per second
-- Engine foreground frames per second (production rate, not necessarily GPU presentations)
-- GPU-presented frame counts, when GPU backbuffers are used
+To collect [[Runtime Telemetry]], keep the request from `Engine.Instance.Profiler.Start()` alive or show a `ProfilerWidget`. The profiler measures simulation cycles, foreground frames, and presentations on each GPU surface separately. Divide each count by the snapshot's elapsed seconds to compare rates.
 
 ## Desktop and WebAssembly Differences
 

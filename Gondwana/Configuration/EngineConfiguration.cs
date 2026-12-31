@@ -1,7 +1,6 @@
 using Gondwana.Logging;
 using Gondwana.Rendering;
 using Gondwana.Rendering.Backbuffers;
-using Gondwana.Timers;
 using Newtonsoft.Json;
 
 namespace Gondwana.Configuration;
@@ -228,52 +227,6 @@ public partial class EngineConfiguration
             }
         }
     }
-
-    private double _samplingTimeForCPS = 1.5;
-
-    /// <summary>
-    /// Total number of seconds between legacy Cycles Per Second (CPS) calculations.
-    /// Default is 1.5 seconds.
-    /// </summary>
-    /// <remarks>
-    /// This setting controls only the compatibility CPS/FPS sampler. New diagnostics should
-    /// configure <see cref="Diagnostics.RuntimeProfiler"/> through <see cref="Engine.Profiler"/>.
-    /// </remarks>
-    [Obsolete(
-        "Legacy CPS/FPS sampling is deprecated. Use Engine.Profiler.Configure(...) for runtime telemetry.",
-        DiagnosticId = "GOND0001")]
-    public double SamplingTimeForCPS
-    {
-        get => _samplingTimeForCPS;
-        set => _samplingTimeForCPS = value < 0 ? 0 : value;
-    }
-
-    /// <summary>
-    /// Total number of system ticks between each legacy CPS sampling.
-    /// </summary>
-    /// <remarks>
-    /// This property exists for compatibility with the legacy CPS/FPS sampler.
-    /// </remarks>
-    [JsonIgnore]
-    [Obsolete(
-        "Legacy CPS/FPS sampling is deprecated. Use Engine.Profiler.Configure(...) for runtime telemetry.",
-        DiagnosticId = "GOND0001")]
-    public long SamplingTimeForCPSTicks => LegacyCpsSamplingTicks;
-
-    /// <summary>
-    /// Gets the compatibility CPS sampling interval without consuming the obsolete public API.
-    /// </summary>
-    internal double LegacyCpsSamplingTime
-    {
-        get => _samplingTimeForCPS;
-        set => _samplingTimeForCPS = value < 0 ? 0 : value;
-    }
-
-    /// <summary>
-    /// Gets the compatibility CPS sampling interval in high-resolution ticks.
-    /// </summary>
-    internal long LegacyCpsSamplingTicks =>
-        (long)(_samplingTimeForCPS * HighResTimer.TicksPerSecond);
 
     /// <summary>
     /// Minimum time (in seconds) allowed between Keyboard events.

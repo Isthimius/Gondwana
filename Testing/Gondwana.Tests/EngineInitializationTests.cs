@@ -44,7 +44,6 @@ public sealed class EngineInitializationTests
 
         try
         {
-            engine.Configuration.LegacyCpsSamplingTime = 0;
             engine.Configuration.TargetFPS = 0;
             engine.Configuration.MaxTimerDrivenSimulationSteps = 3;
             engine.Configuration.TimerDrivenSimulationRate = 60;
@@ -70,39 +69,12 @@ public sealed class EngineInitializationTests
             double tickTolerance = 1d / Gondwana.Timers.HighResTimer.TicksPerSecond;
             Assert.All(deltas, delta => Assert.InRange(delta, 1d / 60d - tickTolerance, 1d / 60d + tickTolerance));
             Assert.Equal(3, history.Sum(s => s.Sources[0].Metrics["cycle.cpu.ms"].Count));
+            Assert.Equal(3, history.Sum(s => s.Sources[0].Metrics["background.cpu.ms"].Count));
             Assert.Equal(1, history.Sum(s => s.Sources[0].Metrics["foreground.cpu.ms"].Count));
         }
         finally
         {
             engine.Stop();
-            engine.Profiler.Dispose();
-            GC.SuppressFinalize(engine);
-        }
-    }
-
-    /// <summary>
-    /// Verifies profiler collects cycles when legacy cps notifications are disabled.
-    /// </summary>
-    [Fact]
-    public void ProfilerCollectsCyclesWhenLegacyCpsNotificationsAreDisabled()
-    {
-        var engine = CreateEngineInstance();
-
-        try
-        {
-            engine.Configuration.LegacyCpsSamplingTime = 0;
-            engine.EngineDispatcher.BindToCurrentThread();
-
-            using (engine.Profiler.Start())
-                InvokeCycle(engine);
-
-            var snapshot = engine.Profiler.GetLatestSnapshot()!;
-            var source = Assert.Single(snapshot.Sources);
-            Assert.Equal(1, source.Metrics["cycle.cpu.ms"].Count);
-            Assert.Equal(1, source.Metrics["background.cpu.ms"].Count);
-        }
-        finally
-        {
             engine.Profiler.Dispose();
             GC.SuppressFinalize(engine);
         }
@@ -304,7 +276,6 @@ public sealed class EngineInitializationTests
         try
         {
             SetIsRunning(engine, true);
-            engine.Configuration.LegacyCpsSamplingTime = 0;
 
             engine.BeforeBackgroundTasksExecute += () =>
             {

@@ -22,7 +22,7 @@ flowchart LR
     F --> G[Replay into GpuBackbuffer]
     G --> H[GPU backbuffer snapshot]
     H --> I[Release mailbox slot in finally]
-    I --> J[Platform blit and RecordFrame]
+    I --> J[Platform blit and flush]
 ```
 
 The Engine does not wait for each visual frame to be drawn. GL does not acquire the broad simulation gate for ordinary replay and never traverses the live scene. CPU query, sorting, and command recording still cost time on the Engine thread; this change does not eliminate that work.
@@ -49,7 +49,7 @@ This is an intentional threading/behavior change with unchanged callback signatu
 
 `RenderFrameSnapshot` buffers visual commands; `GpuBackbuffer` remains the existing GPU destination. There are no additional buffered GPU render targets and no CPU frame-pixel transfer.
 
-WinForms `PaintSurface` and Avalonia `OnOpenGlRender` call `EnsureInitialized` with the current context, then `GlRenderAndSnapshot`. That method acquires a completed recording, replays it, ends the backbuffer frame, and returns a scoped GPU-backed `SKImage`. The adapter applies the existing presentation transform, blits, flushes, and counts the presentation. The returned image must be disposed inside the GL callback. Without a new recording, the existing backbuffer is presented again.
+WinForms `PaintSurface` and Avalonia `OnOpenGlRender` call `EnsureInitialized` with the current context, then `GlRenderAndSnapshot`. That method acquires a completed recording, replays it, ends the backbuffer frame, and returns a scoped GPU-backed `SKImage`. The adapter applies the existing presentation transform, blits and flushes. While [[Runtime Telemetry]] is active, it records a `presentation.count` sample for that surface. The returned image must be disposed inside the GL callback. Without a new recording, the existing backbuffer is presented again.
 
 Ordinary window resize changes presentation only. Logical resize and MSAA/context replacement still recreate GPU resources exclusively on GL. The size notification briefly takes the simulation gate to update live viewports. Recordings with mismatched logical dimensions are discarded; the cleared new surface remains until a matching Engine frame arrives. CPU recordings remain valid across MSAA and context replacement because they retain no old GPU target/context. Surface and context disposal still belong to the platform's GL lifecycle.
 

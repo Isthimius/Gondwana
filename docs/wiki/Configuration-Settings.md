@@ -80,24 +80,6 @@ At 120 Hz, a browser callback after about 16.7 ms normally advances two simulati
 
 ---
 
-## Performance sampling
-
-| Setting | Type | Default | What it does | When it takes effect |
-| --- | --- | ---: | --- | --- |
-| `SamplingTimeForCPS` | `double` | `1.5` seconds | **Legacy / obsolete (`GOND0001`).** Controls only the compatibility CPS/FPS sampler. New telemetry uses `Engine.Profiler.Configure(...)`. Use `0` to disable the legacy sampler. | Immediately; the compatibility sampler reads it during its cycle. |
-
-```json
-"SamplingTimeForCPS": 1.5
-```
-
-A shorter interval updates the measurements more often but makes them more volatile. A longer interval produces steadier averages but responds more slowly to performance changes.
-
-This is a diagnostics interval. It is not the simulation timestep and does not limit the frame rate.
-
-`SamplingTimeForCPSTicks` is a read-only compatibility helper calculated from `SamplingTimeForCPS`. It is also obsolete under `GOND0001`, is marked `JsonIgnore`, and is **not** a configuration-file setting.
-
----
-
 ## Gamepad refresh cadence
 
 | Setting | Type | Default | What it does | When it takes effect |
@@ -248,7 +230,6 @@ This example shows every top-level setting. Real files should usually omit value
     "TargetFPS": 60,
     "VSync": true,
     "MsaaSampleCount": 1,
-    "SamplingTimeForCPS": 1.5,
     "GamepadConnectionUpdateFrequencyHz": 0.2,
     "GamepadPollFrequencyHz": 60.0,
     "TimeBetweenKeyboardEvents": 0.03,
@@ -275,7 +256,7 @@ Hand-written JSON can use enum names such as `"Asynchronous"`. A file produced b
 
 | Behavior | Settings |
 | --- | --- |
-| Read or propagated while running | `TargetFPS`, `VSync`, `RenderScale`, `RenderScalingFilter`, `GamepadConnectionUpdateFrequencyHz`, `GamepadPollFrequencyHz`, legacy `SamplingTimeForCPS` |
+| Read or propagated while running | `TargetFPS`, `VSync`, `RenderScale`, `RenderScalingFilter`, `GamepadConnectionUpdateFrequencyHz`, `GamepadPollFrequencyHz` |
 | Read on timer-driven ticks | `TimerDrivenSimulationRate`, `MaxTimerDrivenSimulationSteps` |
 | Read when startup must wait for initialization | `StartInitializationWaitTimeout` |
 | Automatically recreates the GPU render target on the next GL/WebGL callback | `MsaaSampleCount` |

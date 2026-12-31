@@ -478,18 +478,23 @@ double runningSeconds = Engine.Instance.TotalSecondsEngineRunning;
 long runningTicks = Engine.Instance.TotalTicksEngineRunning;
 ```
 
-For performance rates, new code should use `Engine.Instance.Profiler` or
-`ProfilerWidget`. With an active collection request, a completed snapshot exposes
-both work duration and cadence:
+For performance rates, use `Engine.Instance.Profiler` or `ProfilerWidget`.
+Keep the collection request alive while the game runs. Each completed snapshot
+includes the number of samples and the measured duration.
 
 ```csharp
 using var request = Engine.Instance.Profiler.Start();
+```
 
+Read a completed snapshot after the engine has run for a full window.
+
+```csharp
 TelemetrySnapshot? snapshot = Engine.Instance.Profiler.GetLatestSnapshot();
 TelemetrySourceSnapshot? engine = snapshot?.Sources
     .FirstOrDefault(source => source.Backend == "Core");
 
 if (snapshot is not null &&
+    snapshot.ElapsedSeconds > 0 &&
     engine?.Metrics.TryGetValue("cycle.cpu.ms", out var cycles) == true)
 {
     double cyclesPerSecond = cycles.Count / snapshot.ElapsedSeconds;
@@ -500,13 +505,7 @@ if (snapshot is not null &&
 Use `foreground.cpu.ms` the same way for foreground-production cadence and the
 render source's `presentation.count` for actual GPU presentation cadence.
 
-The older `Engine.CyclesPerSecond`, `Engine.FramesPerSecond`,
-`Engine.CPSCalculated`, `SamplingTimeForCPS`, and
-`SamplingTimeForCPSTicks` members remain functional for compatibility but are
-warning-only obsolete under `GOND0001`. Their 1.5-second compatibility sampler is
-separate from `RuntimeProfiler` and should not be used for new diagnostics.
-
-These values are diagnostics, not clocks for gameplay logic.
+See [[Runtime Telemetry]] for profiler setup. Use simulation time for gameplay logic.
 
 
 ## Common mistakes

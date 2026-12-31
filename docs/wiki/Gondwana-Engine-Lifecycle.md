@@ -56,7 +56,6 @@ The host keeps startup and shutdown in a predictable order.
 | `BeforeBackgroundTasksExecute` / `AfterBackgroundTasksExecute` | Engine thread | Same thread as `Tick()` |
 | `BeforeFrameRender` / `AfterFrameRender` | Engine thread | Same thread as `Tick()` |
 | `RenderBackbufferPostScene` / `IEnginePlugin.OnPostRenderCanvas` | Engine thread (bitmap and desktop GPU snapshot recording) | Tick thread (bitmap); `SKGLView` paint callback (browser WebGL) |
-| `CPSCalculated` *(obsolete `GOND0001`)* | Posted to `UiDispatcher` | Posted to `UiDispatcher` |
 | `Disposing` / `Disposed` on `Engine` | Posted to `UiDispatcher` when available | Posted to `UiDispatcher` when available |
 
 ### Important nuance: initialization events can be inline or dispatched
@@ -201,7 +200,7 @@ Platform hosts may override `StartEngineCore` when the engine must use a differe
 2. Create `UiDispatcher` from the supplied `SynchronizationContext`.
 3. Initialize if needed. When another thread is initializing the engine, wait up to `Configuration.StartInitializationWaitTimeout` seconds (default 30). A timeout or failed initialization throws `InvalidOperationException`.
 4. Mark `IsRunning = true`.
-5. Capture start/sampling ticks.
+5. Record the start tick and use it as the initial cycle timestamp.
 6. Launch the engine loop on a background task.
 7. Bind `EngineDispatcher` to that engine thread.
 8. Repeatedly call `Cycle()` until `IsRunning` becomes `false`.
@@ -255,9 +254,6 @@ Cycle()
             → AfterFrameRender
             → Managers.Timers.RaiseEvents(PostCycle)
        → IEnginePlugin.OnPostFrameRender
-  → [if CPS sampling is enabled]
-       → CalculateCPS
-            → Engine.CPSCalculated (posted to UI dispatcher)
   → IEnginePlugin.OnPostCycle
 ```
 
@@ -338,12 +334,7 @@ These hooks track foreground production cadence, not completed GPU presentation:
 
 ### CPS/FPS sampling
 
-Use `Engine.Profiler` for [[Runtime Telemetry]]. `CPSCalculated` is marked obsolete with warning `GOND0001`. When `Configuration.SamplingTimeForCPS` is positive, the engine raises the event at the configured sampling interval. Its payload includes:
-
-- gross cycle count / CPS
-- net foreground production count / Engine FPS
-- elapsed sample duration
-- GPU FPS, when GPU backbuffers are present
+While `Engine.Instance.Profiler` is collecting, it measures simulation cycles and foreground frames independently. Each GPU surface also records successful presentations, including repeated presentations of the same frame. See [[Runtime Telemetry]] for how to calculate each rate from a snapshot.
 
 ---
 
@@ -500,7 +491,6 @@ The tables below group the public runtime events exposed by the core `Gondwana` 
 | `Engine.AfterBackgroundTasksExecute` | At the end of each background phase | Engine thread |
 | `Engine.BeforeFrameRender` | Right before foreground/render work | Engine thread |
 | `Engine.AfterFrameRender` | Right after foreground/render work | Engine thread |
-| `Engine.CPSCalculated` *(obsolete `GOND0001`)* | When compatibility CPS/FPS sampling is computed | UI dispatcher |
 | `Engine.Disposing` | When explicit engine disposal starts | UI dispatcher if available |
 | `Engine.Disposed` | After explicit engine disposal completes | UI dispatcher if available |
 
@@ -670,7 +660,6 @@ Engine Thread (normal mode)
        │    ├─ record desktop GPU snapshots
        │    ├─ render and present bitmap surfaces
        │    └─ AfterFrameRender
-       ├─ optional CPS sample
        └─ plugins post-cycle
 
 Browser / WASM Timer-Driven Mode

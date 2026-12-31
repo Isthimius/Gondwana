@@ -1,7 +1,6 @@
 {
   "EngineConfig": {
     "TargetFPS": 60,
-    "SamplingTimeForCPS": 1.5,
     "GamepadConnectionUpdateFrequencyHz": 0.2,
     "GamepadPollFrequencyHz": 60.0,
     "TimeBetweenKeyboardEvents": 0.03,

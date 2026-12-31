@@ -1,7 +1,9 @@
 Gondwana is designed to be inspectable while it runs. The engine exposes lifecycle events, render-surface events, runtime performance samples, logging infrastructure, and visual overlays that can help narrow a problem to a specific stage of the engine.
 
 For opt-in collection, detached snapshots, and bounded history usable by ordinary
-applications, see [Runtime Telemetry](Runtime-Telemetry). The saved-scene Scene Viewer's F3 diagnostics overlay—used by the `.gscn` editor/Studio workflow or direct Scene Viewer launches—consumes that same service; F3 is not a general Engine hotkey. The older CPS/FPS properties and event remain as warning-only obsolete compatibility APIs (`GOND0001`).
+applications, see [Runtime Telemetry](Runtime-Telemetry). The Scene Viewer uses the
+same service for its F3 diagnostics overlay. F3 is specific to the viewer, whether
+you launch it directly or from the `.gscn` editor in Studio.
 
 The most useful debugging question is usually not simply *“Why is this wrong?”* It is:
 
@@ -73,12 +75,10 @@ For a desktop GPU problem, distinguish Engine-side snapshot production from plat
 
 ## Runtime telemetry: cycle, foreground, and presentation rates
 
-For new diagnostics, use `Engine.Instance.Profiler`. It records neutral measurements
-only while at least one collection request is active. A completed
+`Engine.Instance.Profiler` collects measurements only while at least one
+collection request is active. A completed
 `TelemetrySnapshot` includes an actual elapsed window, so cadence is derived as
 sample count divided by `snapshot.ElapsedSeconds`.
-
-The primary rate equivalents are:
 
 | Question | Profiler measurement |
 | --- | --- |
@@ -88,8 +88,8 @@ The primary rate equivalents are:
 
 The same summaries also retain timing information: for example,
 `cycle.cpu.ms.Mean` is average CPU duration per observed cycle, while its
-`Count / ElapsedSeconds` is cycle cadence. Presentation is recorded per render
-surface rather than being forced into the old cross-surface aggregate.
+`Count / ElapsedSeconds` is cycle cadence. Each GPU surface records its own
+presentation rate.
 
 On the current desktop `RenderFrameSnapshot` path, `gate.wait.cpu.ms` and
 `gate.held.cpu.ms` are **NotApplicable**: ordinary GL replay deliberately does not
@@ -154,19 +154,6 @@ zoom.
 These values are particularly useful when Engine production is healthy but GL presentation falls behind. Snapshot replay can drop intermediate visual frames without blocking simulation. The GL replay duration measures CPU command replay and backbuffer flush time; it is not a direct measurement of GPU execution time.
 
 See [[GL Rendering Path]] for the desktop snapshot diagnostics model.
-
-### Legacy CPS/FPS compatibility surface
-
-`Engine.CyclesPerSecond`, `Engine.FramesPerSecond`, `Engine.CPSCalculated`,
-`EngineConfiguration.SamplingTimeForCPS`, and
-`EngineConfiguration.SamplingTimeForCPSTicks` remain available for compatibility,
-but are warning-only obsolete under `GOND0001`.
-
-Existing handlers using `CyclesPerSecondCalculatedEventArgs` continue to work and
-the DTO itself is intentionally not obsolete. New code should migrate to
-`Engine.Profiler` or `ProfilerWidget`; see [[Runtime Telemetry]] for the exact
-legacy-to-profiler mapping.
-
 
 ---
 
@@ -251,7 +238,6 @@ Engine events are useful for broad instrumentation and for determining whether g
 | `AfterBackgroundTasksExecute` | Stop background timing or inspect the resulting state |
 | `BeforeFrameRender` | Inspect state immediately before the engine foreground phase |
 | `AfterFrameRender` | Observe completion of the engine foreground phase |
-| `CPSCalculated` *(legacy / obsolete `GOND0001`)* | Consume compatibility cycle and rendering-rate samples; prefer `Engine.Profiler` |
 | `Disposing` | Inspect still-readable state before managed teardown |
 | `Disposed` | Confirm teardown has completed |
 
@@ -549,7 +535,7 @@ Instrumentation should make the engine easier to understand without quietly beco
 Relevant source files:
 
 - [`Gondwana/Engine.cs`](https://isthimius.github.io/Gondwana/api/latest/Engine_8cs_source.html)
-- [`Gondwana/CyclesPerSecondCalculatedEventArgs.cs`](https://isthimius.github.io/Gondwana/api/latest/CyclesPerSecondCalculatedEventArgs_8cs_source.html)
+- [`Gondwana/Diagnostics/RuntimeProfiler.cs`](https://isthimius.github.io/Gondwana/api/latest/RuntimeProfiler_8cs_source.html)
 - [`Gondwana/Logging/EngineLogger.cs`](https://isthimius.github.io/Gondwana/api/latest/EngineLogger_8cs_source.html)
 - [`Gondwana/Logging/ModeLogger.cs`](https://isthimius.github.io/Gondwana/api/latest/ModeLogger_8cs_source.html)
 - [`Gondwana/Rendering/RenderSurfaceHost.cs`](https://isthimius.github.io/Gondwana/api/latest/RenderSurfaceHost_8cs_source.html)

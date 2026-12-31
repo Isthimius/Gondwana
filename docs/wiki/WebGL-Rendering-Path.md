@@ -123,7 +123,7 @@ Presentation:      | new   | reuse| new   | reuse| new   | reuse|
 
 `TargetFPS` therefore controls how often Gondwana requests a new foreground Scene frame; it does not replace the browser's own animation/compositor cadence.
 
-`GpuBackbuffer.RecordFrame()` counts successful WebGL paint/presentation callbacks, so actual presented FPS may differ from the number of Scene rerenders.
+While [[Runtime Telemetry]] is active, the WebGL adapter records a `presentation.count` sample for each successful paint, including paints that reuse the current Backbuffer.
 
 ---
 
@@ -344,7 +344,7 @@ For the WebGL path, `Engine.Tick()` is called inside the `SKGLView` browser pain
 | New Scene GPU rendering | Same WebGL callback |
 | Post-scene canvas hooks | Same WebGL callback |
 | Presentation/re-blit | Same WebGL callback |
-| `RecordFrame()` | Same WebGL callback |
+| `presentation.count` sample while profiling | Same WebGL callback |
 
 This single-callback model avoids the desktop GL thread handoff between engine and UI/GL threads.
 
@@ -359,9 +359,7 @@ WebGL has two useful notions of "frame":
 1. a **Gondwana Scene frame**, when `TargetFPS` causes foreground work and full GPU Scene rendering; and
 2. a **browser GPU presentation**, when `SKGLView` paints and the current Backbuffer reaches the browser surface.
 
-`GpuBackbuffer.RecordFrame()` counts successful browser GPU presentations.
-
-Therefore a high presentation FPS does not imply that Gondwana rebuilt the Scene at the same rate. Reusing the current GPU Backbuffer is an expected optimization.
+Compare the surface's `presentation.count` with the engine's `foreground.cpu.ms` sample count over the same profiler window. A higher presentation count can mean the browser reused the current GPU Backbuffer between Scene frames.
 
 When diagnosing performance, distinguish:
 
@@ -406,7 +404,7 @@ browser requestAnimationFrame
       ├─ else
       │  └─ Host.GlDrawCurrentFrameToCanvas(destinationCanvas)
       │     └─ apply PresentationTransform to existing Backbuffer
-      └─ GpuBackbuffer.RecordFrame()
+      └─ record presentation.count if profiling
 ```
 
 ---

@@ -6,7 +6,6 @@ using Gondwana.Input.Mouse;
 using Gondwana.Input.Touch;
 using Gondwana.Logging;
 using Gondwana.Rendering;
-using Gondwana.Rendering.Backbuffers;
 using Gondwana.Timers;
 using Microsoft.Extensions.Logging;
 
@@ -59,7 +58,6 @@ public sealed class Engine : IDisposable
     #region private fields
 
     private long _startTick;
-    private long _lastCPSSamplingTick;
     private long _lastBackgroundTick = HighResTimer.GetCurrentTick();
     private long _lastForegroundTick = HighResTimer.GetCurrentTick();
     private long _lastCycleTick = HighResTimer.GetCurrentTick();
@@ -68,11 +66,6 @@ public sealed class Engine : IDisposable
     private long _lastTimerDrivenForegroundDriverTick;
     private int _timerDrivenForegroundTargetFps;
     private bool _isTimerDriven;
-
-    private long _grossCyclesThisMeasure = 0;
-    private long _netCyclesThisMeasure = 0;
-    private double _grossCPS = 0;
-    private double _netFPS = 0;
 
     private Task? _cycleTask;
     private IEngineConfigurationStore? _configurationStore;
@@ -191,24 +184,6 @@ public sealed class Engine : IDisposable
     public event Action? AfterFrameRender;
 
     /// <summary>
-    /// Occurs whenever cycles-per-second (CPS) and frames-per-second (FPS) metrics are calculated.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// Raised at a regular interval defined by <see cref="EngineConfiguration.SamplingTimeForCPS"/>.
-    /// Provides a snapshot of gross and net cycle rates, total elapsed time, and sample interval 
-    /// through a <see cref="CyclesPerSecondCalculatedEventArgs"/> payload.
-    /// </para>
-    /// <para>
-    /// This event is posted to the UI thread when a <see cref="UiDispatcher"/> is available.
-    /// </para>
-    /// </remarks>
-    [Obsolete(
-        "Legacy CPS/FPS notifications are deprecated. Use Engine.Profiler for runtime telemetry; ProfilerWidget provides an optional in-game display.",
-        DiagnosticId = "GOND0001")]
-    public event Action<CyclesPerSecondCalculatedEventArgs>? CPSCalculated;
-
-    /// <summary>
     /// Raised when <see cref="Dispose()"/> begins the explicit disposal sequence.
     /// </summary>
     /// <remarks>
@@ -232,7 +207,7 @@ public sealed class Engine : IDisposable
 
     private readonly Diagnostics.TelemetrySource _engineTelemetry;
 
-    /// <summary>Opt-in runtime CPU measurements and bounded history, independent of CPS notifications.</summary>
+    /// <summary>Opt-in runtime CPU measurements and bounded history.</summary>
     /// <remarks>Each consumer owns a disposable collection request. Queries return detached data.</remarks>
     public Diagnostics.RuntimeProfiler Profiler { get; } = new();
 
@@ -480,8 +455,8 @@ public sealed class Engine : IDisposable
     /// <para>
     /// The <paramref name="uiContext"/> argument establishes the <see cref="UiDispatcher"/> used for 
     /// posting events and callbacks to the UI thread. All UI-bound events such as 
-    /// <see cref="PreInitialization"/>, <see cref="PostInitialization"/>, 
-    /// <see cref="InitializationComplete"/>, and <see cref="CPSCalculated"/> 
+    /// <see cref="PreInitialization"/>, <see cref="PostInitialization"/>, and
+    /// <see cref="InitializationComplete"/>
     /// will be marshalled through this dispatcher when available.
     /// </para>
     /// <para>
@@ -544,7 +519,6 @@ public sealed class Engine : IDisposable
         IsRunning = true;
 
         _startTick = HighResTimer.GetCurrentTick();
-        _lastCPSSamplingTick = _startTick;
         _lastCycleTick = _startTick;
 
         _cycleTask = Task.Run(() =>
@@ -613,7 +587,6 @@ public sealed class Engine : IDisposable
         EngineDispatcher.BindToCurrentThread();
 
         _startTick = HighResTimer.GetCurrentTick();
-        _lastCPSSamplingTick = _startTick;
         _lastCycleTick = _startTick;
         _lastBackgroundTick = _startTick;
         _lastForegroundTick = _startTick;
@@ -678,9 +651,6 @@ public sealed class Engine : IDisposable
                 if (render)
                     RenderFrame(driverTick, frameDelta);
 
-                if (Configuration.LegacyCpsSamplingTime > 0)
-                    CalculateCPS(driverTick);
-
                 return;
             }
 
@@ -698,8 +668,7 @@ public sealed class Engine : IDisposable
                     fixedDelta,
                     render && isLastStep,
                     driverTick,
-                    frameDelta,
-                    sampleCps: isLastStep);
+                    frameDelta);
             }
         }
     }
@@ -858,45 +827,6 @@ public sealed class Engine : IDisposable
     public double TotalSecondsEngineRunning => TotalTicksEngineRunning / (double)HighResTimer.TicksPerSecond;
 
     /// <summary>
-    /// Gets the current gross cycles per second rate.
-    /// </summary>
-    /// <value>The number of complete engine cycles executed per second, including throttled cycles.</value>
-    /// <remarks>
-    /// <para>
-    /// This metric reflects all simulation updates, regardless of whether a foreground render
-    /// was performed. In timer-driven mode a single <see cref="Tick"/> may contribute zero or
-    /// multiple updates. It represents the update frequency for background tasks such as input
-    /// polling, timers, and animations.
-    /// </para>
-    /// <para>
-    /// This value is updated at the interval specified by <see cref="EngineConfiguration.SamplingTimeForCPS"/>.
-    /// </para>
-    /// </remarks>
-    [Obsolete(
-        "Legacy CPS/FPS properties are deprecated. Use Engine.Profiler for runtime telemetry; ProfilerWidget provides an optional in-game display.",
-        DiagnosticId = "GOND0001")]
-    public double CyclesPerSecond => _grossCPS;
-
-    /// <summary>
-    /// Gets the current net frames per second rate.
-    /// </summary>
-    /// <value>The number of complete render frames presented per second.</value>
-    /// <remarks>
-    /// <para>
-    /// This metric reflects only cycles that resulted in a foreground render operation,
-    /// as controlled by <see cref="EngineConfiguration.TargetFPS"/>. It represents the
-    /// actual visual frame rate delivered to the user.
-    /// </para>
-    /// <para>
-    /// This value is updated at the interval specified by <see cref="EngineConfiguration.SamplingTimeForCPS"/>.
-    /// </para>
-    /// </remarks>
-    [Obsolete(
-        "Legacy CPS/FPS properties are deprecated. Use Engine.Profiler for runtime telemetry; ProfilerWidget provides an optional in-game display.",
-        DiagnosticId = "GOND0001")]
-    public double FramesPerSecond => _netFPS;
-
-    /// <summary>
     /// Gets runtime-only application metadata associated with this engine.
     /// </summary>
     /// <value>A <see cref="TypedValueBag"/> accessed through typed keys.</value>
@@ -919,8 +849,8 @@ public sealed class Engine : IDisposable
     /// or default values.
     /// </para>
     /// <para>
-    /// Configuration settings control behavior such as target frame rate, logging mode,
-    /// sampling intervals, and other core engine parameters.
+    /// Configuration settings include the target frame rate, logging mode,
+    /// and gamepad discovery and polling frequencies.
     /// </para>
     /// </remarks>
     public EngineConfiguration Configuration
@@ -1013,8 +943,7 @@ public sealed class Engine : IDisposable
                 deltaSeconds,
                 IsForegroundDue(tick),
                 tick,
-                deltaSeconds,
-                sampleCps: true);
+                deltaSeconds);
         }
     }
 
@@ -1023,8 +952,7 @@ public sealed class Engine : IDisposable
         double simulationDelta,
         bool render,
         long renderTick,
-        double frameDelta,
-        bool sampleCps)
+        double frameDelta)
     {
         // Refresh native gamepad state before any simulation callbacks consume it.
         // Use the real driver/render tick rather than the fixed-step simulation clock so
@@ -1040,11 +968,6 @@ public sealed class Engine : IDisposable
 
         if (render)
             RenderFrame(renderTick, frameDelta);
-
-        _grossCyclesThisMeasure++;
-
-        if (sampleCps && Configuration.LegacyCpsSamplingTime > 0)
-            CalculateCPS(renderTick);
 
         EnginePluginRegistry.InvokePostCycle(this, simulationDelta);
 
@@ -1104,7 +1027,6 @@ public sealed class Engine : IDisposable
         EnginePluginRegistry.InvokePostFrameRender(this, delta);
 
         _lastForegroundTick = tick;
-        _netCyclesThisMeasure++;
 
         if (telemetryGeneration != 0)
             _engineTelemetry.Record(
@@ -1197,62 +1119,6 @@ public sealed class Engine : IDisposable
 
         // raise post-cycle timer events
         Managers.Timers.RaiseEvents(TimerType.PostCycle, tick);
-    }
-
-    private void CalculateCPS(long tick)
-    {
-        // Has the sampling interval elapsed?
-        long elapsedTicks = tick - _lastCPSSamplingTick;
-
-        if (elapsedTicks < Configuration.LegacyCpsSamplingTicks)
-            return;
-
-        // SNAPSHOT the counters BEFORE resetting or posting
-        long grossCycles = _grossCyclesThisMeasure;
-        long netCycles = _netCyclesThisMeasure;
-
-        // Compute using the snapshot
-        double elapsedSec = elapsedTicks / (double)HighResTimer.TicksPerSecond;
-        double grossCps = grossCycles * HighResTimer.TicksPerSecond / (double)elapsedTicks;
-        double netCps = netCycles * HighResTimer.TicksPerSecond / (double)elapsedTicks;
-
-        // Collect actual GPU FPS from all registered GPU-rendered backbuffers.
-        long totalGpuFrames = 0;
-        int gpuSurfaceCount = 0;
-
-        foreach (var surface in Managers.RenderSurfaces.All)
-        {
-            if (surface.Backbuffer is GpuBackbuffer gpuBb)
-            {
-                totalGpuFrames += gpuBb.ConsumeFrameCount();
-                gpuSurfaceCount++;
-            }
-        }
-
-        double? gpuFps = gpuSurfaceCount > 0
-            ? totalGpuFrames * HighResTimer.TicksPerSecond / (double)elapsedTicks
-            : null;
-
-        // Build immutable args NOW (so lambda doesn't read changing fields later)
-        var args = new CyclesPerSecondCalculatedEventArgs(
-            grossCycles,
-            netCycles,
-            grossCps,
-            netCps,
-            elapsedSec,
-            gpuFps
-        );
-
-        // Post the snapshot
-        UiDispatcher!.Post(() => CPSCalculated?.Invoke(args));
-
-        _grossCPS = grossCps;
-        _netFPS = netCps;
-
-        // Reset for next window
-        _lastCPSSamplingTick = tick;
-        _grossCyclesThisMeasure = 0;
-        _netCyclesThisMeasure = 0;
     }
 
     private static void ConfigureLogging(EngineConfiguration configuration)

@@ -232,36 +232,22 @@ baseline exists, and reset never writes to the renderer counter.
 | Presentation cadence | Unsupported | WinForms and Avalonia | Supported, including re-presentation |
 | Callback components | Unsupported | WinForms; Unsupported on Avalonia | Unsupported |
 
-## Legacy CPS/FPS compatibility API
+## Measuring cycle and frame rates
 
-The older CPS/FPS surface remains functional for source and configuration compatibility,
-but its public entry points are now warning-only obsolete with diagnostic ID
-`GOND0001`:
+For each rate, divide the metric's `Count` by `snapshot.ElapsedSeconds`.
 
-- `Engine.CyclesPerSecond`
-- `Engine.FramesPerSecond`
-- `Engine.CPSCalculated`
-- `EngineConfiguration.SamplingTimeForCPS`
-- `EngineConfiguration.SamplingTimeForCPSTicks`
-
-New code should use `Engine.Profiler` for telemetry or `ProfilerWidget` for an
-in-game display. The old `CyclesPerSecondCalculatedEventArgs` DTO itself is not
-obsolete so existing compatibility handlers can continue to compile without
-additional type-level warning noise.
-
-The conceptual migration is:
-
-| Legacy value | Runtime telemetry equivalent |
+| Rate | Metric |
 | --- | --- |
-| Gross CPS / `CyclesPerSecond` | `Engine [Core] / cycle.cpu.ms` sample count divided by snapshot elapsed seconds |
-| Net CPS / `FramesPerSecond` | `Engine [Core] / foreground.cpu.ms` sample count divided by snapshot elapsed seconds |
-| `GpuFps` | Render-surface `presentation.count` sample count divided by snapshot elapsed seconds |
-| `SamplingTimeForCPS` | `RuntimeProfiler.Configure(new TelemetryOptions { Interval = ... })` while collection is inactive |
+| Simulation cycles per second | `Engine [Core] / cycle.cpu.ms` |
+| Foreground frames per second | `Engine [Core] / foreground.cpu.ms` |
+| Presentations per second for one GPU surface | That surface's `presentation.count` |
 
-The compatibility sampler remains independent for now. Profiler collection works
-even when legacy CPS sampling is disabled, and profiler requests neither install
-legacy event subscriptions nor consume the legacy frame counters. No removal version
-is committed by this deprecation.
+For example, a half-second snapshot with 60 cycles, 15 foreground frames and
+30 presentations gives 120 CPS, 30 foreground FPS and 60 GPU presentations
+per second. A GPU surface can present an existing frame more than once.
+
+Set `TelemetryOptions.Interval` before starting collection to control the
+reporting interval. This leaves simulation timing and `TargetFPS` unchanged.
 
 Render identities last for the host's lifetime, including temporary context loss,
 and end at permanent disposal. Existing bitmap rendering and invalidation behavior
