@@ -351,6 +351,9 @@ var annotated_dup =
         [ "SceneLayerTile", "classGondwana_1_1Scenes_1_1SceneLayerTile.html", "classGondwana_1_1Scenes_1_1SceneLayerTile" ],
         [ "SceneManager", "classGondwana_1_1Scenes_1_1SceneManager.html", "classGondwana_1_1Scenes_1_1SceneManager" ]
       ] ],
+      [ "Serialization", "namespaceGondwana_1_1Serialization.html", [
+        [ "LoadedContent", "classGondwana_1_1Serialization_1_1LoadedContent.html", "classGondwana_1_1Serialization_1_1LoadedContent" ]
+      ] ],
       [ "Timers", "namespaceGondwana_1_1Timers.html", [
         [ "Timer", "classGondwana_1_1Timers_1_1Timer.html", "classGondwana_1_1Timers_1_1Timer" ],
         [ "TimerManager", "classGondwana_1_1Timers_1_1TimerManager.html", "classGondwana_1_1Timers_1_1TimerManager" ]
@@ -460,7 +463,6 @@ var annotated_dup =
           [ "WinFormGpuRenderSurfaceControl", "classGondwana_1_1WinForms_1_1Rendering_1_1WinFormGpuRenderSurfaceControl.html", "classGondwana_1_1WinForms_1_1Rendering_1_1WinFormGpuRenderSurfaceControl" ]
         ] ]
       ] ],
-      [ "CyclesPerSecondCalculatedEventArgs", "classGondwana_1_1CyclesPerSecondCalculatedEventArgs.html", "classGondwana_1_1CyclesPerSecondCalculatedEventArgs" ],
       [ "Engine", "classGondwana_1_1Engine.html", "classGondwana_1_1Engine" ],
       [ "EngineDispatcher", "classGondwana_1_1EngineDispatcher.html", "classGondwana_1_1EngineDispatcher" ],
       [ "EngineInputSystems", "classGondwana_1_1EngineInputSystems.html", "classGondwana_1_1EngineInputSystems" ],
@@ -468,7 +470,6 @@ var annotated_dup =
       [ "EngineSerializers", "classGondwana_1_1EngineSerializers.html", "classGondwana_1_1EngineSerializers" ],
       [ "IEngineDispatcher", "interfaceGondwana_1_1IEngineDispatcher.html", "interfaceGondwana_1_1IEngineDispatcher" ],
       [ "IUiDispatcher", "interfaceGondwana_1_1IUiDispatcher.html", "interfaceGondwana_1_1IUiDispatcher" ],
-      [ "LoadedContent", "classGondwana_1_1LoadedContent.html", "classGondwana_1_1LoadedContent" ],
       [ "TypedValueBag", "classGondwana_1_1TypedValueBag.html", "classGondwana_1_1TypedValueBag" ],
       [ "UiDispatcher", "classGondwana_1_1UiDispatcher.html", "classGondwana_1_1UiDispatcher" ]
     ] ]

@@ -1,5 +1,6 @@
 var searchData=
 [
-  ['justpressed_0',['JustPressed',['../structGondwana_1_1Input_1_1Mouse_1_1MouseButtonState.html#a3444c447cb098220cfcb77904cf1cdf1',1,'Gondwana::Input::Mouse::MouseButtonState']]],
-  ['justreleased_1',['JustReleased',['../structGondwana_1_1Input_1_1Mouse_1_1MouseButtonState.html#ae938c31a8f18ded729b57529d7f205de',1,'Gondwana::Input::Mouse::MouseButtonState']]]
+  ['layerdiagnostics_0',['LayerDiagnostics',['../classGondwana_1_1Rendering_1_1RenderSurfaceHost-1-g.html#abd8e8bd5fd16003a1c1bcbe933e2838d',1,'Gondwana::Rendering::RenderSurfaceHost-1-g']]],
+  ['legacydiagnostics_1',['LegacyDiagnostics',['../classGondwana_1_1Rendering_1_1RenderSurfaceHost-1-g.html#a4e3aaa35e4d76582e5d04fd358edb373',1,'Gondwana::Rendering::RenderSurfaceHost-1-g']]],
+  ['life_2',['Life',['../structGondwana_1_1Drawing_1_1Direct_1_1Particles_1_1Particle.html#a173f4cab10e283e789d44f96154c11bf',1,'Gondwana::Drawing::Direct::Particles::Particle']]]
 ];

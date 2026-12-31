@@ -69,7 +69,6 @@ var hierarchy =
     [ "Gondwana.EngineManagers", "classGondwana_1_1EngineManagers.html", null ],
     [ "Gondwana.EngineSerializers", "classGondwana_1_1EngineSerializers.html", null ],
     [ "EventArgs", null, [
-      [ "Gondwana.CyclesPerSecondCalculatedEventArgs", "classGondwana_1_1CyclesPerSecondCalculatedEventArgs.html", null ],
       [ "Gondwana.Drawing.Animation.AnimatorEventArgs", "classGondwana_1_1Drawing_1_1Animation_1_1AnimatorEventArgs.html", null ],
       [ "Gondwana.Drawing.Sprites.SpriteMovedEventArgs", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteMovedEventArgs.html", null ],
       [ "Gondwana.Drawing.Sprites.SpriteStateChangedEventArgs", "classGondwana_1_1Drawing_1_1Sprites_1_1SpriteStateChangedEventArgs.html", null ],
@@ -344,7 +343,7 @@ var hierarchy =
     ] ],
     [ "Gondwana.Input.Keyboard.KeyboardEventPoller", "classGondwana_1_1Input_1_1Keyboard_1_1KeyboardEventPoller.html", null ],
     [ "Gondwana.Widgets.Menus.KeyGesture", "structGondwana_1_1Widgets_1_1Menus_1_1KeyGesture.html", null ],
-    [ "Gondwana.LoadedContent", "classGondwana_1_1LoadedContent.html", null ],
+    [ "Gondwana.Serialization.LoadedContent", "classGondwana_1_1Serialization_1_1LoadedContent.html", null ],
     [ "Gondwana.Widgets.Menus.MenuBarMenu", "classGondwana_1_1Widgets_1_1Menus_1_1MenuBarMenu.html", null ],
     [ "Gondwana.Widgets.Menus.MenuBarTheme", "classGondwana_1_1Widgets_1_1Menus_1_1MenuBarTheme.html", null ],
     [ "Gondwana.Input.Mouse.MouseButtonState", "structGondwana_1_1Input_1_1Mouse_1_1MouseButtonState.html", null ],

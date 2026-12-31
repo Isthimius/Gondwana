@@ -11,6 +11,5 @@ var searchData=
   ['compositesprite_8',['CompositeSprite',['../classGondwana_1_1Drawing_1_1Sprites_1_1CompositeSprite.html',1,'Gondwana::Drawing::Sprites']]],
   ['containerwidget_9',['ContainerWidget',['../classGondwana_1_1Widgets_1_1ContainerWidget.html',1,'Gondwana::Widgets']]],
   ['conversationbox_10',['ConversationBox',['../classGondwana_1_1Widgets_1_1Dialogs_1_1ConversationBox.html',1,'Gondwana::Widgets::Dialogs']]],
-  ['cycle_11',['Cycle',['../classGondwana_1_1Drawing_1_1Animation_1_1Cycle.html',1,'Gondwana::Drawing::Animation']]],
-  ['cyclespersecondcalculatedeventargs_12',['CyclesPerSecondCalculatedEventArgs',['../classGondwana_1_1CyclesPerSecondCalculatedEventArgs.html',1,'Gondwana']]]
+  ['cycle_11',['Cycle',['../classGondwana_1_1Drawing_1_1Animation_1_1Cycle.html',1,'Gondwana::Drawing::Animation']]]
 ];

@@ -119,8 +119,6 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a4fef1b4ad8a55fd62cbaa501ec89290a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates (or recreates) the GPU render-target surface for this backbuffer.  <br /></td></tr>
 <tr class="memitem:a9fd9bb2abb6158420b144d0fcfefbf6b" id="r_a9fd9bb2abb6158420b144d0fcfefbf6b"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9fd9bb2abb6158420b144d0fcfefbf6b">EnsureInitialized</a> (GRContext context)</td></tr>
 <tr class="memdesc:a9fd9bb2abb6158420b144d0fcfefbf6b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initializes on the owning GL thread, or applies an explicit logical resolution request. Adapter dimensions are deliberately absent: window resize never reallocates this surface. Returns true when a new surface needs its first complete frame.  <br /></td></tr>
-<tr class="memitem:ad6ec6f40683db71c71ebf19b5a360516" id="r_ad6ec6f40683db71c71ebf19b5a360516"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad6ec6f40683db71c71ebf19b5a360516">RecordFrame</a> ()</td></tr>
-<tr class="memdesc:ad6ec6f40683db71c71ebf19b5a360516"><td class="mdescLeft">&#160;</td><td class="mdescRight">Records that one frame has been rendered. Called by the platform adapter on every <code>PaintSurface</code> callback so the engine can compute the actual rendered FPS.  <br /></td></tr>
 <tr class="memitem:ae7f7fd8af54fb16b6914e046b4197cc0" id="r_ae7f7fd8af54fb16b6914e046b4197cc0"><td class="memItemLeft" align="right" valign="top">override void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae7f7fd8af54fb16b6914e046b4197cc0">Dispose</a> ()</td></tr>
 <tr class="memdesc:ae7f7fd8af54fb16b6914e046b4197cc0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Releases all resources used by this <a class="el" href="classGondwana_1_1Rendering_1_1Backbuffers_1_1GpuBackbuffer.html" title="Provides a fully GPU-rendered backbuffer implementation using SkiaSharp and OpenGL.">GpuBackbuffer</a>.  <br /></td></tr>
 <tr class="inherit_header pub_methods_classGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="classGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase.html">Gondwana.Rendering.Backbuffers.BackbufferBase</a></td></tr>
@@ -207,7 +205,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00186">186</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00182">182</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
 
 </div>
 </div>
@@ -239,7 +237,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="classGondwana_1_1Rendering_1_1Backbuffers_1_1BackbufferBase.html#ad337f9fed366bb07672919518bd3b7c2">Gondwana.Rendering.Backbuffers.BackbufferBase</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00466">466</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00447">447</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
 
 </div>
 </div>
@@ -267,7 +265,7 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><code>true</code> if initialization succeeded; otherwise, <code>false</code>.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00266">266</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00262">262</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
 
 </div>
 </div>
@@ -306,26 +304,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00217">217</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
-
-</div>
-</div>
-<a id="ad6ec6f40683db71c71ebf19b5a360516" name="ad6ec6f40683db71c71ebf19b5a360516"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad6ec6f40683db71c71ebf19b5a360516">&#9670;&#160;</a></span>RecordFrame()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">void Gondwana.Rendering.Backbuffers.GpuBackbuffer.RecordFrame </td>
-          <td>(</td>
-          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Records that one frame has been rendered. Called by the platform adapter on every <code>PaintSurface</code> callback so the engine can compute the actual rendered FPS. </p>
+<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00213">213</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
 
 </div>
 </div>
@@ -353,7 +332,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Gets the sample count used by the currently active GPU render-target surface. </p>
 <p>Before the first GPU initialization this reports <code>1</code> for the temporary CPU surface. If the requested <a class="el" href="#a3ba7ffe088870c2242440b60c75ddc00" title="Gets or sets the number of MSAA (multisample anti-aliasing) samples used when creating the GPU render...">MsaaSampleCount</a> is unsupported and surface creation falls back to non-MSAA rendering, this property reports <code>1</code> while <a class="el" href="#a3ba7ffe088870c2242440b60c75ddc00" title="Gets or sets the number of MSAA (multisample anti-aliasing) samples used when creating the GPU render...">MsaaSampleCount</a> continues to report the requested value. </p>
 
-<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00162">162</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00158">158</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
 
 </div>
 </div>
@@ -379,7 +358,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Gets the <a class="el" href="namespaceGondwana_1_1SkiaSharp.html">SkiaSharp</a> canvas for drawing operations. </p>
 
-<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00292">292</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00288">288</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
 
 </div>
 </div>
@@ -404,7 +383,7 @@ Additional Inherited Members</h2></td></tr>
 </div><div class="memdoc">
 <p>Always returns <code>true</code>. The engine loop will skip this surface; the platform adapter drives rendering from <code>SKGLControl.PaintSurface</code>. </p>
 
-<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00204">204</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00200">200</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
 
 </div>
 </div>
@@ -431,7 +410,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Gets the maximum MSAA sample count reported by the active GPU context for SKColorType.Rgba8888 render-target surfaces. </p>
 <p>Before the first GPU initialization this reports <code>1</code>. A value of <code>1</code> means the active context reports no multisample support for <a class="el" href="namespaceGondwana.html">Gondwana</a>'s GPU render-target color type. </p>
 
-<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00172">172</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00168">168</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
 
 </div>
 </div>
@@ -462,7 +441,7 @@ Additional Inherited Members</h2></td></tr>
 <p>If the requested sample count is not supported by the hardware or driver, <a class="el" href="#a4fef1b4ad8a55fd62cbaa501ec89290a" title="Creates (or recreates) the GPU render-target surface for this backbuffer.">Initialize</a> will automatically fall back to a sample count of <code>1</code> (no MSAA) so the surface is always valid. </p>
 <p>The MSAA sample count. Values less than <code>1</code> are clamped to <code>1</code>. The default is <code>1</code>. </p>
 
-<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00131">131</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00127">127</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
 
 </div>
 </div>
@@ -490,7 +469,7 @@ Additional Inherited Members</h2></td></tr>
 <p>This value is kept in sync with <a class="el" href="classGondwana_1_1Configuration_1_1EngineConfiguration.html#aedc1761c6b8c8261ec99bd8bc1b17a33" title="Target screen refresh rate for the Engine. Setting the number lower allows more time for the processo...">Gondwana.Configuration.EngineConfiguration.TargetFPS</a> (which propagates its value to all registered GPU backbuffers). The engine's own foreground cycle — not the backbuffer — is responsible for throttling the frame rate; see <a class="el" href="classGondwana_1_1Configuration_1_1EngineConfiguration.html#aedc1761c6b8c8261ec99bd8bc1b17a33" title="Target screen refresh rate for the Engine. Setting the number lower allows more time for the processo...">Gondwana.Configuration.EngineConfiguration.TargetFPS</a> for details. </p>
 <p>The desired frames per second. Negative values are clamped to zero. The default is 60. </p>
 
-<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00075">75</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00071">71</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
 
 </div>
 </div>
@@ -519,7 +498,7 @@ Additional Inherited Members</h2></td></tr>
 <p>This value is kept in sync with <a class="el" href="classGondwana_1_1Configuration_1_1EngineConfiguration.html#abb8f7812aaf01854910f2230c530ec79" title="Gets or sets a value indicating whether vertical synchronisation (vsync) is enabled.">Gondwana.Configuration.EngineConfiguration.VSync</a> (which propagates its value to all registered GPU backbuffers). The value is read by the platform adapter (e.g. <code>WinFormGpuRenderSurfaceAdapter</code>) at the start of each <code>PaintSurface</code> call and applied to the underlying <code>GLControl.VSync</code> property when it changes. Enabling vsync prevents screen tearing but caps the frame rate to the monitor refresh rate. Disabling vsync allows higher frame rates at the cost of potential tearing. </p>
 <p><code>true</code> to synchronise presentation with the monitor refresh; otherwise <code>false</code>. The default is <code>true</code>. </p>
 
-<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00101">101</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="GpuBackbuffer_8cs_source.html#l00097">97</a> of file <a class="el" href="GpuBackbuffer_8cs_source.html">GpuBackbuffer.cs</a>.</p>
 
 </div>
 </div>

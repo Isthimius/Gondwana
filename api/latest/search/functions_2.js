@@ -93,6 +93,5 @@ var searchData=
   ['createtemplate_90',['CreateTemplate',['../classGondwana_1_1Drawing_1_1Sprites_1_1SpriteManager.html#ac2c44dc474597b79cd9ae5a95e88afbe',1,'Gondwana::Drawing::Sprites::SpriteManager']]],
   ['ctrl_91',['Ctrl',['../structGondwana_1_1Widgets_1_1Menus_1_1KeyGesture.html#a28df61fd319840a908a82fb7d020bdeb',1,'Gondwana::Widgets::Menus::KeyGesture']]],
   ['ctrlshift_92',['CtrlShift',['../structGondwana_1_1Widgets_1_1Menus_1_1KeyGesture.html#afcfbe9e3233734b283699653dc7d8053',1,'Gondwana::Widgets::Menus::KeyGesture']]],
-  ['cycle_93',['Cycle',['../classGondwana_1_1Drawing_1_1Animation_1_1Cycle.html#a88e5e9be604a637d58c6bf813e38bb3f',1,'Gondwana::Drawing::Animation::Cycle']]],
-  ['cyclespersecondcalculatedeventargs_94',['CyclesPerSecondCalculatedEventArgs',['../classGondwana_1_1CyclesPerSecondCalculatedEventArgs.html#ae3def773ec340fb7c56adb4d3ba6bc68',1,'Gondwana::CyclesPerSecondCalculatedEventArgs']]]
+  ['cycle_93',['Cycle',['../classGondwana_1_1Drawing_1_1Animation_1_1Cycle.html#a88e5e9be604a637d58c6bf813e38bb3f',1,'Gondwana::Drawing::Animation::Cycle']]]
 ];

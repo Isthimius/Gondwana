@@ -99,7 +99,7 @@ $(function(){initNavTree('classGondwana_1_1Diagnostics_1_1RuntimeProfiler.html',
 </div><!--header-->
 <div class="contents">
 
-<p>Opt-in, bounded runtime measurements independent of legacy CPS notifications.  
+<p>Collects runtime measurements on demand and keeps a bounded history.  
  <a href="#details">More...</a></p>
 <div class="dynheader">
 Inheritance diagram for Gondwana.Diagnostics.RuntimeProfiler:</div>
@@ -135,7 +135,7 @@ Properties</h2></td></tr>
 <tr class="memdesc:a8eb9a92a109003e037a7a59a77561610"><td class="mdescLeft">&#160;</td><td class="mdescRight">Current immutable settings.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Opt-in, bounded runtime measurements independent of legacy CPS notifications. </p>
+<div class="textblock"><p>Collects runtime measurements on demand and keeps a bounded history. </p>
 <p>Queries are non-consuming. Producers take a short lock; no callbacks run inside it. A completed bucket is published on the next observation or query after the interval expires. Empty time spans form one idle bucket instead of an unbounded catch-up sequence.</p>
 
 <p class="definition">Definition at line <a class="el" href="RuntimeProfiler_8cs_source.html#l00010">10</a> of file <a class="el" href="RuntimeProfiler_8cs_source.html">RuntimeProfiler.cs</a>.</p>

@@ -6,7 +6,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.14.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Gondwana Game Engine: Gondwana.LoadedContent Class Reference</title>
+<title>Gondwana Game Engine: Gondwana.Serialization.LoadedContent Class Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -69,7 +69,7 @@ $(function() {
   </div>
 </div>
 <script type="text/javascript">
-$(function(){initNavTree('classGondwana_1_1LoadedContent.html','','classGondwana_1_1LoadedContent-members'); });
+$(function(){initNavTree('classGondwana_1_1Serialization_1_1LoadedContent.html','','classGondwana_1_1Serialization_1_1LoadedContent-members'); });
 </script>
 <div id="container">
 <div id="doc-content">
@@ -95,7 +95,7 @@ $(function(){initNavTree('classGondwana_1_1LoadedContent.html','','classGondwana
 </div>
 
 <div class="header">
-  <div class="headertitle"><div class="title">Gondwana.LoadedContent Class Reference<span class="mlabels"><span class="mlabel sealed">sealed</span></span></div></div>
+  <div class="headertitle"><div class="title">Gondwana.Serialization.LoadedContent Class Reference<span class="mlabels"><span class="mlabel sealed">sealed</span></span></div></div>
 </div><!--header-->
 <div class="contents">
 
@@ -104,32 +104,32 @@ $(function(){initNavTree('classGondwana_1_1LoadedContent.html','','classGondwana
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
-<tr class="memitem:aad478a770f311f281d12e45043bda746" id="r_aad478a770f311f281d12e45043bda746"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aad478a770f311f281d12e45043bda746">BaseDirectory</a><code> [get]</code></td></tr>
-<tr class="memdesc:aad478a770f311f281d12e45043bda746"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the containing directory for relative media references, or null for an unnamed stream.  <br /></td></tr>
-<tr class="memitem:a9d3e7a181caba2e290d01ce0d360ffc6" id="r_a9d3e7a181caba2e290d01ce0d360ffc6"><td class="memItemLeft" align="right" valign="top">IReadOnlyDictionary&lt; string, <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html">Scene</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9d3e7a181caba2e290d01ce0d360ffc6">Scenes</a> = new Dictionary&lt;string, <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html">Scene</a>&gt;()<code> [get]</code></td></tr>
-<tr class="memdesc:a9d3e7a181caba2e290d01ce0d360ffc6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the live scenes by case-sensitive scene ID, independent of <a class="el" href="namespaceGondwana_1_1Scenes_1_1GSCN.html">GSCN</a> filenames.  <br /></td></tr>
-<tr class="memitem:a38b7ffc25c404365075f602330ff12c1" id="r_a38b7ffc25c404365075f602330ff12c1"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Tilesheets_1_1Tilesheet.html">Tilesheet</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a38b7ffc25c404365075f602330ff12c1">Tilesheets</a> = []<code> [get]</code></td></tr>
-<tr class="memdesc:a38b7ffc25c404365075f602330ff12c1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the newly registered tilesheets.  <br /></td></tr>
-<tr class="memitem:aed375b767c8bcc77107aecc38524efba" id="r_aed375b767c8bcc77107aecc38524efba"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1Cycle.html">Cycle</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aed375b767c8bcc77107aecc38524efba">Cycles</a> = []<code> [get]</code></td></tr>
-<tr class="memdesc:aed375b767c8bcc77107aecc38524efba"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the canonical animation cycles used by tiles and sprites.  <br /></td></tr>
-<tr class="memitem:a6a1069e9af4cea99620d2fc0aabd0206" id="r_a6a1069e9af4cea99620d2fc0aabd0206"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachine.html">AnimationStateMachine</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6a1069e9af4cea99620d2fc0aabd0206">StateMachines</a> = []<code> [get]</code></td></tr>
-<tr class="memdesc:a6a1069e9af4cea99620d2fc0aabd0206"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets machines resolved after all archive cycles were registered.  <br /></td></tr>
-<tr class="memitem:a031b73e40c703b0d33db21877bbb0308" id="r_a031b73e40c703b0d33db21877bbb0308"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html">SpriteTemplate</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a031b73e40c703b0d33db21877bbb0308">SpriteTemplates</a> = []<code> [get]</code></td></tr>
-<tr class="memdesc:a031b73e40c703b0d33db21877bbb0308"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the reusable sprite templates, including those without any placements.  <br /></td></tr>
-<tr class="memitem:aea2ad4b4fc153d3765bef5d8cb71df1f" id="r_aea2ad4b4fc153d3765bef5d8cb71df1f"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; <a class="el" href="classGondwana_1_1Audio_1_1GSND_1_1AudioDefinition.html">AudioDefinition</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aea2ad4b4fc153d3765bef5d8cb71df1f">AudioDefinitions</a> = []<code> [get]</code></td></tr>
-<tr class="memdesc:aea2ad4b4fc153d3765bef5d8cb71df1f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets all audio definitions, even on hosts without an audio backend.  <br /></td></tr>
-<tr class="memitem:afe1dd3dd5b325fa3291ffeb7af00b864" id="r_afe1dd3dd5b325fa3291ffeb7af00b864"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; <a class="el" href="classGondwana_1_1Audio_1_1AudioResource.html">AudioResource</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afe1dd3dd5b325fa3291ffeb7af00b864">AudioResources</a> = []<code> [get]</code></td></tr>
-<tr class="memdesc:afe1dd3dd5b325fa3291ffeb7af00b864"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets audio resources loaded when the host has configured an audio backend.  <br /></td></tr>
-<tr class="memitem:aec724245e755897a6c7a0f97d163147c" id="r_aec724245e755897a6c7a0f97d163147c"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; <a class="el" href="classGondwana_1_1Video_1_1GVID_1_1VideoDefinition.html">VideoDefinition</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aec724245e755897a6c7a0f97d163147c">Videos</a> = []<code> [get]</code></td></tr>
-<tr class="memdesc:aec724245e755897a6c7a0f97d163147c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets video definitions without starting playback or requiring a decoder.  <br /></td></tr>
+<tr class="memitem:a002c2dba8348d1d74c9caed579e0948a" id="r_a002c2dba8348d1d74c9caed579e0948a"><td class="memItemLeft" align="right" valign="top">string?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a002c2dba8348d1d74c9caed579e0948a">BaseDirectory</a><code> [get]</code></td></tr>
+<tr class="memdesc:a002c2dba8348d1d74c9caed579e0948a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the containing directory for relative media references, or null for an unnamed stream.  <br /></td></tr>
+<tr class="memitem:ac29d47121c709e9a374fea47b75c068f" id="r_ac29d47121c709e9a374fea47b75c068f"><td class="memItemLeft" align="right" valign="top">IReadOnlyDictionary&lt; string, <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html">Scene</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac29d47121c709e9a374fea47b75c068f">Scenes</a> = new Dictionary&lt;string, <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html">Scene</a>&gt;()<code> [get]</code></td></tr>
+<tr class="memdesc:ac29d47121c709e9a374fea47b75c068f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the live scenes by case-sensitive scene ID, independent of <a class="el" href="namespaceGondwana_1_1Scenes_1_1GSCN.html">GSCN</a> filenames.  <br /></td></tr>
+<tr class="memitem:ae0ade1fe26189cbcb9bb65637fbaf4c5" id="r_ae0ade1fe26189cbcb9bb65637fbaf4c5"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Tilesheets_1_1Tilesheet.html">Tilesheet</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae0ade1fe26189cbcb9bb65637fbaf4c5">Tilesheets</a> = []<code> [get]</code></td></tr>
+<tr class="memdesc:ae0ade1fe26189cbcb9bb65637fbaf4c5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the newly registered tilesheets.  <br /></td></tr>
+<tr class="memitem:ae7f6c0811f287dde599d46e7f687730d" id="r_ae7f6c0811f287dde599d46e7f687730d"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1Cycle.html">Cycle</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae7f6c0811f287dde599d46e7f687730d">Cycles</a> = []<code> [get]</code></td></tr>
+<tr class="memdesc:ae7f6c0811f287dde599d46e7f687730d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the canonical animation cycles used by tiles and sprites.  <br /></td></tr>
+<tr class="memitem:a62d9106a87ab42042333ed5448f2298a" id="r_a62d9106a87ab42042333ed5448f2298a"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachine.html">AnimationStateMachine</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a62d9106a87ab42042333ed5448f2298a">StateMachines</a> = []<code> [get]</code></td></tr>
+<tr class="memdesc:a62d9106a87ab42042333ed5448f2298a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets machines resolved after all archive cycles were registered.  <br /></td></tr>
+<tr class="memitem:a03a34485f59d1775d21af69bd1ca6847" id="r_a03a34485f59d1775d21af69bd1ca6847"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; <a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html">SpriteTemplate</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a03a34485f59d1775d21af69bd1ca6847">SpriteTemplates</a> = []<code> [get]</code></td></tr>
+<tr class="memdesc:a03a34485f59d1775d21af69bd1ca6847"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the reusable sprite templates, including those without any placements.  <br /></td></tr>
+<tr class="memitem:a3f3098873a0e7cfb9939909a7def9906" id="r_a3f3098873a0e7cfb9939909a7def9906"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; <a class="el" href="classGondwana_1_1Audio_1_1GSND_1_1AudioDefinition.html">AudioDefinition</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3f3098873a0e7cfb9939909a7def9906">AudioDefinitions</a> = []<code> [get]</code></td></tr>
+<tr class="memdesc:a3f3098873a0e7cfb9939909a7def9906"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets all audio definitions, even on hosts without an audio backend.  <br /></td></tr>
+<tr class="memitem:a343a5a2944169c03dcdb9fe3ec6b3503" id="r_a343a5a2944169c03dcdb9fe3ec6b3503"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; <a class="el" href="classGondwana_1_1Audio_1_1AudioResource.html">AudioResource</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a343a5a2944169c03dcdb9fe3ec6b3503">AudioResources</a> = []<code> [get]</code></td></tr>
+<tr class="memdesc:a343a5a2944169c03dcdb9fe3ec6b3503"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets audio resources loaded when the host has configured an audio backend.  <br /></td></tr>
+<tr class="memitem:a05663d26da162f25a9f2b3c5428cb666" id="r_a05663d26da162f25a9f2b3c5428cb666"><td class="memItemLeft" align="right" valign="top">IReadOnlyList&lt; <a class="el" href="classGondwana_1_1Video_1_1GVID_1_1VideoDefinition.html">VideoDefinition</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a05663d26da162f25a9f2b3c5428cb666">Videos</a> = []<code> [get]</code></td></tr>
+<tr class="memdesc:a05663d26da162f25a9f2b3c5428cb666"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets video definitions without starting playback or requiring a decoder.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Results of one archive load. Runtime objects remain owned by their existing managers. </p>
 
 <p class="definition">Definition at line <a class="el" href="LoadedContent_8cs_source.html#l00013">13</a> of file <a class="el" href="LoadedContent_8cs_source.html">LoadedContent.cs</a>.</p>
 </div><a name="doc-property-members" id="doc-property-members"></a><h2 id="header-doc-property-members" class="groupheader">Property Documentation</h2>
-<a id="aea2ad4b4fc153d3765bef5d8cb71df1f" name="aea2ad4b4fc153d3765bef5d8cb71df1f"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aea2ad4b4fc153d3765bef5d8cb71df1f">&#9670;&#160;</a></span>AudioDefinitions</h2>
+<a id="a3f3098873a0e7cfb9939909a7def9906" name="a3f3098873a0e7cfb9939909a7def9906"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3f3098873a0e7cfb9939909a7def9906">&#9670;&#160;</a></span>AudioDefinitions</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -138,7 +138,7 @@ Properties</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">IReadOnlyList&lt;<a class="el" href="classGondwana_1_1Audio_1_1GSND_1_1AudioDefinition.html">AudioDefinition</a>&gt; Gondwana.LoadedContent.AudioDefinitions = []</td>
+          <td class="memname">IReadOnlyList&lt;<a class="el" href="classGondwana_1_1Audio_1_1GSND_1_1AudioDefinition.html">AudioDefinition</a>&gt; Gondwana.Serialization.LoadedContent.AudioDefinitions = []</td>
         </tr>
       </table>
   </td>
@@ -154,8 +154,8 @@ Properties</h2></td></tr>
 
 </div>
 </div>
-<a id="afe1dd3dd5b325fa3291ffeb7af00b864" name="afe1dd3dd5b325fa3291ffeb7af00b864"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#afe1dd3dd5b325fa3291ffeb7af00b864">&#9670;&#160;</a></span>AudioResources</h2>
+<a id="a343a5a2944169c03dcdb9fe3ec6b3503" name="a343a5a2944169c03dcdb9fe3ec6b3503"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a343a5a2944169c03dcdb9fe3ec6b3503">&#9670;&#160;</a></span>AudioResources</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -164,7 +164,7 @@ Properties</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">IReadOnlyList&lt;<a class="el" href="classGondwana_1_1Audio_1_1AudioResource.html">AudioResource</a>&gt; Gondwana.LoadedContent.AudioResources = []</td>
+          <td class="memname">IReadOnlyList&lt;<a class="el" href="classGondwana_1_1Audio_1_1AudioResource.html">AudioResource</a>&gt; Gondwana.Serialization.LoadedContent.AudioResources = []</td>
         </tr>
       </table>
   </td>
@@ -180,8 +180,8 @@ Properties</h2></td></tr>
 
 </div>
 </div>
-<a id="aad478a770f311f281d12e45043bda746" name="aad478a770f311f281d12e45043bda746"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aad478a770f311f281d12e45043bda746">&#9670;&#160;</a></span>BaseDirectory</h2>
+<a id="a002c2dba8348d1d74c9caed579e0948a" name="a002c2dba8348d1d74c9caed579e0948a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a002c2dba8348d1d74c9caed579e0948a">&#9670;&#160;</a></span>BaseDirectory</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -190,7 +190,7 @@ Properties</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">string? Gondwana.LoadedContent.BaseDirectory</td>
+          <td class="memname">string? Gondwana.Serialization.LoadedContent.BaseDirectory</td>
         </tr>
       </table>
   </td>
@@ -206,8 +206,8 @@ Properties</h2></td></tr>
 
 </div>
 </div>
-<a id="aed375b767c8bcc77107aecc38524efba" name="aed375b767c8bcc77107aecc38524efba"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aed375b767c8bcc77107aecc38524efba">&#9670;&#160;</a></span>Cycles</h2>
+<a id="ae7f6c0811f287dde599d46e7f687730d" name="ae7f6c0811f287dde599d46e7f687730d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae7f6c0811f287dde599d46e7f687730d">&#9670;&#160;</a></span>Cycles</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -216,7 +216,7 @@ Properties</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">IReadOnlyList&lt;<a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1Cycle.html">Cycle</a>&gt; Gondwana.LoadedContent.Cycles = []</td>
+          <td class="memname">IReadOnlyList&lt;<a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1Cycle.html">Cycle</a>&gt; Gondwana.Serialization.LoadedContent.Cycles = []</td>
         </tr>
       </table>
   </td>
@@ -232,8 +232,8 @@ Properties</h2></td></tr>
 
 </div>
 </div>
-<a id="a9d3e7a181caba2e290d01ce0d360ffc6" name="a9d3e7a181caba2e290d01ce0d360ffc6"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a9d3e7a181caba2e290d01ce0d360ffc6">&#9670;&#160;</a></span>Scenes</h2>
+<a id="ac29d47121c709e9a374fea47b75c068f" name="ac29d47121c709e9a374fea47b75c068f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac29d47121c709e9a374fea47b75c068f">&#9670;&#160;</a></span>Scenes</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -242,7 +242,7 @@ Properties</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">IReadOnlyDictionary&lt;string, <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html">Scene</a>&gt; Gondwana.LoadedContent.Scenes = new Dictionary&lt;string, <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html">Scene</a>&gt;()</td>
+          <td class="memname">IReadOnlyDictionary&lt;string, <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html">Scene</a>&gt; Gondwana.Serialization.LoadedContent.Scenes = new Dictionary&lt;string, <a class="el" href="classGondwana_1_1Scenes_1_1Scene.html">Scene</a>&gt;()</td>
         </tr>
       </table>
   </td>
@@ -258,8 +258,8 @@ Properties</h2></td></tr>
 
 </div>
 </div>
-<a id="a031b73e40c703b0d33db21877bbb0308" name="a031b73e40c703b0d33db21877bbb0308"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a031b73e40c703b0d33db21877bbb0308">&#9670;&#160;</a></span>SpriteTemplates</h2>
+<a id="a03a34485f59d1775d21af69bd1ca6847" name="a03a34485f59d1775d21af69bd1ca6847"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a03a34485f59d1775d21af69bd1ca6847">&#9670;&#160;</a></span>SpriteTemplates</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -268,7 +268,7 @@ Properties</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">IReadOnlyList&lt;<a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html">SpriteTemplate</a>&gt; Gondwana.LoadedContent.SpriteTemplates = []</td>
+          <td class="memname">IReadOnlyList&lt;<a class="el" href="classGondwana_1_1Drawing_1_1Sprites_1_1SpriteTemplate.html">SpriteTemplate</a>&gt; Gondwana.Serialization.LoadedContent.SpriteTemplates = []</td>
         </tr>
       </table>
   </td>
@@ -284,8 +284,8 @@ Properties</h2></td></tr>
 
 </div>
 </div>
-<a id="a6a1069e9af4cea99620d2fc0aabd0206" name="a6a1069e9af4cea99620d2fc0aabd0206"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a6a1069e9af4cea99620d2fc0aabd0206">&#9670;&#160;</a></span>StateMachines</h2>
+<a id="a62d9106a87ab42042333ed5448f2298a" name="a62d9106a87ab42042333ed5448f2298a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a62d9106a87ab42042333ed5448f2298a">&#9670;&#160;</a></span>StateMachines</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -294,7 +294,7 @@ Properties</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">IReadOnlyList&lt;<a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachine.html">AnimationStateMachine</a>&gt; Gondwana.LoadedContent.StateMachines = []</td>
+          <td class="memname">IReadOnlyList&lt;<a class="el" href="classGondwana_1_1Drawing_1_1Animation_1_1AnimationStateMachine.html">AnimationStateMachine</a>&gt; Gondwana.Serialization.LoadedContent.StateMachines = []</td>
         </tr>
       </table>
   </td>
@@ -310,8 +310,8 @@ Properties</h2></td></tr>
 
 </div>
 </div>
-<a id="a38b7ffc25c404365075f602330ff12c1" name="a38b7ffc25c404365075f602330ff12c1"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a38b7ffc25c404365075f602330ff12c1">&#9670;&#160;</a></span>Tilesheets</h2>
+<a id="ae0ade1fe26189cbcb9bb65637fbaf4c5" name="ae0ade1fe26189cbcb9bb65637fbaf4c5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae0ade1fe26189cbcb9bb65637fbaf4c5">&#9670;&#160;</a></span>Tilesheets</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -320,7 +320,7 @@ Properties</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">IReadOnlyList&lt;<a class="el" href="classGondwana_1_1Drawing_1_1Tilesheets_1_1Tilesheet.html">Tilesheet</a>&gt; Gondwana.LoadedContent.Tilesheets = []</td>
+          <td class="memname">IReadOnlyList&lt;<a class="el" href="classGondwana_1_1Drawing_1_1Tilesheets_1_1Tilesheet.html">Tilesheet</a>&gt; Gondwana.Serialization.LoadedContent.Tilesheets = []</td>
         </tr>
       </table>
   </td>
@@ -336,8 +336,8 @@ Properties</h2></td></tr>
 
 </div>
 </div>
-<a id="aec724245e755897a6c7a0f97d163147c" name="aec724245e755897a6c7a0f97d163147c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aec724245e755897a6c7a0f97d163147c">&#9670;&#160;</a></span>Videos</h2>
+<a id="a05663d26da162f25a9f2b3c5428cb666" name="a05663d26da162f25a9f2b3c5428cb666"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a05663d26da162f25a9f2b3c5428cb666">&#9670;&#160;</a></span>Videos</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -346,7 +346,7 @@ Properties</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">IReadOnlyList&lt;<a class="el" href="classGondwana_1_1Video_1_1GVID_1_1VideoDefinition.html">VideoDefinition</a>&gt; Gondwana.LoadedContent.Videos = []</td>
+          <td class="memname">IReadOnlyList&lt;<a class="el" href="classGondwana_1_1Video_1_1GVID_1_1VideoDefinition.html">VideoDefinition</a>&gt; Gondwana.Serialization.LoadedContent.Videos = []</td>
         </tr>
       </table>
   </td>
@@ -375,7 +375,7 @@ Properties</h2></td></tr>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="namespaceGondwana.html">Gondwana</a></li><li class="navelem"><a href="classGondwana_1_1LoadedContent.html">LoadedContent</a></li>
+    <li class="navelem"><a href="namespaceGondwana.html">Gondwana</a></li><li class="navelem"><a href="namespaceGondwana_1_1Serialization.html">Serialization</a></li><li class="navelem"><a href="classGondwana_1_1Serialization_1_1LoadedContent.html">LoadedContent</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.14.0 </li>
   </ul>
 </div>

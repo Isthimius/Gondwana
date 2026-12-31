@@ -1,5 +1,4 @@
 var searchData=
 [
-  ['gpufps_0',['GpuFps',['../classGondwana_1_1CyclesPerSecondCalculatedEventArgs.html#a87024aaee82908677db8284e0392ba3b',1,'Gondwana::CyclesPerSecondCalculatedEventArgs']]],
-  ['grosscps_1',['GrossCPS',['../classGondwana_1_1CyclesPerSecondCalculatedEventArgs.html#a037cfb72bc48bb3952d4a5c74572bb7d',1,'Gondwana::CyclesPerSecondCalculatedEventArgs']]]
+  ['hidetileoncycleend_0',['HideTileOnCycleEnd',['../classGondwana_1_1Drawing_1_1Animation_1_1Cycle.html#aa8d214d9dcc85f9ac8990a61149816b5',1,'Gondwana::Drawing::Animation::Cycle']]]
 ];

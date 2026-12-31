@@ -138,7 +138,7 @@ Properties</h2></td></tr>
 <tr class="memitem:a626de1eeb9d5528a11c8e1a6756d252f" id="r_a626de1eeb9d5528a11c8e1a6756d252f"><td class="memItemLeft" align="right" valign="top">static ILogger&lt; <a class="el" href="classGondwana_1_1Engine.html">Engine</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a626de1eeb9d5528a11c8e1a6756d252f">Logger</a><code> [get]</code></td></tr>
 <tr class="memdesc:a626de1eeb9d5528a11c8e1a6756d252f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the logger instance used by the engine for diagnostic and informational messages.  <br /></td></tr>
 <tr class="memitem:a4a105772389ea8e28e1fe436a4bd12c9" id="r_a4a105772389ea8e28e1fe436a4bd12c9"><td class="memItemLeft" align="right" valign="top">Diagnostics.RuntimeProfiler&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4a105772389ea8e28e1fe436a4bd12c9">Profiler</a> = new()<code> [get]</code></td></tr>
-<tr class="memdesc:a4a105772389ea8e28e1fe436a4bd12c9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Opt-in runtime CPU measurements and bounded history, independent of CPS notifications.  <br /></td></tr>
+<tr class="memdesc:a4a105772389ea8e28e1fe436a4bd12c9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Opt-in runtime CPU measurements and bounded history.  <br /></td></tr>
 <tr class="memitem:ab77dee07cb432a785afea9b92c28c4b4" id="r_ab77dee07cb432a785afea9b92c28c4b4"><td class="memItemLeft" align="right" valign="top"><a class="el" href="interfaceGondwana_1_1IUiDispatcher.html">IUiDispatcher</a>?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab77dee07cb432a785afea9b92c28c4b4">UiDispatcher</a><code> [get]</code></td></tr>
 <tr class="memdesc:ab77dee07cb432a785afea9b92c28c4b4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the UI dispatcher used for marshalling operations to the UI thread.  <br /></td></tr>
 <tr class="memitem:a6d9a264fa4828437d36fe82e77cafc04" id="r_a6d9a264fa4828437d36fe82e77cafc04"><td class="memItemLeft" align="right" valign="top"><a class="el" href="interfaceGondwana_1_1IEngineDispatcher.html">IEngineDispatcher</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6d9a264fa4828437d36fe82e77cafc04">EngineDispatcher</a> = new <a class="el" href="classGondwana_1_1EngineDispatcher.html">EngineDispatcher</a>()<code> [get]</code></td></tr>
@@ -153,10 +153,6 @@ Properties</h2></td></tr>
 <tr class="memdesc:a1f43c5236ee7f4625e54bb4098a05353"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the total number of high-resolution timer ticks that have elapsed since the engine started.  <br /></td></tr>
 <tr class="memitem:aff8192ad9f289084c19ebbf7ba1d743b" id="r_aff8192ad9f289084c19ebbf7ba1d743b"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aff8192ad9f289084c19ebbf7ba1d743b">TotalSecondsEngineRunning</a><code> [get]</code></td></tr>
 <tr class="memdesc:aff8192ad9f289084c19ebbf7ba1d743b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the total number of seconds that have elapsed since the engine started.  <br /></td></tr>
-<tr class="memitem:a934c3fbfb438d588870d36142030b112" id="r_a934c3fbfb438d588870d36142030b112"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a934c3fbfb438d588870d36142030b112">CyclesPerSecond</a><code> [get]</code></td></tr>
-<tr class="memdesc:a934c3fbfb438d588870d36142030b112"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the current gross cycles per second rate.  <br /></td></tr>
-<tr class="memitem:a0b52f9a9161095ea518d6b8bc958762c" id="r_a0b52f9a9161095ea518d6b8bc958762c"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0b52f9a9161095ea518d6b8bc958762c">FramesPerSecond</a><code> [get]</code></td></tr>
-<tr class="memdesc:a0b52f9a9161095ea518d6b8bc958762c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the current net frames per second rate.  <br /></td></tr>
 <tr class="memitem:aa6eab9d4a33bcfda6f0955d6392bf26a" id="r_aa6eab9d4a33bcfda6f0955d6392bf26a"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1TypedValueBag.html">TypedValueBag</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa6eab9d4a33bcfda6f0955d6392bf26a">ValueBag</a> = new()<code> [get]</code></td></tr>
 <tr class="memdesc:aa6eab9d4a33bcfda6f0955d6392bf26a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets runtime-only application metadata associated with this engine.  <br /></td></tr>
 <tr class="memitem:ad8821f813581b2d22fabbb4c9c7c3cb2" id="r_ad8821f813581b2d22fabbb4c9c7c3cb2"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classGondwana_1_1Configuration_1_1EngineConfiguration.html">EngineConfiguration</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad8821f813581b2d22fabbb4c9c7c3cb2">Configuration</a><code> [get]</code></td></tr>
@@ -190,8 +186,6 @@ Events</h2></td></tr>
 <tr class="memdesc:a058f31467a42fe376b0955967931e476"><td class="mdescLeft">&#160;</td><td class="mdescRight">Occurs immediately before DoForegroundTasks(long) executes within each engine cycle.  <br /></td></tr>
 <tr class="memitem:a3376a217fab6a271437d14854831a65c" id="r_a3376a217fab6a271437d14854831a65c"><td class="memItemLeft" align="right" valign="top">Action?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3376a217fab6a271437d14854831a65c">AfterFrameRender</a></td></tr>
 <tr class="memdesc:a3376a217fab6a271437d14854831a65c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Occurs immediately after DoForegroundTasks(long) completes within each engine cycle.  <br /></td></tr>
-<tr class="memitem:a587a18579b91b31848634e1586e38127" id="r_a587a18579b91b31848634e1586e38127"><td class="memItemLeft" align="right" valign="top">Action&lt; <a class="el" href="classGondwana_1_1CyclesPerSecondCalculatedEventArgs.html">CyclesPerSecondCalculatedEventArgs</a> &gt;?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a587a18579b91b31848634e1586e38127">CPSCalculated</a></td></tr>
-<tr class="memdesc:a587a18579b91b31848634e1586e38127"><td class="mdescLeft">&#160;</td><td class="mdescRight">Occurs whenever cycles-per-second (CPS) and frames-per-second (FPS) metrics are calculated.  <br /></td></tr>
 <tr class="memitem:ab80856e97f9f913863165bd99d719105" id="r_ab80856e97f9f913863165bd99d719105"><td class="memItemLeft" align="right" valign="top">Action?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab80856e97f9f913863165bd99d719105">Disposing</a></td></tr>
 <tr class="memdesc:ab80856e97f9f913863165bd99d719105"><td class="mdescLeft">&#160;</td><td class="mdescRight">Raised when <a class="el" href="#a747162c754167416264068b5b834114f" title="Releases all resources used by the Engine and stops all subsystems.">Dispose()</a> begins the explicit disposal sequence.  <br /></td></tr>
 <tr class="memitem:a00b0e4f9d003fbb6e1711f8fadc33bb8" id="r_a00b0e4f9d003fbb6e1711f8fadc33bb8"><td class="memItemLeft" align="right" valign="top">Action?&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a00b0e4f9d003fbb6e1711f8fadc33bb8">Disposed</a></td></tr>
@@ -202,7 +196,7 @@ Events</h2></td></tr>
 <p>The <a class="el" href="classGondwana_1_1Engine.html" title="Represents the core game engine singleton responsible for managing the main update loop,...">Engine</a> class is implemented as a thread-safe singleton and provides centralized access to all major engine subsystems including input polling, scene management, rendering, and collision detection. </p>
 <p>Typical usage involves calling <a class="el" href="#a08989e24f246c1fd799f09adba783e08" title="Performs one-time or on-demand initialization of the Engine instance, loading configuration and input...">Initialize</a> to configure the engine, then <a class="el" href="#a1602914b099f6a520a4ec9a9b6be0792" title="Starts the Engine main loop using the provided SynchronizationContext, initializing the engine if it ...">Start(SynchronizationContext)</a> to begin the main loop, and finally <a class="el" href="#ac7d30da86dbc3b9533d5753330e4b87f" title="Stops the Engine main loop and halts all ongoing processing.">Stop</a> followed by <a class="el" href="#a747162c754167416264068b5b834114f" title="Releases all resources used by the Engine and stops all subsystems.">Dispose()</a> for cleanup. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00031">31</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00030">30</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="a747162c754167416264068b5b834114f" name="a747162c754167416264068b5b834114f"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a747162c754167416264068b5b834114f">&#9670;&#160;</a></span>Dispose()</h2>
@@ -241,7 +235,7 @@ Raising the <a class="el" href="#a00b0e4f9d003fbb6e1711f8fadc33bb8" title="Raise
 </ul>
 <p>After disposal, the engine instance should not be used. To restart the engine, a new application session is required. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l01435">1435</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l01301">1301</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -313,7 +307,7 @@ Events that must run on the UI thread are dispatched through <a class="el" href=
     <tr><td class="paramname">keyboardAdapter</td><td>Optional <a class="el" href="interfaceGondwana_1_1Input_1_1Keyboard_1_1IKeyboardAdapter.html" title="Represents an adapter for keyboard input, providing access to the currently pressed keys and active m...">IKeyboardAdapter</a> instance used to initialize the keyboard input subsystem. </td></tr>
     <tr><td class="paramname">mouseAdapter</td><td>Optional <a class="el" href="interfaceGondwana_1_1Input_1_1Mouse_1_1IMouseAdapter.html" title="Defines an adapter interface for accessing mouse device state, including cursor position,...">IMouseAdapter</a> instance used to initialize the mouse input subsystem. </td></tr>
     <tr><td class="paramname">touchAdapter</td><td>Optional <a class="el" href="interfaceGondwana_1_1Input_1_1Touch_1_1ITouchAdapter.html" title="Defines a passive adapter interface for accessing touch device state. Implementations update their in...">ITouchAdapter</a> instance used to initialize the touch input subsystem. </td></tr>
-    <tr><td class="paramname">gamepadManager</td><td>Optional <a class="el" href="interfaceGondwana_1_1Input_1_1Gamepad_1_1IGamepadManager-1-g.html" title="Interface to track a collection of IGamepadAdapter gamepad adapters.">IGamepadManager&lt;T&gt;</a> instance used to initialize the gamepad subsystem. When <code>null</code>, an already configured <a class="el" href="classGondwana_1_1EngineInputSystems.html#ae10f8d42f3de55ff3bc18e57d5d93c94" title="Gets or sets the gamepad manager responsible for handling gamepad input.">EngineInputSystems.GamepadManager</a> is preserved rather than cleared. </td></tr>
+    <tr><td class="paramname">gamepadManager</td><td>Optional <a class="el" href="interfaceGondwana_1_1Input_1_1Gamepad_1_1IGamepadManager-1-g.html" title="Discovers connected gamepads and polls their state on independent schedules.">IGamepadManager&lt;T&gt;</a> instance used to initialize the gamepad subsystem. When <code>null</code>, an already configured <a class="el" href="classGondwana_1_1EngineInputSystems.html#ae10f8d42f3de55ff3bc18e57d5d93c94" title="Gets or sets the gamepad manager responsible for handling gamepad input.">EngineInputSystems.GamepadManager</a> is preserved rather than cleared. </td></tr>
   </table>
   </dd>
 </dl>
@@ -373,7 +367,7 @@ Events that must run on the UI thread are dispatched through <a class="el" href=
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00331">331</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00306">306</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -400,7 +394,7 @@ Events that must run on the UI thread are dispatched through <a class="el" href=
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00432">432</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00407">407</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -430,7 +424,7 @@ Events that must run on the UI thread are dispatched through <a class="el" href=
 </dl>
 <dl class="section see"><dt>See also</dt><dd><a class="el" href="#a1602914b099f6a520a4ec9a9b6be0792" title="Starts the Engine main loop using the provided SynchronizationContext, initializing the engine if it ...">Start(SynchronizationContext)</a>, <a class="el" href="#a08989e24f246c1fd799f09adba783e08" title="Performs one-time or on-demand initialization of the Engine instance, loading configuration and input...">Initialize</a>, <a class="el" href="#ac7d30da86dbc3b9533d5753330e4b87f" title="Stops the Engine main loop and halts all ongoing processing.">Stop</a></dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00461">461</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00436">436</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -451,7 +445,7 @@ Events that must run on the UI thread are dispatched through <a class="el" href=
 
 <p>Starts the <a class="el" href="classGondwana_1_1Engine.html" title="Represents the core game engine singleton responsible for managing the main update loop,...">Engine</a> main loop using the provided SynchronizationContext, initializing the engine if it has not yet been started. </p>
 <p>This method is the entry point for runtime execution. It ensures the engine is fully initialized before beginning the continuous background processing loop. The loop runs on a separate worker thread and repeatedly invokes Cycle, yielding between iterations to allow cooperative multitasking. </p>
-<p>The <em>uiContext</em>  argument establishes the <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a concrete implementation of IUiDispatcher for dispatching actions to the UI thread using a ...">UiDispatcher</a> used for posting events and callbacks to the UI thread. All UI-bound events such as <a class="el" href="#aae919c657e9096bec3306b8669d0da14" title="Occurs immediately before the engine begins its internal initialization sequence.">PreInitialization</a>, <a class="el" href="#a4880475a941f9c9cf1a72aaee207c443" title="Occurs after all internal initialization routines have completed, but before InitializationComplete i...">PostInitialization</a>, <a class="el" href="#a759df33a555fca215571dedb17c85228" title="Occurs after all initialization steps and post-initialization logic have completed.">InitializationComplete</a>, and <a class="el" href="#a587a18579b91b31848634e1586e38127" title="Occurs whenever cycles-per-second (CPS) and frames-per-second (FPS) metrics are calculated.">CPSCalculated</a> will be marshalled through this dispatcher when available. </p>
+<p>The <em>uiContext</em>  argument establishes the <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a concrete implementation of IUiDispatcher for dispatching actions to the UI thread using a ...">UiDispatcher</a> used for posting events and callbacks to the UI thread. All UI-bound events such as <a class="el" href="#aae919c657e9096bec3306b8669d0da14" title="Occurs immediately before the engine begins its internal initialization sequence.">PreInitialization</a>, <a class="el" href="#a4880475a941f9c9cf1a72aaee207c443" title="Occurs after all internal initialization routines have completed, but before InitializationComplete i...">PostInitialization</a>, and <a class="el" href="#a759df33a555fca215571dedb17c85228" title="Occurs after all initialization steps and post-initialization logic have completed.">InitializationComplete</a> will be marshalled through this dispatcher when available. </p>
 <p>If the engine is already running, this method returns immediately without taking further action. </p>
 <p>Threading behavior: </p>
 <ul>
@@ -476,7 +470,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 </dl>
 <dl class="section see"><dt>See also</dt><dd><a class="el" href="#a08989e24f246c1fd799f09adba783e08" title="Performs one-time or on-demand initialization of the Engine instance, loading configuration and input...">Initialize</a>, <a class="el" href="#ac7d30da86dbc3b9533d5753330e4b87f" title="Stops the Engine main loop and halts all ongoing processing.">Stop</a>, Cycle, <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a concrete implementation of IUiDispatcher for dispatching actions to the UI thread using a ...">UiDispatcher</a></dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00511">511</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00486">486</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -513,7 +507,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 </dl>
 <dl class="section see"><dt>See also</dt><dd><a class="el" href="#a00078dddd49aef40c79cbbf1493da5f4" title="Advances the timer-driven engine by one externally presented frame.">Tick</a>, <a class="el" href="#a1602914b099f6a520a4ec9a9b6be0792" title="Starts the Engine main loop using the provided SynchronizationContext, initializing the engine if it ...">Start(SynchronizationContext)</a>, <a class="el" href="#ac7d30da86dbc3b9533d5753330e4b87f" title="Stops the Engine main loop and halts all ongoing processing.">Stop</a></dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00595">595</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00569">569</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -539,7 +533,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>This method is thread-safe and may be called from any thread. </p>
 <dl class="section see"><dt>See also</dt><dd><a class="el" href="#adb629909790987f304bc63413290160d" title="Starts the Engine using the current thread&#39;s SynchronizationContext.">Start()</a>, Cycle, <a class="el" href="#a747162c754167416264068b5b834114f" title="Releases all resources used by the Engine and stops all subsystems.">Dispose()</a>, <a class="el" href="#a792f37da86d34e4777fa59a91964ab28" title="Gets a value indicating whether the engine&#39;s main loop is currently executing.">IsRunning</a></dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00733">733</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00702">702</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -567,7 +561,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00755">755</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00724">724</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -591,7 +585,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>If the engine is not currently running, this method returns immediately without performing any work. </p>
 <dl class="section see"><dt>See also</dt><dd><a class="el" href="#a498e7766914d124158b6a844b7c48235" title="Starts the Engine in timer-driven mode using the provided SynchronizationContext, without spawning a ...">StartTimerDriven(SynchronizationContext)</a>, <a class="el" href="#ac7d30da86dbc3b9533d5753330e4b87f" title="Stops the Engine main loop and halts all ongoing processing.">Stop</a></dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00651">651</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00624">624</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -619,38 +613,9 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>Gets the current engine configuration settings. </p>
 <p>An <a class="el" href="classGondwana_1_1Configuration_1_1EngineConfiguration.html" title="Settings used by the engine when cycling.">EngineConfiguration</a> instance containing all engine settings.</p>
 <p>This property provides thread-safe access to the engine's configuration, which is loaded during <a class="el" href="#a08989e24f246c1fd799f09adba783e08" title="Performs one-time or on-demand initialization of the Engine instance, loading configuration and input...">Initialize</a> from a configuration file or default values. </p>
-<p><a class="el" href="namespaceGondwana_1_1Configuration.html">Configuration</a> settings control behavior such as target frame rate, logging mode, sampling intervals, and other core engine parameters. </p>
+<p><a class="el" href="namespaceGondwana_1_1Configuration.html">Configuration</a> settings include the target frame rate, logging mode, and gamepad discovery and polling frequencies. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00926">926</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
-
-</div>
-</div>
-<a id="a934c3fbfb438d588870d36142030b112" name="a934c3fbfb438d588870d36142030b112"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a934c3fbfb438d588870d36142030b112">&#9670;&#160;</a></span>CyclesPerSecond</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">double Gondwana.Engine.CyclesPerSecond</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel get">get</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Gets the current gross cycles per second rate. </p>
-<p>The number of complete engine cycles executed per second, including throttled cycles.</p>
-<p>This metric reflects all simulation updates, regardless of whether a foreground render was performed. In timer-driven mode a single <a class="el" href="#a00078dddd49aef40c79cbbf1493da5f4" title="Advances the timer-driven engine by one externally presented frame.">Tick</a> may contribute zero or multiple updates. It represents the update frequency for background tasks such as input polling, timers, and animations. </p>
-<p>This value is updated at the interval specified by <a class="el" href="classGondwana_1_1Configuration_1_1EngineConfiguration.html#ac855c43adbb76108ebf60b3a4e607f37" title="Total number of seconds between legacy Cycles Per Second (CPS) calculations. Default is 1....">EngineConfiguration.SamplingTimeForCPS</a>. </p>
-
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00878">878</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00856">856</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -679,36 +644,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>This dispatcher allows external code to safely post work items that should execute on the engine's dedicated background thread, ensuring thread-safe access to engine state. </p>
 <dl class="section return"><dt>Returns</dt><dd>The result.</dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00808">808</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
-
-</div>
-</div>
-<a id="a0b52f9a9161095ea518d6b8bc958762c" name="a0b52f9a9161095ea518d6b8bc958762c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0b52f9a9161095ea518d6b8bc958762c">&#9670;&#160;</a></span>FramesPerSecond</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">double Gondwana.Engine.FramesPerSecond</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel get">get</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Gets the current net frames per second rate. </p>
-<p>The number of complete render frames presented per second.</p>
-<p>This metric reflects only cycles that resulted in a foreground render operation, as controlled by <a class="el" href="classGondwana_1_1Configuration_1_1EngineConfiguration.html#aedc1761c6b8c8261ec99bd8bc1b17a33" title="Target screen refresh rate for the Engine. Setting the number lower allows more time for the processo...">EngineConfiguration.TargetFPS</a>. It represents the actual visual frame rate delivered to the user. </p>
-<p>This value is updated at the interval specified by <a class="el" href="classGondwana_1_1Configuration_1_1EngineConfiguration.html#ac855c43adbb76108ebf60b3a4e607f37" title="Total number of seconds between legacy Cycles Per Second (CPS) calculations. Default is 1....">EngineConfiguration.SamplingTimeForCPS</a>. </p>
-
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00897">897</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00777">777</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -737,7 +673,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>This property provides centralized access to input event pollers and managers for keyboard, mouse, touch, and gamepad devices. Use the nested properties to access specific subsystems such as <a class="el" href="classGondwana_1_1EngineInputSystems.html#a42a45d1dff05513a565d6c760e96b75a" title="Gets the keyboard event polling subsystem, if initialized.">EngineInputSystems.KeyboardEventPoller</a>, <a class="el" href="classGondwana_1_1EngineInputSystems.html#a201f7fdd1abc5ef419a9391f06805119" title="Gets the mouse event polling subsystem, if initialized.">EngineInputSystems.MouseEventPoller</a>, <a class="el" href="classGondwana_1_1EngineInputSystems.html#a6cb1806f9ed4e915bfae5a82570e6f5f" title="Gets the touch event polling subsystem, if initialized.">EngineInputSystems.TouchEventPoller</a>, <a class="el" href="classGondwana_1_1EngineInputSystems.html#ac9312622d39edeaf6df5ff5c318fc6d2" title="Gets the gamepad event polling subsystem, if initialized.">EngineInputSystems.GamepadEventPoller</a>, and <a class="el" href="classGondwana_1_1EngineInputSystems.html#ae10f8d42f3de55ff3bc18e57d5d93c94" title="Gets or sets the gamepad manager responsible for handling gamepad input.">EngineInputSystems.GamepadManager</a>. </p>
 <p><a class="el" href="namespaceGondwana_1_1Input.html">Input</a> adapters must be provided during <a class="el" href="#a08989e24f246c1fd799f09adba783e08" title="Performs one-time or on-demand initialization of the Engine instance, loading configuration and input...">Initialize</a> for the corresponding input subsystems to become available. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00970">970</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00900">900</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -765,7 +701,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>The globally shared <a class="el" href="classGondwana_1_1Engine.html" title="Represents the core game engine singleton responsible for managing the main update loop,...">Engine</a> instance.</p>
 <p>This property provides thread-safe access to the engine instance using lazy initialization. The instance is created on first access and persists for the application lifetime. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00045">45</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00044">44</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -793,7 +729,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p><code>true</code> if <a class="el" href="#a747162c754167416264068b5b834114f" title="Releases all resources used by the Engine and stops all subsystems.">Dispose()</a> has completed; otherwise, <code>false</code>.</p>
 <p>Once this property is <code>true</code>, the engine instance should not be used further. All managed resources have been released and subsystems have been shut down. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00980">980</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00910">910</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -821,7 +757,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p><code>true</code> if disposal is in progress; otherwise, <code>false</code>.</p>
 <p>This property is set to <code>true</code> at the start of <a class="el" href="#a747162c754167416264068b5b834114f" title="Releases all resources used by the Engine and stops all subsystems.">Dispose()</a> and can be used by subsystems to detect when cleanup is underway. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00990">990</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00920">920</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -849,7 +785,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p><code>true</code> if initialization is complete; otherwise, <code>false</code>.</p>
 <p>This property returns <code>true</code> after <a class="el" href="#a08989e24f246c1fd799f09adba783e08" title="Performs one-time or on-demand initialization of the Engine instance, loading configuration and input...">Initialize</a> has successfully completed all setup operations and raised the <a class="el" href="#a759df33a555fca215571dedb17c85228" title="Occurs after all initialization steps and post-initialization logic have completed.">InitializationComplete</a> event. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00818">818</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00787">787</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -877,7 +813,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p><code>true</code> if initialization is in progress; otherwise, <code>false</code>.</p>
 <p>This property is <code>true</code> between the start of <a class="el" href="#a08989e24f246c1fd799f09adba783e08" title="Performs one-time or on-demand initialization of the Engine instance, loading configuration and input...">Initialize</a> and the completion of all initialization steps. It is used to prevent concurrent initialization attempts. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00828">828</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00797">797</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -905,7 +841,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p><code>true</code> if the engine loop is active; otherwise, <code>false</code>.</p>
 <p>This property is set to <code>true</code> when <a class="el" href="#a1602914b099f6a520a4ec9a9b6be0792" title="Starts the Engine main loop using the provided SynchronizationContext, initializing the engine if it ...">Start(SynchronizationContext)</a> is called and remains <code>true</code> until <a class="el" href="#ac7d30da86dbc3b9533d5753330e4b87f" title="Stops the Engine main loop and halts all ongoing processing.">Stop</a> is invoked or the engine is disposed. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00838">838</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00807">807</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -933,7 +869,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>An ILogger&lt;TCategoryName&gt; instance configured for the <a class="el" href="classGondwana_1_1Engine.html" title="Represents the core game engine singleton responsible for managing the main update loop,...">Engine</a> type.</p>
 <p>This logger is used internally by the engine to report initialization status, errors, warnings, and other runtime information. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00055">55</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00054">54</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -961,7 +897,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>An <a class="el" href="classGondwana_1_1EngineManagers.html" title="Provides discoverable access to independent subsystem singletons. This facade owns no registry state ...">EngineManagers</a> instance providing access to all engine resource managers.</p>
 <p>This property provides centralized access to subsystem managers responsible for loading and managing various types of game resources. Use the nested properties to access specific managers such as <a class="el" href="classGondwana_1_1EngineManagers.html#a4d78547eee177a9fee947d75f697de19" title="Gets the audio resource manager for loading and managing audio assets.">EngineManagers.AudioResources</a>, <a class="el" href="classGondwana_1_1EngineManagers.html#a2e0289b5d68de18132f152f0b666cdc8" title="Gets the SVG resource manager for loading and managing SVG assets.">EngineManagers.SvgResources</a>, <a class="el" href="classGondwana_1_1EngineManagers.html#a151b6ca4a77c51657bf3922d1fa1af61" title="Gets the sprite manager for managing sprite assets and rendering.">EngineManagers.Sprites</a>, <a class="el" href="classGondwana_1_1EngineManagers.html#a3730f4d935be727011143afa01eaf815" title="Gets the font manager for loading and managing font resources.">EngineManagers.Fonts</a>, <a class="el" href="classGondwana_1_1EngineManagers.html#a017184c71f7eddfee0e41f43a2092fd1" title="Gets the tilesheet registry for managing tilesheet resources.">EngineManagers.Tilesheets</a>, and <a class="el" href="classGondwana_1_1EngineManagers.html#a2247561795df59bb5d4697f8596e8d3d" title="Gets the direct drawing manager for immediate-mode rendering operations.">EngineManagers.DirectDrawings</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00946">946</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00876">876</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -985,10 +921,10 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 </table>
 </div><div class="memdoc">
 
-<p>Opt-in runtime CPU measurements and bounded history, independent of CPS notifications. </p>
+<p>Opt-in runtime CPU measurements and bounded history. </p>
 <p>Each consumer owns a disposable collection request. Queries return detached data.</p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00237">237</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00212">212</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -1014,7 +950,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 
 <p>Gets the native content serializers. Access does not initialize or own runtime resources. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00949">949</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00879">879</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -1042,7 +978,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>The elapsed time in seconds as a floating-point value.</p>
 <p>This value is derived from <a class="el" href="#a1f43c5236ee7f4625e54bb4098a05353" title="Gets the total number of high-resolution timer ticks that have elapsed since the engine started.">TotalTicksEngineRunning</a> and provides a convenient measure of total runtime duration. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00858">858</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00827">827</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -1070,7 +1006,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>The elapsed ticks as measured by HighResTimer.</p>
 <p>This value represents elapsed time in the native resolution of the high-resolution timer. Use <a class="el" href="#aff8192ad9f289084c19ebbf7ba1d743b" title="Gets the total number of seconds that have elapsed since the engine started.">TotalSecondsEngineRunning</a> for a time value in seconds. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00848">848</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00817">817</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -1098,7 +1034,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>An <a class="el" href="interfaceGondwana_1_1IUiDispatcher.html" title="Defines a contract for dispatching actions to the UI thread in a thread-safe manner....">IUiDispatcher</a> instance if the engine was started with a valid SynchronizationContext; otherwise, <code>null</code>. </p>
 <p>This dispatcher is established when <a class="el" href="#a1602914b099f6a520a4ec9a9b6be0792" title="Starts the Engine main loop using the provided SynchronizationContext, initializing the engine if it ...">Start(SynchronizationContext)</a> is called and is used to post events and operations that must execute on the UI thread. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00797">797</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00766">766</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -1126,7 +1062,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>A <a class="el" href="classGondwana_1_1TypedValueBag.html" title="A flexible, strongly-typed value container intended for runtime-attached metadata and ephemeral engin...">TypedValueBag</a> accessed through typed keys.</p>
 <p>Values are not automatically persisted. Applications own their save data and persistence policy. The bag is cleared when managed engine disposal completes. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00907">907</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00837">837</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -1146,7 +1082,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>Occurs immediately after DoBackgroundTasks(long) has completed. </p>
 <p>Use this event to perform custom actions or monitoring after all background updates (timers, input, animations, surface refreshes, etc.) have been processed. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00169">169</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00162">162</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -1165,7 +1101,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>Occurs immediately after DoForegroundTasks(long) completes within each engine cycle. </p>
 <p>Use this event to perform logic that depends on a completed render frame, such as post-render effects, profiling, or scheduling background jobs. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00191">191</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00184">184</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -1184,7 +1120,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>Occurs immediately before DoBackgroundTasks(long) executes within each engine cycle. </p>
 <p>Use this event to inject custom background logic such as diagnostics, AI updates, or subsystem polling prior to the engine's own background operations. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00158">158</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00151">151</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -1203,27 +1139,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>Occurs immediately before DoForegroundTasks(long) executes within each engine cycle. </p>
 <p>Use this event to perform per-frame setup tasks prior to rendering or to update game state that must occur before foreground drawing. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00180">180</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
-
-</div>
-</div>
-<a id="a587a18579b91b31848634e1586e38127" name="a587a18579b91b31848634e1586e38127"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a587a18579b91b31848634e1586e38127">&#9670;&#160;</a></span>CPSCalculated</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">Action&lt;<a class="el" href="classGondwana_1_1CyclesPerSecondCalculatedEventArgs.html">CyclesPerSecondCalculatedEventArgs</a>&gt;? Gondwana.Engine.CPSCalculated</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Occurs whenever cycles-per-second (CPS) and frames-per-second (FPS) metrics are calculated. </p>
-<p>Raised at a regular interval defined by <a class="el" href="classGondwana_1_1Configuration_1_1EngineConfiguration.html#ac855c43adbb76108ebf60b3a4e607f37" title="Total number of seconds between legacy Cycles Per Second (CPS) calculations. Default is 1....">EngineConfiguration.SamplingTimeForCPS</a>. Provides a snapshot of gross and net cycle rates, total elapsed time, and sample interval through a <a class="el" href="classGondwana_1_1CyclesPerSecondCalculatedEventArgs.html" title="Provides the compatibility payload for legacy cycles-per-second (CPS) performance notifications....">CyclesPerSecondCalculatedEventArgs</a> payload. </p>
-<p>This event is posted to the UI thread when a <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a concrete implementation of IUiDispatcher for dispatching actions to the UI thread using a ...">UiDispatcher</a> is available. </p>
-
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00209">209</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00173">173</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -1242,7 +1158,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>Raised after the engine has completed explicit disposal. </p>
 <p>Fired only when <a class="el" href="#a747162c754167416264068b5b834114f" title="Releases all resources used by the Engine and stops all subsystems.">Dispose()</a> is called (never from the finalizer). Indicates all managed cleanup has completed and <a class="el" href="#aab46d0dc7d179dc508a5bc35460fa61f" title="Gets a value indicating whether the engine has been disposed.">IsDisposed</a> is <code>true</code>. If a <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a concrete implementation of IUiDispatcher for dispatching actions to the UI thread using a ...">UiDispatcher</a> is available, this event is posted to the UI thread. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00229">229</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00204">204</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -1261,7 +1177,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>Raised when <a class="el" href="#a747162c754167416264068b5b834114f" title="Releases all resources used by the Engine and stops all subsystems.">Dispose()</a> begins the explicit disposal sequence. </p>
 <p>Fired only when <a class="el" href="#a747162c754167416264068b5b834114f" title="Releases all resources used by the Engine and stops all subsystems.">Dispose()</a> is called (never from the finalizer). Handlers run before managed cleanup while engine state is still readable. If a <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a concrete implementation of IUiDispatcher for dispatching actions to the UI thread using a ...">UiDispatcher</a> is available, this event is posted to the UI thread. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00219">219</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00194">194</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -1281,7 +1197,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>This event is raised at the end of <a class="el" href="#a08989e24f246c1fd799f09adba783e08" title="Performs one-time or on-demand initialization of the Engine instance, loading configuration and input...">Initialize</a>, every time the method is called. It signifies that the engine and its subsystems are fully active and ready for runtime operations. </p>
 <p>If a <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a concrete implementation of IUiDispatcher for dispatching actions to the UI thread using a ...">UiDispatcher</a> is available, this event is posted to the UI thread; otherwise, it executes on the calling thread. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00134">134</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00127">127</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -1302,7 +1218,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>Use this event for post-initialization logic that depends on fully loaded engine settings but precedes runtime activation. </p>
 <p>If a <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a concrete implementation of IUiDispatcher for dispatching actions to the UI thread using a ...">UiDispatcher</a> is available, this event is posted to the UI thread; otherwise, it executes on the calling thread. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00119">119</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00112">112</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -1322,7 +1238,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>This event is raised once per engine lifetime, the first time <a class="el" href="#a08989e24f246c1fd799f09adba783e08" title="Performs one-time or on-demand initialization of the Engine instance, loading configuration and input...">Initialize</a> is called. It provides an early hook for systems that must perform setup prior to configuration loading or input subsystem initialization. </p>
 <p>If a <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a concrete implementation of IUiDispatcher for dispatching actions to the UI thread using a ...">UiDispatcher</a> is available, this event is posted to the UI thread; otherwise, it executes on the calling thread. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00099">99</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00092">92</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
@@ -1341,7 +1257,7 @@ The <a class="el" href="classGondwana_1_1UiDispatcher.html" title="Provides a co
 <p>Occurs once at the start of each simulation cycle, after scheduled gamepad hardware polling and before plugin pre-cycle hooks and background tasks. </p>
 <p>The argument is the simulation delta in seconds: elapsed cycle time in the desktop loop, or the fixed-step duration in timer-driven mode. A timer-driven tick may raise this event zero or more times, independently of rendering. Handlers run synchronously on the engine thread or the thread calling <a class="el" href="#a00078dddd49aef40c79cbbf1493da5f4" title="Advances the timer-driven engine by one externally presented frame.">Tick</a> in timer-driven mode. Use this event for time-based gameplay updates; input poller events occur later in the background phase. </p>
 
-<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00147">147</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
+<p class="definition">Definition at line <a class="el" href="Engine_8cs_source.html#l00140">140</a> of file <a class="el" href="Engine_8cs_source.html">Engine.cs</a>.</p>
 
 </div>
 </div>
