@@ -47,6 +47,13 @@
         <DefineConstants>$(DefineConstants);GONDWANA_PACK_HOST</DefineConstants>
     </PropertyGroup>
 
+    <Target Name="ValidateGondwanaPacks" BeforeTargets="StageAssetPacks"
+            Condition="'$(GondwanaValidatePacks)' == 'true' and '$(DesignTimeBuild)' != 'true'">
+        <!-- Run the installed CLI from the host directory. Only its exit code determines success. -->
+        <Exec Command="gondwana packs validate --project .."
+              StandardOutputImportance="High" IgnoreStandardErrorWarningFormat="true" />
+    </Target>
+
     <Target Name="StageAssetPacks" BeforeTargets="PrepareForBuild;ComputeFilesToPublish">
         <Error Condition="!Exists('../Shared/assets/packs.json')" Text="Missing Shared/assets/packs.json. List the GAF files to load at startup." />
         <ReadGondwanaPackPaths Inventory="../Shared/assets/packs.json">

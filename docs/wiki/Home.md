@@ -529,7 +529,7 @@ gondwana run blazor
 
 `MyGame.sln` now contains three projects. `Avalonia/` and `Blazor/` both use the code in `Shared/` and the starter scene in `Shared/assets/MyGame.gaf`. Open the archive in [[Gondwana Studio]], edit `Main.gscn`, save and rebuild. Use `gondwana run` to start the desktop host.
 
-See the [[Gondwana CLI Cheatsheet]] for project selection, package management, content checks and publishing.
+Follow the [[Asset Pipeline]] to package, validate and ship game assets. See the [[Gondwana CLI Cheatsheet]] for project selection, package management, content checks and publishing.
 
 
 ### Studio and Desktop Authoring Tools

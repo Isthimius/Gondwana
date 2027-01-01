@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Xml.Linq;
 using Gondwana.Cli.Commands.Assets;
 using Gondwana.Cli.Commands.Tilesheets;
+using Gondwana.Tooling.Assets;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
@@ -329,7 +330,7 @@ internal sealed class CheckCommand : Command<CheckCommand.Settings>
         {
             var projects = ProjectCommand.LoadAll(settings.Project);
             AnsiConsole.MarkupLine("[bold]Gondwana Project Check[/]");
-            var result = Print(InspectProjects(projects));
+            var result = Print(InspectProjects(projects, cancellationToken));
 
             if (!settings.Fix)
                 return result;
@@ -356,7 +357,7 @@ internal sealed class CheckCommand : Command<CheckCommand.Settings>
             }
 
             AnsiConsole.WriteLine("Re-checking...");
-            return Print(InspectProjects(ProjectCommand.LoadAll(settings.Project)));
+            return Print(InspectProjects(ProjectCommand.LoadAll(settings.Project), cancellationToken));
         }
         catch (Exception ex)
         {
@@ -364,9 +365,26 @@ internal sealed class CheckCommand : Command<CheckCommand.Settings>
         }
     }
 
-    private static List<ProjectDiagnostic> InspectProjects(ProjectPackages[] projects)
+    private static List<ProjectDiagnostic> InspectProjects(ProjectPackages[] projects, CancellationToken cancellation)
     {
         var results = projects.SelectMany(ProjectHealth.Inspect).ToList();
+
+        // All hosts share one startup list. Older projects may have neither file.
+        var game = GameSolution.FromSelection(projects[0].Path);
+
+        if (game is not null && (File.Exists(game.PackInventoryPath) ||
+                                 File.Exists(Path.Combine(game.Root, "Shared", "AssetPacks.targets"))))
+        {
+            var report = AssetPackValidator.ValidateInventory(game.PackInventoryPath, cancellation);
+
+            foreach (var issue in report.Diagnostics)
+                results.Add(new("Startup packs", issue.IsWarning ? "Warning" : "Fail",
+                    $"[{issue.Code}] {issue.Source} - {issue.Message}"));
+
+            if (report.IsValid)
+                results.Add(new("Startup packs", "OK", $"Validated {report.LoadOrder.Count} archive(s) in packs.json order."));
+        }
+
         var versions = projects.SelectMany(project => project.Packages)
             .Select(ProjectHealth.ComparableVersion)
             .Where(ProjectPackages.ExactVersion)

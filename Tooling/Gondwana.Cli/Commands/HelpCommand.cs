@@ -37,6 +37,7 @@ internal sealed class HelpCommand : Command
 
         table.AddRow("[cyan]gondwana packs find <directory>[/]", "Find local GAF files.");
         table.AddRow("[cyan]gondwana packs list[/]", "Show startup order and local edits to CLI installs.");
+        table.AddRow("[cyan]gondwana packs validate [[--json]][/]", "Check dependencies and duplicate keys in packs.json order.");
         table.AddRow("[cyan]gondwana packs install|update <file>[/]", "Preview a project change. Add --commit to apply.");
         table.AddRow("[cyan]gondwana packs remove <filename>[/]", "Preview a removal. Add --commit to apply.");
 

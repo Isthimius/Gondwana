@@ -17,6 +17,11 @@ The CLI copies Towers.gaf into packs/ and inserts it before __GameName__.gaf.
 It records sha256 for its own copies so update and remove can detect edits.
 Keep packs.json and the listed files together in source control.
 
+After manual edits, run gondwana packs validate from the game directory.
+To check dependencies and duplicate keys during a build, put the matching
+Gondwana CLI on PATH and run dotnet build -p:GondwanaValidatePacks=true.
+Ordinary builds do not require the CLI.
+
 A normal build copies packs.json and stages the listed GAFs. To test a
 desktop build directly, change the files in its output assets folder and
 restart the game. A later build can overwrite output-only changes.

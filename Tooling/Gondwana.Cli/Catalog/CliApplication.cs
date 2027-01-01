@@ -41,7 +41,7 @@ internal static class CliApplication
             .WithEffect("readOnly", studioAllowed: true);
 
         root.AddCommand<CheckCommand>("check")
-            .WithDescription("Validate a Gondwana project's packages, resources, and configuration.")
+            .WithDescription("Validate a Gondwana project's packages, startup assets, resources, and configuration.")
             .WithEffect("conditional", studioAllowed: false, "--fix", true)
             .WithHint("--project", "file-or-directory", extensions: [".csproj"]);
 
@@ -74,6 +74,11 @@ internal static class CliApplication
                     .WithHint("directory", "directory");
                 branch.AddCommand<ListPacksCommand>("list")
                     .WithDescription("List GAFs in startup order and show local edits to CLI installs.")
+                    .WithEffect("readOnly", studioAllowed: true)
+                    .WithHint("--project", "file-or-directory", extensions: [".csproj", ".sln"]);
+                branch.AddCommand<ValidatePacksCommand>("validate")
+                    .WithDescription("Check dependencies and duplicate keys in packs.json startup order.")
+                    .WithExample("packs", "validate", "--json")
                     .WithEffect("readOnly", studioAllowed: true)
                     .WithHint("--project", "file-or-directory", extensions: [".csproj", ".sln"]);
 

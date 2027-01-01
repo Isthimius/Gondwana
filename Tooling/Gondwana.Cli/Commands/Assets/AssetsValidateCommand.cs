@@ -78,21 +78,23 @@ internal sealed class AssetsValidateCommand : Command<AssetsValidateCommand.Sett
             credentials: path => credentials.TryGetValue(path, out var password) ? password : settings.Password,
             cancellation: cancellation);
 
-        if (settings.Json)
-            Console.WriteLine(JsonSerializer.Serialize(report, JsonOptions));
-        else
-            PrintPackReport(report);
-
-        return report.IsValid ? 0 : 1;
+        return WritePackReport(report, settings.Json, "Asset pack validated.");
     }
 
-    private static void PrintPackReport(AssetPackReport report)
+    internal static int WritePackReport(AssetPackReport report, bool json, string success)
     {
-        foreach (var issue in report.Diagnostics)
-            AnsiConsole.WriteLine($"{(issue.IsWarning ? "Warning" : "Error")} [{issue.Code}] {issue.Source} - {issue.Message}");
+        if (json)
+            Console.WriteLine(JsonSerializer.Serialize(report, JsonOptions));
+        else
+        {
+            foreach (var issue in report.Diagnostics)
+                AnsiConsole.WriteLine($"{(issue.IsWarning ? "Warning" : "Error")} [{issue.Code}] {issue.Source} - {issue.Message}");
 
-        if (report.IsValid)
-            AnsiConsole.WriteLine("OK: Asset pack validated.");
+            if (report.IsValid)
+                AnsiConsole.WriteLine($"OK: {success}");
+        }
+
+        return report.IsValid ? 0 : 1;
     }
 }
 

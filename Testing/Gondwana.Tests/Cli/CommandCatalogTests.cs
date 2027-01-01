@@ -25,7 +25,7 @@ public sealed class CommandCatalogTests
         Assert.Equal(1, document.SchemaVersion);
         Assert.False(string.IsNullOrWhiteSpace(document.CliVersion));
         Assert.Equal(13, document.Groups.Count);
-        Assert.Equal(58, document.Commands.Count);
+        Assert.Equal(59, document.Commands.Count);
         Assert.Equal(document.Commands.Count, document.Commands.Select(c => c.Name).Distinct().Count());
         Assert.All(document.Commands, c => Assert.False(string.IsNullOrWhiteSpace(c.Description)));
         Assert.All(document.Commands, c => Assert.NotEqual("unknown", c.Effect));
@@ -58,6 +58,10 @@ public sealed class CommandCatalogTests
         Assert.True(validate.Options.Single(option => option.Name == "--password").Sensitive);
         Assert.False(validate.Options.Single(option => option.Name == "--pack").TakesValue);
         Assert.False(validate.Options.Single(option => option.Name == "--json").TakesValue);
+        var startup = commands.Single(command => command.Name == "packs validate");
+        Assert.Equal("readOnly", startup.Effect);
+        Assert.False(startup.Options.Single(option => option.Name == "--json").TakesValue);
+        Assert.Contains(".sln", startup.Options.Single(option => option.Name == "--project").Extensions);
         Assert.DoesNotContain(commands.Single(command => command.Name == "assets inspect").Options,
             option => option.Name == "--pack");
     }
@@ -105,7 +109,7 @@ public sealed class CommandCatalogTests
     public void StudioEligibilityIsExplicitAndAliasesAgree()
     {
         var commands = ReadCatalog().Commands;
-        string[] allowed = ["commands", "help", "info", "pack", "packs list", "packs find",
+        string[] allowed = ["commands", "help", "info", "pack", "packs list", "packs find", "packs validate",
             "assets import", "assets replace", "assets references", "assets diagnostics",
             "assets move", "assets delete", "assets pack", "assets list", "assets inspect",
             "assets unpack", "assets extract", "assets validate", "assets generate-keys",
@@ -212,7 +216,7 @@ public sealed class CommandCatalogTests
         using var json = JsonDocument.Parse(await stdout);
         Assert.Equal(1, json.RootElement.GetProperty("schemaVersion").GetInt32());
         var commands = json.RootElement.GetProperty("commands");
-        Assert.Equal(58, commands.GetArrayLength());
+        Assert.Equal(59, commands.GetArrayLength());
         Assert.All(commands.EnumerateArray(), command => Assert.True(command.GetProperty("studioAllowed").ValueKind is JsonValueKind.True or JsonValueKind.False));
         Assert.Equal(13, json.RootElement.GetProperty("groups").GetArrayLength());
     }

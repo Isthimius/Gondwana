@@ -53,6 +53,30 @@ public static class AssetPackValidator
 
     private sealed record EditorInput(AssetsFile? Draft, bool FollowExternal = false);
 
+    /// <summary>Checks exactly the startup archives listed in packs.json, in the order the host loads them.</summary>
+    public static AssetPackReport ValidateInventory(string inventoryPath, CancellationToken cancellation = default)
+    {
+        cancellation.ThrowIfCancellationRequested();
+        var path = Path.GetFullPath(inventoryPath);
+        AssetPackInventory inventory;
+
+        try
+        {
+            DefinitionReferenceDiscovery.CheckPath(path);
+            using var stream = File.OpenRead(path);
+            inventory = AssetPackInventory.Read(stream);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            return new([], [new("pack.inventory", path, ex.Message)]);
+        }
+
+        // The game archive itself is optional. A provider must precede its consumers.
+        var directory = Path.GetDirectoryName(path)!;
+        var paths = inventory.Packs.Select(pack => Path.GetFullPath(pack.RelativePath, directory));
+        return Inspect(paths, null, null, cancellation);
+    }
+
     /// <summary>Checks the selected archives in load order, followed by the game.</summary>
     public static AssetPackReport ValidateGame(
         string gamePath,

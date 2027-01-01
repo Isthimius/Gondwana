@@ -255,6 +255,22 @@ public sealed class ProjectDevelopmentTests : IDisposable
 
     private string PackTargetsPath => Path.Combine(root, "Shared", "AssetPacks.targets");
 
+    [Fact]
+    public void GameRoot_UpgradeStillTrustsTheOriginalStagingOnlyTemplate()
+    {
+        var game = CreatePackGame("Avalonia");
+        var template = File.ReadAllText(PackTargetsPath);
+        int start = template.IndexOf("    <Target Name=\"ValidateGondwanaPacks\"", StringComparison.Ordinal);
+        int end = template.IndexOf("    <Target Name=\"StageAssetPacks\"", StringComparison.Ordinal);
+        var original = template.Remove(start, end - start);
+        File.WriteAllText(PackTargetsPath, original, new UTF8Encoding(true));
+
+        Assert.Equal(0, Run("upgrade", "-p", root, "--version", "2.8.0"));
+        Assert.Equal(original, File.ReadAllText(PackTargetsPath));
+        File.AppendAllText(PackTargetsPath, "<!-- user edit -->");
+        Assert.False(TemplatePackImport.HasTrustedTargets(game.ProjectPath("Avalonia")));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

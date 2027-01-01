@@ -1,5 +1,7 @@
 Gondwana asset files provide a simple way to bundle game resources into a single container instead of distributing every image, sound, definition, and other resource as a separate loose file.
 
+Follow the [Asset Pipeline](Asset-Pipeline) to edit a game archive, share a pack between games, validate `packs.json` and publish the result.
+
 ## Physical content and operations
 
 A loose file is one physical resource. A GAF/ZIP is a typed container whose entry identity combines `AssetTypes` and the entry name. A native definition entry or loose definition file is a document containing one or more logical members: GTS `Name`, GSCN `ID`, or GANI/GSPR/GSND/GVID `Key`. Renaming a file or entry does not rename those members. A selector such as `AnimationKey` chooses a member, not a filename.

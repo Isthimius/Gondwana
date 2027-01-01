@@ -10,6 +10,7 @@ internal sealed record GameSolution(string Root, string Name)
 
     internal string SolutionPath => Path.Combine(Root, $"{Name}.sln");
     internal string SharedProject => ProjectPath("Shared");
+    internal string PackInventoryPath => Path.Combine(Root, "Shared", "assets", Gondwana.Assets.AssetPackInventory.FileName);
     internal IEnumerable<string> Hosts => Platforms.Select(ProjectPath).Where(File.Exists);
     internal IEnumerable<string> Projects => Hosts.Prepend(SharedProject);
 
@@ -25,6 +26,25 @@ internal sealed record GameSolution(string Root, string Name)
                reference.Replace('\\', '/').Equals(
                    $"../Shared/{Path.ChangeExtension(host, "Shared")}.csproj",
                    StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Resolve the same game from its solution, Shared project or any one of its hosts.
+    internal static GameSolution? FromSelection(string? project)
+    {
+        var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(project ?? Directory.GetCurrentDirectory()));
+        var isFile = File.Exists(path);
+        var directory = isFile ? Path.GetDirectoryName(path)! : path;
+        var game = Find(directory) ?? Find(Path.GetDirectoryName(directory) ?? directory);
+        var comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
+        if (game is null)
+            return null;
+
+        var selected = isFile
+            ? comparer.Equals(path, game.SolutionPath) || game.Projects.Contains(path, comparer)
+            : comparer.Equals(directory, game.Root) || game.Projects.Any(file => comparer.Equals(Path.GetDirectoryName(file), directory));
+
+        return selected ? game : null;
     }
 
     internal static GameSolution? Find(string? directory)
