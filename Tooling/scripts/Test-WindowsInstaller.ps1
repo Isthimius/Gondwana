@@ -209,6 +209,11 @@ try {
             [IO.File]::WriteAllText($file, $userData[$file])
         }
     }
+    # A new install does not own a PDB even when 2.8.0 shipped that filename.
+    $customSymbols = Join-Path $assetsDir 'Gondwana.pdb'
+    $userData[$customSymbols] = 'User symbols'
+    [IO.File]::WriteAllText($customSymbols, $userData[$customSymbols])
+
     # Simulate a file shipped only in the previous release.
     $retired = 'Gondwana.Tooling.Studio.Assets.WinForms\retired.dll'
     [IO.File]::WriteAllText((Join-Path $app $retired), 'Previous release')
@@ -218,8 +223,12 @@ try {
 
     # Model the first 2.8.0 installer, which did not record a file list.
     Remove-Item -LiteralPath $inventory
+    Set-ItemProperty -LiteralPath $uninstallKey -Name DisplayVersion -Value '2.8.0'
+    $legacySymbols = Join-Path $viewerDir 'Gondwana.pdb'
+    [IO.File]::WriteAllText($legacySymbols, 'Shipped in 2.8.0')
     # /COMPONENTS selects Custom. Restore both tasks to exercise uninstall cleanup too.
     Invoke-Setup $installer 'studio-only' @('/SP-', '/COMPONENTS=studio', '/TASKS=associations,desktopicon')
+    Assert-Absent $legacySymbols
     Assert-Selection -Editors $false -SceneViewer $false -ShellTasks $true
 } finally {
     if (Test-Path -LiteralPath $uninstaller) {

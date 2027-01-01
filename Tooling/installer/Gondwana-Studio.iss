@@ -66,6 +66,8 @@ Name: "desktopicon"; Description: "Create a desktop shortcut for Gondwana Studio
 [Files]
 ; Keep the previous inventory until component cleanup succeeds. The temporary
 ; copy is the fallback for the original 2.8.0 installer, which had no inventory.
+; Only the names of the optional PDBs from release job 164139464127 are needed.
+Source: "Gondwana-Studio-2.8.0.symbols"; DestDir: "{tmp}"; Flags: deleteafterinstall
 Source: "{#OutputDir}\Gondwana-Studio.files"; DestDir: "{tmp}"; Flags: deleteafterinstall; AfterInstall: RemoveDeselected
 Source: "{#OutputDir}\Gondwana-Studio.files"; DestDir: "{app}"; Flags: ignoreversion
 
@@ -169,8 +171,8 @@ end;
 procedure RemoveDeselected;
 var
   RemoveViewer, RemoveEditors: Boolean;
-  PreviousFiles: TStringList;
-  Inventory: String;
+  PreviousFiles, LegacySymbols: TStringList;
+  Inventory, PreviousVersion: String;
 begin
   RemoveViewer := HadOption('Components', 'viewer') and not WizardIsComponentSelected('viewer');
   RemoveEditors := HadOption('Components', 'editors') and not WizardIsComponentSelected('editors');
@@ -180,9 +182,24 @@ begin
   PreviousFiles := TStringList.Create;
   try
     Inventory := ExpandConstant('{app}\Gondwana-Studio.files');
-    if not FileExists(Inventory) then
-      Inventory := ExpandConstant('{tmp}\Gondwana-Studio.files');
-    PreviousFiles.LoadFromFile(Inventory);
+    if FileExists(Inventory) then
+      PreviousFiles.LoadFromFile(Inventory)
+    else
+    begin
+      PreviousFiles.LoadFromFile(ExpandConstant('{tmp}\Gondwana-Studio.files'));
+      { New installs never own symbols, even if a user adds one with a legacy name. }
+      if RegQueryStringValue(HKCU, UninstallKey, 'DisplayVersion', PreviousVersion) and
+         (PreviousVersion = '2.8.0') then
+      begin
+        LegacySymbols := TStringList.Create;
+        try
+          LegacySymbols.LoadFromFile(ExpandConstant('{tmp}\Gondwana-Studio-2.8.0.symbols'));
+          PreviousFiles.AddStrings(LegacySymbols);
+        finally
+          LegacySymbols.Free;
+        end;
+      end;
+    end;
     PreviousFiles.Sorted := True;
     if RemoveViewer then
       RemoveHost('{#Viewer}', PreviousFiles);
