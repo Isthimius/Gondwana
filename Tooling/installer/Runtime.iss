@@ -40,13 +40,13 @@ begin
       SetLength(Header, 4096);
       if Stream.Read(Header, 4096) <> 4096 then
         Exit;
-      if (Copy(Header, 1, 2) <> 'MZ') or (Integer(Header[63]) <> 0) or (Integer(Header[64]) <> 0) then
+      if (Copy(Header, 1, 2) <> 'MZ') or (Byte(Header[63]) <> 0) or (Byte(Header[64]) <> 0) then
         Exit;
-      Offset := Integer(Header[61]) + 256 * Integer(Header[62]);
+      Offset := Byte(Header[61]) + 256 * Byte(Header[62]);
       if (Offset < 64) or (Offset + 6 > Length(Header)) then
         Exit;
       Result := (Copy(Header, Offset + 1, 4) = 'PE'#0#0) and
-        (Integer(Header[Offset + 5]) = $64) and (Integer(Header[Offset + 6]) = $86);
+        (Byte(Header[Offset + 5]) = $64) and (Byte(Header[Offset + 6]) = $86);
     finally
       Stream.Free;
     end;
