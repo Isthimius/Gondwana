@@ -66,7 +66,7 @@ Commands that accept `-p` or `--project` also accept a specific project file or 
 | [`gondwana check`](#-gondwana-check) | Validate a Gondwana project's packages, resources, and configuration. |
 | [`gondwana upgrade`](#-gondwana-upgrade) | Upgrade the Gondwana package family referenced by a project. |
 | [`gondwana add <platform or feature>`](#-gondwana-add) | Add a host to a generated solution or a feature package to a project. |
-| [`gondwana packs <subcommand>`](#-gondwana-packs) | Find, list, install, update and remove project-local asset packs. |
+| [`gondwana packs <subcommand>`](#-gondwana-packs) | Find, list, validate, install, update and remove project-local asset packs. |
 | [`gondwana info`](#-gondwana-info) | Show information about the Gondwana project in the current directory. |
 | [`gondwana assets <subcommand>`](#-gondwana-assets) | Pack, inspect, edit, validate and unpack bundles. Check references and generate keys. |
 | [`gondwana import <subcommand>`](#-gondwana-import) | Analyze and convert external assets using shared import providers. |
@@ -168,8 +168,11 @@ The report includes:
 - missing literal project, content, and resource references
 - browser-specific package and configuration warnings
 - asset bundles and loose `.gts` files found below the project directory
+- dependencies and key collisions in the game's `Shared/assets/packs.json` startup order
 
-Asset discovery excludes `bin`, `obj`, `.git`, `.vs`, `node_modules`, and directory links. Protected bundles produce a warning and should be checked separately with `gondwana assets validate --password`.
+Asset discovery excludes `bin`, `obj`, `.git`, `.vs`, `node_modules`, and directory links. Protected bundles found during discovery produce a warning and should be checked separately with `gondwana assets validate --password`. The generated startup loader requires unencrypted GAFs.
+
+If the game has `Shared/AssetPacks.targets`, a missing `Shared/assets/packs.json` fails `check`. Older projects without either file retain their existing checks.
 
 `check --fix` is deliberately conservative. It never downgrades a reference, chooses a release track, adds optional hosting, or rewrites source code. If the project has no unambiguous stable core version to use, run `gondwana upgrade --version <version>` or edit the project manually.
 
@@ -280,6 +283,8 @@ gondwana packs find ../Packs
 gondwana packs install ../Packs/siege.gaf
 gondwana packs install ../Packs/siege.gaf --commit
 gondwana packs list
+gondwana packs validate
+gondwana packs validate --json
 gondwana packs update ../New/siege.gaf
 gondwana packs remove siege.gaf
 ```
@@ -298,6 +303,18 @@ WinForms, Avalonia and Blazor templates generate the same startup list,
 The host loads exactly the listed GAFs in order. Paths are relative to
 `Shared/assets/`. Use a bare filename such as `MyGame.gaf` or a path such as
 `packs/siege.gaf`. List each GAF before those that use its assets.
+
+Run `gondwana packs validate` after editing the startup list or a GAF. This
+read-only check requires `packs.json` and uses exactly the listed archives,
+including manual entries. An empty `packs` array is valid. The command checks
+dependencies and duplicate keys without selecting a starting scene.
+`--json` prints `isValid`, `loadOrder` and `diagnostics`. Errors return exit code
+`1` and warnings alone return `0`. Use `gondwana assets validate <file> --pack`
+to check whether a single archive can stand alone.
+
+With the current templates and CLI, use `dotnet build -p:GondwanaValidatePacks=true`
+to fail the build on startup validation errors. This check is off by default.
+See [Asset Pipeline](Asset-Pipeline) for a two-archive example.
 
 `install`, `update` and `remove` preview changes by default. Add `--commit` to
 apply them. In the example above, installing `siege.gaf` does three things.

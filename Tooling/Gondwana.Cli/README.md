@@ -86,6 +86,8 @@ gondwana packs find ../Packs
 gondwana packs install ../Packs/siege.gaf
 gondwana packs install ../Packs/siege.gaf --commit
 gondwana packs list
+gondwana packs validate
+gondwana packs validate --json
 gondwana packs update ../New/siege.gaf
 gondwana packs remove siege.gaf
 ```
@@ -104,6 +106,18 @@ WinForms, Avalonia and Blazor templates generate the same startup list,
 The host loads exactly the listed GAFs in order. Paths are relative to
 `Shared/assets/`. Use a bare filename such as `MyGame.gaf` or a path such as
 `packs/siege.gaf`. List each GAF before those that use its assets.
+
+Run `gondwana packs validate` after editing a GAF or the list by hand. It checks
+only the listed archives, in order, without registering assets or changing files.
+A scene can use a template from an earlier GAF. A missing template or duplicate
+key fails validation. An empty list is valid. The game chooses its own starting
+scene. Use `--json` for `isValid`, `loadOrder` and `diagnostics` in CI.
+Errors return exit code 1 and warnings alone return 0.
+
+With the current templates and `gondwana` on `PATH`, you can opt into the same
+check during build or publish with `-p:GondwanaValidatePacks=true`.
+See the [asset pipeline guide](https://github.com/Isthimius/Gondwana/wiki/Asset-Pipeline)
+for an example using two archives.
 
 `install`, `update` and `remove` preview changes by default. Add `--commit` to
 apply them. In the example above, installing `siege.gaf` does three things.
@@ -141,12 +155,16 @@ gondwana add hosting --project Avalonia
 `check` reports project name, locally declared frameworks, detected platform,
 Gondwana package and project references, version mismatches, optional hosting,
 missing literal file references, browser configuration, asset bundles, and `.gts`
-files. It excludes `bin`, `obj`, `.git`, `.vs`, `node_modules`, and directory links
+files. In generated games it also checks the shared startup order once, even
+when you select an individual host. A missing `packs.json` fails the check if
+`Shared/AssetPacks.targets` is present. Older projects without either file
+keep their existing behavior. The asset scan excludes `bin`, `obj`, `.git`, `.vs`, `node_modules`, and directory links
 from asset discovery. Failures return exit code 1; warnings alone return 0.
 Unreadable scan directories or entries produce warnings; other directories are still scanned.
 Conditional/imported settings and potentially build-generated resources are not
-treated as definite errors. Protected bundles produce a warning; inspect them with
-`assets validate --password` separately.
+treated as definite errors. The asset scan warns about protected bundles.
+Inspect them with `assets validate --password` separately. Generated hosts
+require unencrypted startup GAFs.
 
 `check --fix` aligns older Gondwana package references to the project's explicitly
 declared stable **Gondwana core** version when no Gondwana reference is newer.

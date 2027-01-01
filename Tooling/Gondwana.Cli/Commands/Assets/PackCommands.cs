@@ -71,19 +71,42 @@ internal sealed class ListPacksCommand : Command<ProjectSettings>
         }
     }
 
+    internal static GameSolution SelectGame(string? project) =>
+        GameSolution.FromSelection(project)
+        ?? throw new ArgumentException("Select a generated game solution, its directory or a project with --project.");
+
     internal static AssetPackProject Open(string? project, CancellationToken cancellation)
     {
-        var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(project ?? Directory.GetCurrentDirectory()));
-        var directory = File.Exists(path) ? Path.GetDirectoryName(path)! : path;
-        var game = GameSolution.Find(directory) ?? GameSolution.Find(Path.GetDirectoryName(directory) ?? directory);
-
-        var comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
-
-        if (game is null || (File.Exists(path) && !comparer.Equals(path, game.SolutionPath) && !game.Projects.Contains(path, comparer)) ||
-            (!File.Exists(path) && !comparer.Equals(directory, game.Root) && !game.Projects.Any(file => comparer.Equals(Path.GetDirectoryName(file), directory))))
-            throw new ArgumentException("Select a generated game solution, its directory or a project with --project.");
-
+        var game = SelectGame(project);
         return new(Path.Combine(game.Root, "Shared", "assets", game.Name + ".gaf"), cancellation);
+    }
+}
+
+internal sealed class ValidatePacksCommand : Command<ValidatePacksCommand.Settings>
+{
+    public sealed class Settings : ProjectSettings
+    {
+        [CommandOption("--json")]
+        [Description("Print the startup load order and diagnostics as JSON.")]
+        public bool Json { get; init; }
+    }
+
+    public override int Execute(CommandContext context, Settings settings, CancellationToken cancellationToken)
+    {
+        AssetPackReport report;
+
+        try
+        {
+            var game = ListPacksCommand.SelectGame(settings.Project);
+            report = AssetPackValidator.ValidateInventory(game.PackInventoryPath, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            report = new([], [new("pack.project", settings.Project ?? Directory.GetCurrentDirectory(), ex.Message)]);
+        }
+
+        return AssetsValidateCommand.WritePackReport(report, settings.Json,
+            $"Validated {report.LoadOrder.Count} startup archive(s) in packs.json order.");
     }
 }
 

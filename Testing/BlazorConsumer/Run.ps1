@@ -56,6 +56,7 @@ function Test-StagedPack([string] $Assets) {
 $previousPackages = $env:NUGET_PACKAGES
 $previousCliHome = $env:DOTNET_CLI_HOME
 $previousIntegrityCheck = $env:DOTNET_SKIP_WORKLOAD_INTEGRITY_CHECK
+$previousPath = $env:PATH
 try {
     # Do not migrate unrelated VS/mobile workloads when initializing the isolated CLI home.
     # Compatibility is explicitly checked below, and native build/publish must still succeed.
@@ -245,9 +246,28 @@ public sealed partial class GameContent
         $inventoryHash = (Get-FileHash -LiteralPath app/Shared/assets/packs.json).Hash
         Copy-Item Keep2.gaf app/Shared/assets/packs/unlisted.gaf
 
+        # A manual edit lists a second archive defining the same sprite. Normal staging
+        # and design-time builds must still work, but an opted-in build must reject it.
+        $env:PATH = "$WorkRoot/tools" + [IO.Path]::PathSeparator + $previousPath
+        $list = 'app/Shared/assets/packs.json'
+        $original = [IO.File]::ReadAllBytes((Resolve-Path $list).Path)
+        try {
+            '{"packs":[{"fileName":"packs/Keep2.gaf"},{"fileName":"packs/unlisted.gaf"}]}' | Set-Content $list
+            $edited = (Get-FileHash $list).Hash
+            Run dotnet @('msbuild', $blazor, '-t:StageAssetPacks')
+            Run dotnet @('msbuild', $blazor, '-t:StageAssetPacks', '-p:GondwanaValidatePacks=true', '-p:DesignTimeBuild=true')
+            $result = & dotnet build $blazor --no-restore -p:GondwanaValidatePacks=true 2>&1
+            if (!$LASTEXITCODE -or ($result -join "`n") -notmatch 'pack\.duplicate') {
+                throw "Expected a duplicate sprite to fail the opted-in build. Output: $result"
+            }
+            if ((Get-FileHash $list).Hash -ne $edited) { throw 'Validation rewrote the inventory.' }
+        } finally {
+            [IO.File]::WriteAllBytes((Resolve-Path $list).Path, $original)
+        }
+
         foreach ($platform in 'Avalonia', 'WinForms') {
             Run dotnet @('publish', "app/$platform/Consumer.$platform.csproj", '-c', 'Release', '--no-restore',
-                '-p:EnableWindowsTargeting=true', '-o', "published-$platform")
+                '-p:EnableWindowsTargeting=true', '-p:GondwanaValidatePacks=true', '-o', "published-$platform")
             Test-StagedArchive "published-$platform/assets/Consumer.gaf"
             Test-StagedPack "published-$platform/assets"
 
@@ -263,7 +283,7 @@ public sealed partial class GameContent
             throw 'SkiaSharp native WASM link inputs missing for the selected SDK/target'
         }
         $nativeItems | Set-Content native-items.json
-        Run dotnet @('build', $blazor, '-c', 'Release', '--no-restore', '-bl:build.binlog')
+        Run dotnet @('build', $blazor, '-c', 'Release', '--no-restore', '-p:GondwanaValidatePacks=true', '-bl:build.binlog')
         # The publish build can replace the Release development runtime with the stock
         # WASM runtime before linking its own native output. Exercise dotnet run first.
         Run node @('browser.mjs', $WorkRoot, $version, 'development-packs')
@@ -291,5 +311,6 @@ public sealed partial class GameContent
     $env:NUGET_PACKAGES = $previousPackages
     $env:DOTNET_CLI_HOME = $previousCliHome
     $env:DOTNET_SKIP_WORKLOAD_INTEGRITY_CHECK = $previousIntegrityCheck
+    $env:PATH = $previousPath
     Write-Host "Consumer test artifacts: $WorkRoot"
 }

@@ -20,7 +20,12 @@ public sealed class AssetPackProjectTests : IDisposable
     {
         Directory.CreateDirectory(Assets);
         File.WriteAllText(Path.Combine(_root, "Game.sln"), "");
-        File.WriteAllText(Path.Combine(_root, "Shared", "Game.Shared.csproj"), "<Project />");
+        File.WriteAllText(Path.Combine(_root, "Shared", "Game.Shared.csproj"), """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+              <ItemGroup><PackageReference Include="Gondwana" Version="[2.7.0]" /></ItemGroup>
+            </Project>
+            """);
         using var game = AssetsFile.LoadOrCreate(Game, null, false, register: false);
         game.Save();
     }
@@ -159,6 +164,114 @@ public sealed class AssetPackProjectTests : IDisposable
         File.WriteAllText(Inventory, """{"packs":[{"fileName":"Game.gaf"},{"fileName":"level.gaf"}]}""");
         Open().Install(other).Commit();
         Assert.Equal(["packs/other.gaf", "Game.gaf", "level.gaf"], Open().List());
+    }
+
+    [Fact]
+    public void ValidationAndCheckFollowManualEditsToStartupOrderWithoutWritingFiles()
+    {
+        var shared = Path.Combine(_root, "Shared", "Game.Shared.csproj");
+        var host = Path.Combine(Directory.CreateDirectory(Path.Combine(_root, "Avalonia")).FullName, "Game.Avalonia.csproj");
+        File.WriteAllText(host, """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+              <ItemGroup>
+                <ProjectReference Include="../Shared/Game.Shared.csproj" />
+                <PackageReference Include="Gondwana.Avalonia" Version="[2.7.0]" />
+              </ItemGroup>
+              <Import Project="../Shared/AssetPacks.targets" Condition="Exists('../Shared/AssetPacks.targets')" />
+            </Project>
+            """);
+        var art = Destination("art");
+        Directory.CreateDirectory(Path.GetDirectoryName(art)!);
+        Add(art, "tower.gspr", """{"Key":"tower"}""");
+        Add(Game, "main.gscn", """
+            {"ID":"Main","Layers":[{"ID":"actors","Columns":1,"Rows":1,"Sprites":[{"TemplateKey":"tower"}]}]}
+            """);
+        var gameBytes = File.ReadAllBytes(Game);
+        var artBytes = File.ReadAllBytes(art);
+        const string ordered = """{"packs":[{"fileName":"packs/art.gaf"},{"fileName":"Game.gaf"}]}""";
+        const string reversed = """{"packs":[{"fileName":"Game.gaf"},{"fileName":"packs/art.gaf"}]}""";
+        File.WriteAllText(Inventory, ordered);
+        Assert.Equal([art, Game], AssetPackValidator.ValidateInventory(Inventory).LoadOrder);
+        Assert.Equal(0, Run("packs", "validate", "--json", "--project", Path.Combine(_root, "Game.sln")));
+
+        foreach (var project in new[] { _root, shared, host })
+        {
+            Assert.Equal(0, Run("packs", "validate", "--project", project));
+            Assert.Equal(0, Run("check", "-p", project));
+        }
+
+        Assert.Equal(ordered, File.ReadAllText(Inventory));
+
+        File.WriteAllText(Inventory, reversed);
+        var missing = Assert.Single(AssetPackValidator.ValidateInventory(Inventory).Diagnostics,
+            issue => issue.Code == "pack.reference" && issue.Message.Contains("tower", StringComparison.Ordinal));
+        Assert.Contains("load the GAF that supplies it first", missing.Message);
+
+        foreach (var project in new[] { _root, shared, host })
+        {
+            Assert.Equal(1, Run("packs", "validate", "--project", project));
+            Assert.Equal(1, Run("check", "-p", project));
+        }
+
+        Assert.Equal(reversed, File.ReadAllText(Inventory));
+        Assert.Equal(gameBytes, File.ReadAllBytes(Game));
+        Assert.Equal(artBytes, File.ReadAllBytes(art));
+    }
+
+    [Fact]
+    public void StartupValidationIgnoresUnlistedArchivesAndAllowsWarnings()
+    {
+        File.WriteAllText(Game, "not an archive");
+        File.WriteAllText(Inventory, """{"packs":[]}""");
+        Assert.Empty(AssetPackValidator.ValidateInventory(Inventory).LoadOrder);
+        Assert.Equal(0, Run("packs", "validate", "-p", _root));
+
+        var intro = Path.Combine(Assets, "intro.gaf");
+        Add(intro, "intro.gvid", """
+            {"Key":"intro","Resources":[{"Key":"clip","SourceKind":"Uri","SourceUri":"https://example.invalid/intro.mp4"}]}
+            """);
+        File.WriteAllText(Inventory, """{"packs":[{"fileName":"intro.gaf"}]}""");
+        var report = AssetPackValidator.ValidateInventory(Inventory);
+        Assert.Equal(intro, Assert.Single(report.LoadOrder));
+        Assert.True(Assert.Single(report.Diagnostics).IsWarning);
+        Assert.Equal(0, Run("packs", "validate", "-p", _root));
+        Assert.Equal("not an archive", File.ReadAllText(Game));
+    }
+
+    [Fact]
+    public void ValidationAndCheckRejectDuplicateKeysAcrossStartupArchives()
+    {
+        Add(Game, "tower.gspr", """{"Key":"tower"}""");
+        Add(Path.Combine(Assets, "other.gaf"), "fort.gspr", """{"Key":"TOWER"}""");
+        File.WriteAllText(Inventory, """{"packs":[{"fileName":"Game.gaf"},{"fileName":"other.gaf"}]}""");
+        Assert.Contains(AssetPackValidator.ValidateInventory(Inventory).Diagnostics, issue => issue.Code == "pack.duplicate");
+        Assert.Equal(1, Run("packs", "validate", "-p", _root));
+        Assert.Equal(1, Run("check", "-p", _root));
+    }
+
+    [Fact]
+    public void OnlyLegacyProjectsWithoutStagingCanSkipTheInventoryDuringCheck()
+    {
+        Assert.Equal(0, Run("check", "-p", _root));
+        Assert.Equal(1, Run("packs", "validate", "-p", _root));
+        File.WriteAllText(Path.Combine(_root, "Shared", "AssetPacks.targets"), "<Project />");
+        Assert.Equal(1, Run("check", "-p", _root));
+        Assert.False(File.Exists(Inventory));
+    }
+
+    [Theory]
+    [InlineData("{", "pack.inventory")]
+    [InlineData("""{"packs":[{"fileName":"Game.gaf"},{"fileName":"GAME.gaf"}]}""", "pack.inventory")]
+    [InlineData("""{"packs":[{"fileName":"missing.gaf"}]}""", "pack.archive")]
+    public void ValidationAndCheckRejectInvalidOrIncompleteInventories(string contents, string code)
+    {
+        File.WriteAllText(Inventory, contents);
+        Assert.Equal(code, Assert.Single(AssetPackValidator.ValidateInventory(Inventory).Diagnostics).Code);
+        Assert.Equal(1, Run("packs", "validate", "--json", "-p", _root));
+        Assert.Equal(1, Run("check", "-p", _root));
+        Assert.Equal(contents, File.ReadAllText(Inventory));
+        Assert.False(File.Exists(Path.Combine(Assets, "missing.gaf")));
     }
 
     [Fact]

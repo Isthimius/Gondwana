@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Xml.Linq;
 
 namespace Gondwana.Cli.Commands;
@@ -7,6 +9,8 @@ namespace Gondwana.Cli.Commands;
 internal static class TemplatePackImport
 {
     private const string RelativePath = "../Shared/AssetPacks.targets";
+    // Earlier games shipped the staging target without the optional validation step.
+    private const string StagingOnlySha256 = "07C1B9D6588641571B38673216DE5F2AE31ADCDF7B7862BE51FAA2122C907544";
     private static readonly Lazy<string> Template = new(ReadTemplate);
 
     internal static bool Matches(XElement import, XDocument project, string projectPath) =>
@@ -34,7 +38,9 @@ internal static class TemplatePackImport
             if (new FileInfo(target).Length > 2 * Template.Value.Length + 4)
                 return false;
 
-            return Normalize(File.ReadAllText(target)) == Template.Value;
+            var contents = Normalize(File.ReadAllText(target));
+            return contents == Template.Value ||
+                Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(contents))) == StagingOnlySha256;
         }
         catch (FileNotFoundException)
         {

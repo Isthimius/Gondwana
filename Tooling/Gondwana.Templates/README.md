@@ -75,6 +75,8 @@ The host reads the list first, then reads and registers only those GAFs, in orde
 
 Each host imports `Shared/AssetPacks.targets`. A normal build copies `packs.json` as a loose file (Copy Always) and stages the listed GAFs. WinForms and Avalonia use `assets/` beside the executable. Blazor links the files under the app-relative `assets/` URL and publishes them to `wwwroot/assets/`. Edit the sources in `Shared/assets/`. Copy Always runs at build time. If you edit the list directly in desktop output and the files are already there, restart the game to pick up the change. The next build copies the project list again.
 
+After editing a pack or its position in the list, run `gondwana packs validate` from the game directory. With the matching CLI on `PATH`, `dotnet build -p:GondwanaValidatePacks=true` runs the same check before staging and fails on missing dependencies or duplicate keys. You can also set `GondwanaValidatePacks` to `true` in the host project or a shared `Directory.Build.props`. This check is off by default and skips design-time builds. See the [asset pipeline guide](https://github.com/Isthimius/Gondwana/wiki/Asset-Pipeline).
+
 ### Use an optional asset pack
 
 From the game directory, preview the install before applying it.
