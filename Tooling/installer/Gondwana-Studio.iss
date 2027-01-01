@@ -1,4 +1,4 @@
-; Build-WindowsInstaller.ps1 supplies ToolingRoot, AppVersion, FileVersion and OutputDir.
+; Build-WindowsInstaller.ps1 supplies ToolingRoot, FrameworkRoot, AppVersion, FileVersion and OutputDir.
 ; The validated Tooling directory is shared with the portable release.
 #define Studio "Gondwana.Tooling.Studio.WinForms"
 #define Viewer "Gondwana.Tooling.Studio.SceneViewer.WinForms"
@@ -38,6 +38,9 @@ UninstallDisplayIcon={app}\{#Studio}\{#Studio}.exe
 ChangesAssociations=yes
 SetupIconFile=..\..\assets\gondwana-logo.ico
 WizardStyle=modern
+; Inno skips conditional files when calculating its component size labels.
+; Runtime.iss reports the selected layout on the Ready page.
+ShowComponentSizes=no
 Compression=lzma2/ultra64
 LZMAUseSeparateProcess=yes
 SolidCompression=yes
@@ -68,8 +71,10 @@ Name: "desktopicon"; Description: "Create a desktop shortcut for Gondwana Studio
 ; copy is the fallback for the original 2.8.0 installer, which had no inventory.
 ; Only the names of the optional PDBs from release job 164139464127 are needed.
 Source: "Gondwana-Studio-2.8.0.symbols"; DestDir: "{tmp}"; Flags: deleteafterinstall
-Source: "{#OutputDir}\Gondwana-Studio.files"; DestDir: "{tmp}"; Flags: deleteafterinstall; AfterInstall: RemoveDeselected
-Source: "{#OutputDir}\Gondwana-Studio.files"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#OutputDir}\Gondwana-Studio.private.files"; DestDir: "{tmp}"; Flags: deleteafterinstall
+Source: "{#OutputDir}\Gondwana-Studio.shared.files"; DestDir: "{tmp}"; Flags: deleteafterinstall; AfterInstall: RemoveDeselected
+Source: "{#OutputDir}\Gondwana-Studio.private.files"; DestDir: "{app}"; DestName: "Gondwana-Studio.files"; Check: UsePrivateRuntime; Flags: ignoreversion
+Source: "{#OutputDir}\Gondwana-Studio.shared.files"; DestDir: "{app}"; DestName: "Gondwana-Studio.files"; Check: UseSharedRuntime; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Gondwana Studio"; Filename: "{app}\{#Studio}\{#Studio}.exe"
@@ -121,6 +126,9 @@ Filename: "{app}\{#Studio}\{#Studio}.exe"; Description: "Launch Gondwana Studio"
 const
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\Gondwana.Studio.Win64_is1';
 
+#include "Runtime.iss"
+#include "HardLinks.iss"
+
 function HadOption(Kind, OptionName: String): Boolean;
 var
   PreviousDir, Selected: String;
@@ -133,7 +141,7 @@ end;
 
 { Only visit actual entries under a known host. Never use a path from a writable
   inventory as a delete target, follow a junction or recursively erase a folder. }
-procedure RemoveHost(const RelativeDir: String; PreviousFiles: TStringList);
+procedure RemoveHost(const RelativeDir: String; PreviousFiles, KeepFiles: TStringList);
 var
   Dir, RelativeName: String;
   Entry: TFindRec;
@@ -157,36 +165,54 @@ begin
          (PreviousFiles.IndexOf(RelativeName) >= 0) then
       begin
         if (Entry.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
-          RemoveHost(RelativeName, PreviousFiles)
-        else if not DeleteFile(Dir + '\' + Entry.Name) then
+          RemoveHost(RelativeName, PreviousFiles, KeepFiles)
+        else if ((KeepFiles = nil) or (KeepFiles.IndexOf(RelativeName) < 0)) and
+                not DeleteFile(Dir + '\' + Entry.Name) then
           RaiseException('Unable to remove ' + RelativeName + '. Close the tools and run Setup again.');
       end;
     until not FindNext(Entry);
   finally
     FindClose(Entry);
   end;
-  RemoveDir(Dir); { Only succeeds for empty directories. }
+  if (KeepFiles = nil) or (KeepFiles.IndexOf(RelativeDir) < 0) then
+    RemoveDir(Dir); { Only succeeds for empty directories. }
+end;
+
+procedure CleanHost(const Folder, Component: String; PreviousFiles, OldLayout, NewLayout: TStringList);
+begin
+  if not HadOption('Components', Component) then
+    Exit;
+  if not WizardIsComponentSelected(Component) then
+    RemoveHost(Folder, PreviousFiles, nil)
+  else if OldLayout <> nil then
+    { Runtime changes only visit known published files. Never treat an
+      arbitrary name in a writable inventory as an obsolete runtime file. }
+    RemoveHost(Folder, OldLayout, NewLayout);
 end;
 
 procedure RemoveDeselected;
 var
-  RemoveViewer, RemoveEditors: Boolean;
-  PreviousFiles, LegacySymbols: TStringList;
-  Inventory, PreviousVersion: String;
+  PreviousFiles, LegacySymbols, OldLayout, NewLayout: TStringList;
+  Inventory, PreviousVersion, OldMode, NewMode: String;
+  I: Integer;
+  LegacyStudio: Boolean;
 begin
-  RemoveViewer := HadOption('Components', 'viewer') and not WizardIsComponentSelected('viewer');
-  RemoveEditors := HadOption('Components', 'editors') and not WizardIsComponentSelected('editors');
-  if not (RemoveViewer or RemoveEditors) then
-    Exit;
+  { Releases before runtime selection always carried a private runtime. }
+  OldMode := 'private';
+  if GetPreviousData('GondwanaRuntime', '') = 'shared' then
+    OldMode := 'shared';
+  NewMode := RuntimeMode;
 
   PreviousFiles := TStringList.Create;
+  OldLayout := nil;
+  NewLayout := nil;
   try
     Inventory := ExpandConstant('{app}\Gondwana-Studio.files');
     if FileExists(Inventory) then
       PreviousFiles.LoadFromFile(Inventory)
     else
     begin
-      PreviousFiles.LoadFromFile(ExpandConstant('{tmp}\Gondwana-Studio.files'));
+      PreviousFiles.LoadFromFile(ExpandConstant('{tmp}\Gondwana-Studio.') + OldMode + '.files');
       { New installs never own symbols, even if a user adds one with a legacy name. }
       if RegQueryStringValue(HKCU, UninstallKey, 'DisplayVersion', PreviousVersion) and
          (PreviousVersion = '2.8.0') then
@@ -201,19 +227,37 @@ begin
       end;
     end;
     PreviousFiles.Sorted := True;
-    if RemoveViewer then
-      RemoveHost('{#Viewer}', PreviousFiles);
-    if RemoveEditors then
+    if (OldMode <> NewMode) and HadOption('Components', 'studio') then
     begin
-      RemoveHost('{#Assets}', PreviousFiles);
-      RemoveHost('{#Animations}', PreviousFiles);
-      RemoveHost('{#Audio}', PreviousFiles);
-      RemoveHost('{#Scenes}', PreviousFiles);
-      RemoveHost('{#Sprites}', PreviousFiles);
-      RemoveHost('{#Tilesheets}', PreviousFiles);
-      RemoveHost('{#Video}', PreviousFiles);
+      OldLayout := TStringList.Create;
+      NewLayout := TStringList.Create;
+      OldLayout.LoadFromFile(ExpandConstant('{tmp}\Gondwana-Studio.') + OldMode + '.files');
+      NewLayout.LoadFromFile(ExpandConstant('{tmp}\Gondwana-Studio.') + NewMode + '.files');
+      { A later release can introduce a new private file whose name already
+        exists as user data. Require prior ownership as well as a known path.
+        Older inventories only recorded optional applications. }
+      LegacyStudio := GetPreviousData('GondwanaRuntime', '') = '';
+      for I := OldLayout.Count - 1 downto 0 do
+        if not (LegacyStudio and (Pos('{#Studio}\', OldLayout[I]) = 1)) and
+           (PreviousFiles.IndexOf(OldLayout[I]) < 0) then
+          OldLayout.Delete(I);
+      OldLayout.Sorted := True;
+      NewLayout.Sorted := True;
     end;
+    CleanHost('{#Studio}', 'studio', PreviousFiles, OldLayout, NewLayout);
+    CleanHost('{#Viewer}', 'viewer', PreviousFiles, OldLayout, NewLayout);
+    CleanHost('{#Assets}', 'editors', PreviousFiles, OldLayout, NewLayout);
+    CleanHost('{#Animations}', 'editors', PreviousFiles, OldLayout, NewLayout);
+    CleanHost('{#Audio}', 'editors', PreviousFiles, OldLayout, NewLayout);
+    CleanHost('{#Scenes}', 'editors', PreviousFiles, OldLayout, NewLayout);
+    CleanHost('{#Sprites}', 'editors', PreviousFiles, OldLayout, NewLayout);
+    CleanHost('{#Tilesheets}', 'editors', PreviousFiles, OldLayout, NewLayout);
+    CleanHost('{#Video}', 'editors', PreviousFiles, OldLayout, NewLayout);
   finally
+    if NewLayout <> nil then
+      NewLayout.Free;
+    if OldLayout <> nil then
+      OldLayout.Free;
     PreviousFiles.Free;
   end;
 end;

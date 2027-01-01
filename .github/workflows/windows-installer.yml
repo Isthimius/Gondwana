@@ -34,10 +34,17 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Every build publishes the framework-dependent apps from this checkout.
       - uses: actions/setup-dotnet@v6
-        if: ${{ !inputs.version }}
         with:
           global-json-file: global.json
+
+      - name: Check the x64 .NET 10 Desktop Runtime for installer tests
+        run: |
+          $runtimes = dotnet --list-runtimes --arch x64
+          if ($LASTEXITCODE -or -not ($runtimes -match '^Microsoft\.WindowsDesktop\.App 10\.0\.\d+ ')) {
+              throw 'The Windows installer tests need the x64 .NET 10 Desktop Runtime.'
+          }
 
       - name: Fetch and verify Inno Setup 6.7.4
         run: |
@@ -49,6 +56,25 @@ jobs:
           }
           $result = Start-Process $setup -Wait -PassThru -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CURRENTUSER /DIR="C:\iscc"'
           if ($result.ExitCode -ne 0) { throw "Inno Setup failed to install ($($result.ExitCode))." }
+
+      - name: Check the installer scripts before publishing both layouts
+        run: |
+          # Compile the wizard and both conditional file sets with a tiny fixture.
+          # Keep this disposable output separate from the real build and artifacts.
+          $test = Join-Path $env:RUNNER_TEMP 'installer-compile-check'
+          $apps = 'Gondwana.Tooling.Studio.WinForms', 'Gondwana.Tooling.Studio.SceneViewer.WinForms', 'Gondwana.Tooling.Studio.Assets.WinForms'
+          foreach ($mode in 'private', 'shared') {
+              foreach ($app in $apps) {
+                  $dir = New-Item -ItemType Directory -Path "$test/$mode/$app" -Force
+                  Set-Content -LiteralPath "$dir/common.dll" -Value 'duplicate'
+                  Set-Content -LiteralPath "$dir/runtime.json" -Value $mode
+              }
+          }
+          ./Tooling/installer/New-InstallerPayload.ps1 -ToolingRoot "$test\private" -FrameworkRoot "$test\shared" `
+              -AppFolders $apps -OutputDir $test
+          & C:\iscc\ISCC.exe /Qp "/DToolingRoot=$test\private" "/DFrameworkRoot=$test\shared" `
+              /DAppVersion=0.0.0 /DFileVersion=0.0.0.0 "/DOutputDir=$test" Tooling/installer/Gondwana-Studio.iss
+          if ($LASTEXITCODE) { throw 'Installer script check failed.' }
 
       - name: Download validated release layout
         if: inputs.version

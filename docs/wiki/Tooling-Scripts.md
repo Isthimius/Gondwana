@@ -697,7 +697,7 @@ Consult [[How to Release Gondwana]] for the full release procedure and [[GitHub 
 
 `Publish-WindowsTooling.ps1` produces the self-contained `win-x64` Studio/editor/viewer distribution used by nightly package validation and tagged releases. The central list contains nine Windows application outputs, including the video-tool application, plus the standalone Studio-bundled Gondwana CLI.
 
-The publisher also builds and stages the official **Video**, **ProjectDiagnostics**, and **ExternalImport** plugins under Studio's `plugins/` directory. Plugins use the host's contracts rather than private copies.
+Pass `-FrameworkDependent` to both publishing and validation scripts to build and check the installed-runtime layout. Use separate clean output directories for each mode. The publisher also builds and stages the official **Video**, **ProjectDiagnostics**, and **ExternalImport** plugins under Studio's `plugins/` directory. Plugins use the host's contracts rather than private copies.
 
 `Test-WindowsToolingBundle.ps1` validates the **actual staged files**, not just whether `dotnet publish` returned success. It checks apphosts and .NET runtime files, license/icon resources, video native dependencies, plugin manifests and dependencies, and compatibility between the Studio version and bundled CLI. On Windows it can additionally exercise the CLI apphost; CI can verify the cross-published PE layout on Linux.
 
@@ -722,9 +722,18 @@ For a local build, use PowerShell 7 on Windows with the repository's .NET SDK an
 
 The script publishes and validates the Windows tools, then compiles [Gondwana-Studio.iss](https://github.com/Isthimius/Gondwana/blob/master/Tooling/installer/Gondwana-Studio.iss) to `publish/installer/Gondwana-Studio-Setup.exe`. To use a specific Inno Setup compiler, pass `-CompilerPath` with the path to `ISCC.exe`.
 
-Setup stores identical files once in the download and installs private copies for each selected tool. The apps still run offline with their own runtimes. For debugging, use the matching release's portable ZIP, which retains the `.pdb` symbols.
+The installer contains both runtime layouts. Setup stores identical content once in the download. It uses hard links for matching DLLs where supported and falls back to independent copies. To require ordinary copies for a run, pass `/NOLINKS`.
 
-The GitHub-hosted Windows runner also runs `Test-WindowsInstaller.ps1`. It installs the tools, checks every file in a Full installation against its published SHA-256 hash, checks the Start menu and file associations, repairs the installation, and uninstalls it. It verifies that preferences and a third-party plugin survive. The script changes the runner's Windows profile and only runs on hosted Windows runners. The run summary reports the tested installer size.
+| Setup argument | Runtime selection |
+| --- | --- |
+| Omitted | Reuse the previous choice when possible. On a fresh install use automatic detection. |
+| `/RUNTIME=auto` | Use an installed stable x64 .NET 10 Desktop Runtime if available, otherwise include a private runtime. |
+| `/RUNTIME=shared` | Require the installed runtime. Setup stops if it is unavailable. |
+| `/RUNTIME=private` | Include the runtime even if .NET is already installed. |
+
+Both layouts work offline. For debugging, use the matching release's portable ZIP, which retains the `.pdb` symbols.
+
+The GitHub-hosted Windows runner also runs `Test-WindowsInstaller.ps1`. It installs the tools, switches runtime modes, verifies hard links by Windows file ID, checks each Full layout against its published SHA-256 hashes, checks the Start menu and file associations, repairs the installation, and uninstalls it. It verifies that preferences and a third-party plugin survive. The script changes the runner's Windows profile and only runs on hosted Windows runners. The run summary reports the tested installer size.
 
 See [[Gondwana Studio]] to download and use the released installer.
 

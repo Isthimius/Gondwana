@@ -242,7 +242,7 @@ When called from `release.yml`, the workflow receives `upload_release_artifacts:
 - `Gondwana-binaries` — the validated ZIP
 - `Gondwana-nupkgs` — the validated NuGet packages
 
-The release workflow builds and tests the installer from that ZIP before it publishes the outputs. It reuses the original binaries and packages.
+The release workflow takes the self-contained tools from that ZIP, publishes the framework-dependent tools from the same checkout and verifies matching versions before packaging both in one installer.
 
 A packaging regression may therefore be detected after a PR merges to `master`, rather than during PR validation. However, a tagged release cannot proceed to publication unless the same packaging validation succeeds.
 
@@ -250,7 +250,7 @@ A packaging regression may therefore be detected after a PR merges to `master`, 
 
 # Windows installer
 
-The [Build Windows installer workflow](https://github.com/Isthimius/Gondwana/actions/workflows/windows-installer.yml) runs Inno Setup on Windows. It verifies the compiler download, packages the validated `Tooling/` folder, then tests installation, repair, file associations, preservation of user data and removal.
+The [Build Windows installer workflow](https://github.com/Isthimius/Gondwana/actions/workflows/windows-installer.yml) runs Inno Setup on Windows. It verifies the compiler download, packages both runtime layouts, then tests runtime selection and switching, hard links, ordinary copies, repair, file associations, preservation of user data and removal.
 
 | Trigger | Result |
 |---|---|
