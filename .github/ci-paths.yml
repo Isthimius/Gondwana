@@ -5,6 +5,7 @@ changelog:
   - 'Tooling/scripts/*Changelog*.ps1'
   - 'Tooling/scripts/release.ps1'
   - 'Tooling/scripts/Extract-ReleaseNotes.ps1'
+  - 'Tooling/scripts/Add-ReleaseDownloads.ps1'
   - 'cliff.toml'
   - '.github/workflows/ci-master.yml'
   - '.github/workflows/changelog-weekly.yml'

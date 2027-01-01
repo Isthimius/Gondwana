@@ -42,6 +42,20 @@ function Test-SolutionChangelogRegistration {
 
 Test-SolutionChangelogRegistration
 
+function Assert-ReleaseDownloads([string]$Version) {
+    $script = Join-Path $PSScriptRoot 'Add-ReleaseDownloads.ps1'
+    $original = Get-Content RELEASE_NOTES.md -Raw
+    & $script -Tag "v$Version"
+    $notes = Get-Content RELEASE_NOTES.md -Raw
+    $prefix = "https://github.com/Isthimius/Gondwana/releases/download/v$Version"
+    Assert ($notes.StartsWith('## Downloads') -and $notes.EndsWith($original)) 'Downloads changed the original notes'
+    Assert ($notes.Contains("$prefix/Gondwana-Studio-Setup.exe")) 'Installer link targets the wrong release'
+    Assert ($notes.Contains("$prefix/Gondwana-$Version-binaries.zip")) 'Portable ZIP link targets the wrong release'
+    Assert ($notes.Contains("https://www.nuget.org/packages/Gondwana/$Version")) 'NuGet link targets the wrong release'
+    & $script -Tag "v$Version"
+    Assert ((Get-Content RELEASE_NOTES.md -Raw) -ceq $notes) 'Retry duplicated download links'
+}
+
 function Assert-BreakingSection([string]$Content, [int]$ExpectedEntries) {
     $headings = [regex]::Matches($Content, '(?m)^# (?:\[Unreleased\]|\[?v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\]?)(?=[ \r\n]|$)')
     Assert ($headings.Count -gt 0) 'No release heading found for breaking-change assertions'
@@ -482,6 +496,7 @@ try {
     & $root -Tag v4.0.0-rc.1
     & $projects -Tag v4.0.0-rc.1
     & $extract -Tag v4.0.0-rc.1
+    Assert-ReleaseDownloads '4.0.0-rc.1'
     Assert ((Get-Content RELEASE_NOTES.md -Raw) -match 'Second beta fix') 'RC release-note extraction failed'
     foreach ($section in @((Get-Content CHANGELOG.md -Raw), (Get-Content Both/CHANGELOG.md -Raw))) {
         Assert ($section.Contains('v4.0.0-rc.1')) 'RC heading missing'
@@ -493,6 +508,7 @@ try {
     & $root -Tag v4.0.0
     & $projects -Tag v4.0.0
     & $extract -Tag v4.0.0
+    Assert-ReleaseDownloads '4.0.0'
     foreach ($section in @((Get-Content CHANGELOG.md -Raw), (Get-Content Both/CHANGELOG.md -Raw))) {
         Assert-BreakingSection $section 1
         Assert ($section.Contains('Beta feature') -and $section.Contains('Second beta fix')) 'Stable release lost beta/RC changes'
