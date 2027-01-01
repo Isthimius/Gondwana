@@ -693,9 +693,19 @@ public sealed class DefinitionReferenceDiscovery
                     ?.ContainsMember(selector!, comparer, stateMachine) == true).ToArray();
 
             if (matches.Length != 1)
+            {
+                // Runtime pack lookups use registered keys, even if an authoring path is present.
+                var advice = (_snapshotOnly, matches.Length) switch
+                {
+                    (true, 0) => "Define it in this GAF or load the GAF that supplies it first.",
+                    (true, _) => "Use unique keys across the loaded GAFs.",
+                    _ => "Specify an explicit physical source."
+                };
+
                 throw new ReferenceInspectionException(
                     matches.Length == 0 ? ReferenceProblemKind.Missing : ReferenceProblemKind.Ambiguous,
-                    $"Logical {type} '{selector}' has {matches.Length} matching documents in scope; author an explicit physical source.");
+                    $"Logical {type} '{selector}' has {matches.Length} matching documents in scope. {advice}");
+            }
 
             return matches[0];
         }

@@ -204,8 +204,9 @@ public sealed class AssetPackProjectTests : IDisposable
         Assert.Equal(ordered, File.ReadAllText(Inventory));
 
         File.WriteAllText(Inventory, reversed);
-        Assert.Contains(AssetPackValidator.ValidateInventory(Inventory).Diagnostics,
+        var missing = Assert.Single(AssetPackValidator.ValidateInventory(Inventory).Diagnostics,
             issue => issue.Code == "pack.reference" && issue.Message.Contains("tower", StringComparison.Ordinal));
+        Assert.Contains("load the GAF that supplies it first", missing.Message);
 
         foreach (var project in new[] { _root, shared, host })
         {
