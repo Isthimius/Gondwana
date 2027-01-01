@@ -12,7 +12,8 @@ param(
     [string]$Version,
 
     [string]$OutputDirectory = 'publish/installer',
-    [string]$CompilerPath
+    [string]$CompilerPath,
+    [string]$ExpectedFiles
 )
 
 $ErrorActionPreference = 'Stop'
@@ -56,20 +57,15 @@ try {
     }
     $core = $Matches.core
     $ToolingRoot = (Resolve-Path -LiteralPath $ToolingRoot).Path
-    & "$PSScriptRoot/Test-WindowsToolingBundle.ps1" -ToolingRoot $ToolingRoot
+    $appFolders = & "$PSScriptRoot/Test-WindowsToolingBundle.ps1" -ToolingRoot $ToolingRoot -PassThru
     $dll = Join-Path $ToolingRoot 'Gondwana.Tooling.Studio.WinForms/Gondwana.Tooling.Studio.WinForms.dll'
     $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($dll)
     if ("$($info.FileMajorPart).$($info.FileMinorPart).$($info.FileBuildPart)" -ne $core) {
         throw "Studio $($info.FileVersion) does not match installer $Version."
     }
 
-    # Preserve the exact relative paths for this version, including directories. An
-    # upgrade may drop an optional host whose files differ from the new bundle.
-    Get-ChildItem -LiteralPath $ToolingRoot -Directory -Filter 'Gondwana.Tooling.Studio.*' |
-        Where-Object Name -ne 'Gondwana.Tooling.Studio.WinForms' |
-        ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Force -Recurse } |
-        ForEach-Object { [IO.Path]::GetRelativePath($ToolingRoot, $_.FullName) } |
-        Set-Content -LiteralPath "$scratch/Gondwana-Studio.files" -Encoding utf8BOM
+    & "$repo/Tooling/installer/New-InstallerPayload.ps1" -ToolingRoot $ToolingRoot -AppFolders $appFolders `
+        -OutputDir $scratch -ExpectedFiles $ExpectedFiles
 
     # Compile in isolation so even a failed rerun cannot pass an old installer to the release job.
     & $CompilerPath /Qp "/DToolingRoot=$ToolingRoot" "/DAppVersion=$Version" "/DFileVersion=$core.0" `
@@ -79,7 +75,7 @@ try {
     if (-not $setup.Length) { throw 'Inno Setup produced an empty installer.' }
     New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
     Move-Item -LiteralPath $setup.FullName -Destination (Join-Path $OutputDirectory $setup.Name) -Force
-    Write-Host "Built Gondwana Studio $Version in $OutputDirectory."
+    Write-Host "Built Gondwana Studio $Version in $OutputDirectory ($($setup.Length) bytes)."
 }
 finally {
     Remove-Item -LiteralPath $scratch -Recurse -Force

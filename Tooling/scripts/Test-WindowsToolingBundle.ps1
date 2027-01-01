@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [string]$ToolingRoot
+    [string]$ToolingRoot,
+    [switch]$PassThru
 )
 
 $ErrorActionPreference = 'Stop'
@@ -169,3 +170,7 @@ foreach ($hostFolder in @('Gondwana.Tooling.Studio.WinForms', 'Gondwana.Tooling.
 }
 
 Write-Host "Validated all nine self-contained Windows apps, Studio CLI and plugins, and Scene Viewer layout."
+if ($PassThru) {
+    # Only these validated application roots may be packaged by the installer.
+    $apps.Folder
+}

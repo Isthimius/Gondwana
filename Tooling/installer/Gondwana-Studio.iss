@@ -38,9 +38,10 @@ UninstallDisplayIcon={app}\{#Studio}\{#Studio}.exe
 ChangesAssociations=yes
 SetupIconFile=..\..\assets\gondwana-logo.ico
 WizardStyle=modern
-Compression=lzma2/normal
-LZMANumBlockThreads=2
+Compression=lzma2/ultra64
+LZMAUseSeparateProcess=yes
 SolidCompression=yes
+MergeDuplicateFiles=yes
 OutputDir={#OutputDir}
 OutputBaseFilename=Gondwana-Studio-Setup
 
@@ -58,19 +59,11 @@ Name: "editors"; Description: "Standalone editors, including Video"; Types: full
 Name: "associations"; Description: "Add Open with Gondwana Studio for GAF, GTS, GANI, GSND, GSCN and GSPR files"; Flags: unchecked
 Name: "desktopicon"; Description: "Create a desktop shortcut for Gondwana Studio"; Flags: unchecked
 
-[Files]
-; Keep each self-contained host intact, including notices, native libraries and CLI.
-; Update private runtime files together. Never clear the user's plugins or workspace.
-Source: "{#ToolingRoot}\{#Studio}\*"; DestDir: "{app}\{#Studio}"; Components: studio; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#ToolingRoot}\{#Viewer}\*"; DestDir: "{app}\{#Viewer}"; Components: viewer; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#ToolingRoot}\{#Assets}\*"; DestDir: "{app}\{#Assets}"; Components: editors; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#ToolingRoot}\{#Animations}\*"; DestDir: "{app}\{#Animations}"; Components: editors; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#ToolingRoot}\{#Audio}\*"; DestDir: "{app}\{#Audio}"; Components: editors; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#ToolingRoot}\{#Scenes}\*"; DestDir: "{app}\{#Scenes}"; Components: editors; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#ToolingRoot}\{#Sprites}\*"; DestDir: "{app}\{#Sprites}"; Components: editors; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#ToolingRoot}\{#Tilesheets}\*"; DestDir: "{app}\{#Tilesheets}"; Components: editors; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#ToolingRoot}\{#Video}\*"; DestDir: "{app}\{#Video}"; Components: editors; Flags: ignoreversion recursesubdirs createallsubdirs
+; Generated [Dirs] and [Files] keep every private destination while sharing
+; the same Source for identical files, even across optional components.
+#include AddBackslash(OutputDir) + "Gondwana-Studio.payload.iss"
 
+[Files]
 ; Keep the previous inventory until component cleanup succeeds. The temporary
 ; copy is the fallback for the original 2.8.0 installer, which had no inventory.
 Source: "{#OutputDir}\Gondwana-Studio.files"; DestDir: "{tmp}"; Flags: deleteafterinstall; AfterInstall: RemoveDeselected

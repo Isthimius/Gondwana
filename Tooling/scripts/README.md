@@ -496,6 +496,10 @@ The script restores the version tool, publishes to a fresh temporary directory, 
 
 For tagged and nightly builds, the Windows job passes `-ToolingRoot` and `-Version` together to package the exact validated tools extracted from that run's ZIP. Use this mode only with a trusted, freshly extracted bundle. The version comes from Nerdbank.GitVersioning. Keep the setup filename and AppId stable across releases for the permanent download link and in-place upgrades.
 
+[New-InstallerPayload.ps1](../installer/New-InstallerPayload.ps1) skips `.pdb` debug symbols and groups the remaining files by SHA-256. Inno Setup stores one source per group using solid LZMA2 compression and installs a private copy at each selected destination. Each tool remains self-contained. The portable ZIP retains its symbols for diagnostics.
+
+The build log reports the omitted symbols, original payload size, unique bytes and final installer size. CI passes the same `-ExpectedFiles` CSV path to the build and test scripts to verify every Full installation file against its published hash. The run summary shows the tested download size.
+
 `Test-WindowsInstaller.ps1` runs on disposable GitHub-hosted Windows runners. It checks a standard installation, an in-place repair with all tools, a return to Standard, a Studio-only install and removal. It verifies that deselected files and shortcuts disappear while preferences, user files, third-party plugins and other applications’ file associations survive. Setup records the optional tools’ relative paths in `Gondwana-Studio.files`. For the original 2.8.0 install, Setup uses the incoming list to recognize files in previously selected components. Only a tested installer can advance to release publication.
 
 ## API documentation publishing
