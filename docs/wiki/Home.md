@@ -5,6 +5,7 @@
 Gondwana combines modern .NET with an explicit, predictable rendering model inspired by classic game and graphics programming. It provides first-class scenes, layers, cameras, viewports, sprites, tiles, movement, collisions, input, audio, particles, widgets, and platform hosting. Games can use these features directly from C#.
 
 **Start here:** [[Make Your First Game in 30 Minutes]]  
+**[Download Gondwana Studio for Windows x64](https://github.com/Isthimius/Gondwana/releases/latest/download/Gondwana-Studio-Setup.exe)** · [Installation guide](Gondwana-Studio#install-gondwana-studio)<br>
 **Architecture:** [[Engine Architecture Overview]]  
 **Architecture diagrams:** [[Architecture Diagrams]]  
 **API reference:** [Stable release](https://isthimius.github.io/Gondwana/api/) · [Current master](https://isthimius.github.io/Gondwana/api/latest/)<br>

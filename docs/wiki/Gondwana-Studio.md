@@ -4,6 +4,19 @@ Gondwana Studio is the integrated Windows authoring shell for Gondwana's native 
 
 Studio is optional development tooling. It does not replace Gondwana's code-first runtime model, and games do not depend on Studio.
 
+## Install Gondwana Studio
+
+1. [Download the latest stable installer for Windows x64](https://github.com/Isthimius/Gondwana/releases/latest/download/Gondwana-Studio-Setup.exe) and run `Gondwana-Studio-Setup.exe` under your own Windows account. The default folder is `%LOCALAPPDATA%\Programs\Gondwana`. Choose a writable location so Studio can manage plugins.
+2. **Standard** installs Studio and Scene Viewer. Choose **Full** to add the standalone editors, or **Custom** to pick components. Every installation includes Studio's matching CLI and official plugins.
+3. Optionally add a desktop shortcut or register Studio with File Explorer. The **Open with** option covers `.gaf`, `.gts`, `.gani`, `.gsnd`, `.gscn` and `.gspr`. You control which app opens each file type by default.
+4. Open **Gondwana Studio** from the **Gondwana** Start menu group. If you created a game from a template, open the `.gaf` in `Shared/assets/` to edit its starter scene.
+
+The installer includes the runtime needed to edit content. To build games, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). If you want to run `gondwana` in a terminal, [install the global CLI](Home#install-the-cli) separately.
+
+**Upgrade or remove Studio.** Close Studio and all standalone tools before running a newer installer. Setup reuses your install location and prior selections. To remove the installed tools, uninstall Gondwana Studio from Windows Settings. Your preferences and third-party plugins stay on disk.
+
+**Portable and preview builds.** Open [GitHub Releases](https://github.com/Isthimius/Gondwana/releases) and choose the version you want. For a portable copy, extract the entire `Gondwana-<version>-binaries.zip` archive into a writable folder. Run `Tooling/Gondwana.Tooling.Studio.WinForms/Gondwana.Tooling.Studio.WinForms.exe` and keep the neighboring folders together. To try a preview alongside an installed stable version, extract the preview ZIP to a separate directory.
+
 ## Reading Studio messages
 
 Studio and its standalone editors use the same message colors in Dark, Dark Blue and Light themes.

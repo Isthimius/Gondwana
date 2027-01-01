@@ -85,7 +85,7 @@ gondwana assets list Shared/assets/Wanderer.gaf
 
 Verify that the list shows a `SceneDefinition` named `main.gscn` and an `Image` named `spot_defaults.png`. The CLI lists archive keys in lowercase. Omit `--commit` to preview an import first. The game reads the image from the archive, so the loose PNG can now be moved elsewhere.
 
-On Windows you can also use [[Gondwana Studio]] to inspect the packed scene. Open the source archive, expand the scene and select **Ground**. The layer has eight columns and eight rows, with 64×64-pixel cells and grid lines enabled. You can change its dimensions, save back to the archive and rebuild. Leave the layer name intact so the code below can find it.
+On Windows x64 you can also [download Gondwana Studio](https://github.com/Isthimius/Gondwana/releases/latest/download/Gondwana-Studio-Setup.exe) to inspect the packed scene. In [[Gondwana Studio]], open `Shared/assets/Wanderer.gaf`, expand the scene and select **Ground**. The layer has eight columns and eight rows, with 64×64-pixel cells and grid lines enabled. You can change its dimensions, save back to the archive and rebuild. Leave the layer name intact so the code below can find it.
 
 <a id="blazor-step-4"></a>
 ## Step 4 — Confirm the generated GPU host

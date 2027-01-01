@@ -2,6 +2,8 @@
 
 Gondwana provides focused Windows applications for each native authoring format, plus a separate runtime Scene Viewer.
 
+Choose **Full** in the [Studio installer for Windows x64](https://github.com/Isthimius/Gondwana/releases/latest/download/Gondwana-Studio-Setup.exe) to install all standalone editors and Scene Viewer. To run them without installing, follow the [portable ZIP instructions](Gondwana-Studio#install-gondwana-studio).
+
 The standalone editors are not reduced copies of Gondwana Studio. Their reusable editor controls are the authoritative authoring surfaces that Studio hosts directly.
 
 ## Native content editors

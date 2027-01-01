@@ -24,6 +24,7 @@ Never reuse a published version. Older Git tags, GitHub Releases, and NuGet pack
 - Confirm required fixes are merged, `master` is current, and CI is passing; CI selects affected integration tests on ordinary PRs and master pushes.
 - Confirm the **2:15 AM Eastern full CI run** has passed recently (or run `CI (master)` manually for comprehensive coverage).
 - Confirm the daily `package-binaries.yml` validation (or run it manually via Actions).
+- To check the installer on a branch, use [Actions → Build Windows installer → Run workflow](https://github.com/Isthimius/Gondwana/actions/workflows/windows-installer.yml). The run produces a test artifact without publishing a release. Inno Setup runs on GitHub, so the machine running `release.ps1` does not need it.
 - Verify release-specific behavior such as Blazor template/native asset packaging when relevant.
 - Install Git, the .NET 10 SDK selected by `global.json`, `nbgv` (`dotnet tool install -g nbgv`), and `git-cliff` (`winget install --id orhun.git-cliff`).
 - On `master`, inspect `nbgv get-version -v NuGetPackageVersion`; it must match the intended version exactly.
@@ -49,7 +50,7 @@ Type `DEPLOY` only after reviewing the preview. The script runs the core tests a
 
 ## 4. Verify publication
 
-Inspect **Actions → Release**: preflight must succeed, then the reusable full-CI `validation` job, then the `packaging` job before publication can begin. Verify the resulting GitHub Release, ZIP asset, and NuGet packages. Confirm the tag, package versions, and release-note body agree.
+In **Actions → Release**, verify that preflight, full CI, packaging and the Windows installer tests succeeded. On the GitHub Release, check that the download links target this tag's `Gondwana-Studio-Setup.exe` and `Gondwana-<version>-binaries.zip`. Confirm that the tag, installer version, NuGet package versions and release notes agree.
 
 - **Alpha/beta/RC:** GitHub marks it as a prerelease; the latest stable Release stays unchanged. Stable `/api/` documentation is not republished.
 - **Stable:** GitHub marks it as a normal release and updates the immutable versioned API documentation and stable `/api/` redirect.

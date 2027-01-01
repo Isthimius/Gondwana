@@ -1,5 +1,7 @@
 # Gondwana Studio
 
+**[Download Studio for Windows x64](https://github.com/Isthimius/Gondwana/releases/latest/download/Gondwana-Studio-Setup.exe)** · [Installation and portable ZIP](../README.md#windows-release-bundles)
+
 Gondwana Studio is the Windows (WinForms) workspace for authoring Gondwana assets.
 It brings the standalone editors together in one dockable, multi-document interface:
 

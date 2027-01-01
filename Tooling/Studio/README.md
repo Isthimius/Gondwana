@@ -55,7 +55,9 @@ as needed. See each project README for application-specific commands and options
 
 ## Windows release bundles
 
-Tagged GitHub Releases provide `Gondwana-<version>-binaries.zip`. Extract the
+**[Download Studio for Windows x64](https://github.com/Isthimius/Gondwana/releases/latest/download/Gondwana-Studio-Setup.exe)** to install Studio for your Windows account. Standard setup includes Scene Viewer. Choose **Full** to add the standalone editors. See the [installation guide](https://github.com/Isthimius/Gondwana/wiki/Gondwana-Studio#install-gondwana-studio) for file associations, upgrades and removal.
+
+For a portable copy, choose `Gondwana-<version>-binaries.zip` under **Assets** on the [latest stable release](https://github.com/Isthimius/Gondwana/releases/latest). Extract the
 **entire** archive. The nine published Windows applications appear as sibling
 directories beneath `Tooling/` in the release bundle:
 
@@ -81,9 +83,8 @@ Tooling/
 ```
 
 Each application directory contains its own executable and runtime dependencies.
-The Windows x64 builds are **self-contained** and portable: a separate .NET
-Desktop Runtime is not required, and these are folder distributions rather than
-single-file executables or installers. Keep each directory intact. In particular,
+Both the installer and ZIP use the same **self-contained** Windows x64 applications.
+You can run them without installing the .NET Desktop Runtime. Keep each directory intact. In particular,
 the Scene Viewer must remain a sibling of Studio and the Scenes editor for
 **View Scene** to locate it. Studio also ships a matching self-contained CLI
 under its own `cli/` directory. This is an independent executable, not a
@@ -93,17 +94,17 @@ Commands that build or deploy a game can still require their normal SDK and
 external tools. The source-build CLI is located in the matching configuration
 under `Tooling/Gondwana.Cli/bin/<configuration>/net10.0/`.
 
-The authoritative publishing and bundle-validation scripts are
-[Publish-WindowsTooling.ps1](../scripts/Publish-WindowsTooling.ps1) and
-[Test-WindowsToolingBundle.ps1](../scripts/Test-WindowsToolingBundle.ps1).
+[Publish-WindowsTooling.ps1](../scripts/Publish-WindowsTooling.ps1) stages the applications.
+[Test-WindowsToolingBundle.ps1](../scripts/Test-WindowsToolingBundle.ps1) checks the files.
+[Build-WindowsInstaller.ps1](../scripts/Build-WindowsInstaller.ps1) packages the validated tools with Inno Setup.
 
 ## Third-party artwork and notices
 
 Studio and the six standalone editors expose **Help → About** with shared
 third-party artwork credits. Published tooling directories include
 `THIRD-PARTY-NOTICES.md` and the Oxygen notice/license files under
-`assets/icons/oxygen/`. Future installers or executable distributions must
-retain those files and any included artwork's corresponding source.
+`assets/icons/oxygen/`. Retain those files and any included artwork's corresponding source
+when redistributing the tools.
 
 See [Third-Party Notices](../../THIRD-PARTY-NOTICES.md) and the
 [Oxygen artwork inventory](Shared/WinForms/Theming/assets/icons/oxygen/README.md)
@@ -132,7 +133,7 @@ conversion services for supported external formats.
 ## Studio plugins
 
 Studio's six editors are built in and work without plugins. The distribution
-includes two optional extensions:
+includes three optional extensions:
 
 | Plugin | Purpose |
 | --- | --- |
