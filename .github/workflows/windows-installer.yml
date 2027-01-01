@@ -61,7 +61,10 @@ jobs:
         env:
           BUNDLE_VERSION: ${{ inputs.version }}
         run: |
-          $options = @{ CompilerPath = 'C:\iscc\ISCC.exe' }
+          $options = @{
+              CompilerPath = 'C:\iscc\ISCC.exe'
+              ExpectedFiles = "$env:RUNNER_TEMP/installer-files.csv"
+          }
           if ($env:BUNDLE_VERSION) {
               # The archive contains engine DLLs and games as well. Only ship the tooling subtree.
               New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/bundle" | Out-Null
@@ -83,7 +86,10 @@ jobs:
           EXPECTED_VERSION: ${{ steps.build.outputs.version }}
         run: |
           $setup = (Resolve-Path publish/installer/Gondwana-Studio-Setup.exe).Path
-          ./Tooling/scripts/Test-WindowsInstaller.ps1 -InstallerPath $setup -Version $env:EXPECTED_VERSION
+          ./Tooling/scripts/Test-WindowsInstaller.ps1 -InstallerPath $setup -Version $env:EXPECTED_VERSION `
+              -ExpectedFiles "$env:RUNNER_TEMP/installer-files.csv"
+          $bytes = (Get-Item -LiteralPath $setup).Length
+          "Tested Windows installer **$([math]::Round($bytes / 1e6, 2)) MB** ($bytes bytes)" >> $env:GITHUB_STEP_SUMMARY
 
       - name: Save tested Windows installer
         if: github.event_name != 'schedule' && github.event_name != 'pull_request'

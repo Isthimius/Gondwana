@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory)]
     [string]$InstallerPath,
     [Parameter(Mandatory)]
-    [string]$Version
+    [string]$Version,
+    [string]$ExpectedFiles
 )
 
 $ErrorActionPreference = 'Stop'
@@ -115,6 +116,11 @@ function Assert-UserData {
     }
 }
 
+function Assert-NoDebugSymbols {
+    $symbol = Get-ChildItem -LiteralPath $app -File -Recurse -Force -Filter '*.pdb' | Select-Object -First 1
+    if ($symbol) { throw "Setup installed a debug symbol file: $($symbol.FullName)" }
+}
+
 function Assert-Selection([bool]$Editors, [bool]$SceneViewer, [bool]$ShellTasks) {
     foreach ($file in @($studio, $shortcut, "$studioDir\cli\Gondwana.Cli.exe", "$studioDir\plugins\Video\plugin.json")) {
         Assert-Present $file
@@ -169,6 +175,7 @@ try {
     Assert-Absent $assetsDir
     Assert-Absent $desktop
     Assert-Associations $false
+    Assert-NoDebugSymbols
 
     # Re-run Setup without /DIR. It must find this installation and repair it in place.
     foreach ($file in $userData.Keys) {
@@ -177,17 +184,36 @@ try {
     }
     Remove-Item -LiteralPath $studio
     Invoke-Setup $installer 'upgrade' @('/SP-', '/TYPE=full', '/TASKS=associations,desktopicon')
+    Assert-NoDebugSymbols
+    # Check every destination against its own published bytes, including files
+    # that share a name but have different content (such as plugin.json).
+    if ($ExpectedFiles) {
+        $payload = @(Import-Csv -LiteralPath $ExpectedFiles)
+        if (-not $payload.Count) { throw 'The expected installer file list is empty.' }
+        foreach ($entry in $payload) {
+            $path = Join-Path $app $entry.Path
+            if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $entry.SHA256) {
+                throw "Installed file differs from the published file: $path"
+            }
+        }
+        Write-Host "Verified $($payload.Count) installed files against the published bundle."
+    }
     & "$PSScriptRoot/Test-WindowsToolingBundle.ps1" -ToolingRoot $app
     Assert-Selection -Editors $true -SceneViewer $true -ShellTasks $true
 
     # Files beside the optional hosts and inside their payload directories must survive.
     foreach ($dir in @($assetsDir, $videoDir, $viewerDir)) {
-        foreach ($file in @("$dir\user.txt", "$dir\assets\icons\oxygen\16x16\custom.png")) {
+        foreach ($file in @("$dir\user.txt", "$dir\user.pdb", "$dir\assets\icons\oxygen\16x16\custom.png")) {
             Assert-Absent $file
             $userData[$file] = 'User content'
             [IO.File]::WriteAllText($file, $userData[$file])
         }
     }
+    # A new install does not own a PDB even when 2.8.0 shipped that filename.
+    $customSymbols = Join-Path $assetsDir 'Gondwana.pdb'
+    $userData[$customSymbols] = 'User symbols'
+    [IO.File]::WriteAllText($customSymbols, $userData[$customSymbols])
+
     # Simulate a file shipped only in the previous release.
     $retired = 'Gondwana.Tooling.Studio.Assets.WinForms\retired.dll'
     [IO.File]::WriteAllText((Join-Path $app $retired), 'Previous release')
@@ -197,8 +223,12 @@ try {
 
     # Model the first 2.8.0 installer, which did not record a file list.
     Remove-Item -LiteralPath $inventory
+    Set-ItemProperty -LiteralPath $uninstallKey -Name DisplayVersion -Value '2.8.0'
+    $legacySymbols = Join-Path $viewerDir 'Gondwana.pdb'
+    [IO.File]::WriteAllText($legacySymbols, 'Shipped in 2.8.0')
     # /COMPONENTS selects Custom. Restore both tasks to exercise uninstall cleanup too.
     Invoke-Setup $installer 'studio-only' @('/SP-', '/COMPONENTS=studio', '/TASKS=associations,desktopicon')
+    Assert-Absent $legacySymbols
     Assert-Selection -Editors $false -SceneViewer $false -ShellTasks $true
 } finally {
     if (Test-Path -LiteralPath $uninstaller) {

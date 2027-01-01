@@ -722,7 +722,9 @@ For a local build, use PowerShell 7 on Windows with the repository's .NET SDK an
 
 The script publishes and validates the Windows tools, then compiles [Gondwana-Studio.iss](https://github.com/Isthimius/Gondwana/blob/master/Tooling/installer/Gondwana-Studio.iss) to `publish/installer/Gondwana-Studio-Setup.exe`. To use a specific Inno Setup compiler, pass `-CompilerPath` with the path to `ISCC.exe`.
 
-The GitHub-hosted Windows runner also runs `Test-WindowsInstaller.ps1`. It installs the tools, checks the Start menu and file associations, repairs the installation, and uninstalls it. It verifies that preferences and a third-party plugin survive. The script changes the runner's Windows profile and only runs on hosted Windows runners.
+Setup stores identical files once in the download and installs private copies for each selected tool. The apps still run offline with their own runtimes. For debugging, use the matching release's portable ZIP, which retains the `.pdb` symbols.
+
+The GitHub-hosted Windows runner also runs `Test-WindowsInstaller.ps1`. It installs the tools, checks every file in a Full installation against its published SHA-256 hash, checks the Start menu and file associations, repairs the installation, and uninstalls it. It verifies that preferences and a third-party plugin survive. The script changes the runner's Windows profile and only runs on hosted Windows runners. The run summary reports the tested installer size.
 
 See [[Gondwana Studio]] to download and use the released installer.
 
