@@ -23,6 +23,8 @@ VersionInfoVersion={#FileVersion}
 VersionInfoProductVersion={#FileVersion}
 VersionInfoTextVersion={#AppVersion}
 VersionInfoProductTextVersion={#AppVersion}
+; .NET 10 desktop baseline: Windows 10 version 1607 (build 14393).
+MinVersion=10.0.14393
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
@@ -69,6 +71,11 @@ Source: "{#ToolingRoot}\{#Sprites}\*"; DestDir: "{app}\{#Sprites}"; Components: 
 Source: "{#ToolingRoot}\{#Tilesheets}\*"; DestDir: "{app}\{#Tilesheets}"; Components: editors; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#ToolingRoot}\{#Video}\*"; DestDir: "{app}\{#Video}"; Components: editors; Flags: ignoreversion recursesubdirs createallsubdirs
 
+; Keep the previous inventory until component cleanup succeeds. The temporary
+; copy is the fallback for the original 2.8.0 installer, which had no inventory.
+Source: "{#OutputDir}\Gondwana-Studio.files"; DestDir: "{tmp}"; Flags: deleteafterinstall; AfterInstall: RemoveDeselected
+Source: "{#OutputDir}\Gondwana-Studio.files"; DestDir: "{app}"; Flags: ignoreversion
+
 [Icons]
 Name: "{group}\Gondwana Studio"; Filename: "{app}\{#Studio}\{#Studio}.exe"
 Name: "{userdesktop}\Gondwana Studio"; Filename: "{app}\{#Studio}\{#Studio}.exe"; Tasks: desktopicon
@@ -81,13 +88,27 @@ Name: "{group}\Gondwana Sprites"; Filename: "{app}\{#Sprites}\{#Sprites}.exe"; C
 Name: "{group}\Gondwana Tilesheets"; Filename: "{app}\{#Tilesheets}\{#Tilesheets}.exe"; Components: editors
 Name: "{group}\Gondwana Video"; Filename: "{app}\{#Video}\{#Video}.exe"; Components: editors
 
+[InstallDelete]
+; Component and task flags alone skip creation and leave previous shortcuts behind.
+Type: files; Name: "{userdesktop}\Gondwana Studio.lnk"; Tasks: not desktopicon; Check: HadOption('Tasks', 'desktopicon')
+Type: files; Name: "{group}\Gondwana Scene Viewer.lnk"; Components: not viewer; Check: HadOption('Components', 'viewer')
+#dim EditorNames[7] {"Assets", "Animations", "Audio", "Scenes", "Sprites", "Tilesheets", "Video"}
+#define I
+#sub RemoveEditorLink
+Type: files; Name: "{group}\Gondwana {#EditorNames[I]}.lnk"; Components: not editors; Check: HadOption('Components', 'editors')
+#endsub
+#for {I = 0; I < DimOf(EditorNames); I++} RemoveEditorLink
+
 [Registry]
 ; Mirror StudioEditorRegistry's built-ins. StudioSourceLauncher requires a typed
 ; source, even for an archive. Leave .zip, optional formats and user defaults alone.
 #dim Extensions[6] {"gaf", "gts", "gani", "gsnd", "gscn", "gspr"}
 #dim SourceTypes[6] {"Misc", "TilesheetDefinition", "AnimationDefinition", "AudioDefinition", "SceneDefinition", "SpriteDefinition"}
-#define I
 #sub RegisterFormat
+; Remove only Studio's entries when the user opts out during a repair or upgrade.
+Root: HKCU; Subkey: "Software\Classes\.{#Extensions[I]}\OpenWithProgids"; ValueName: "Gondwana.Studio.{#Extensions[I]}"; Flags: deletevalue; Tasks: not associations; Check: HadOption('Tasks', 'associations')
+Root: HKCU; Subkey: "Software\Classes\Gondwana.Studio.{#Extensions[I]}"; Flags: deletekey; Tasks: not associations; Check: HadOption('Tasks', 'associations')
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.{#Extensions[I]}\shell\Gondwana.Studio"; Flags: deletekey; Tasks: not associations; Check: HadOption('Tasks', 'associations')
 Root: HKCU; Subkey: "Software\Classes\.{#Extensions[I]}\OpenWithProgids"; ValueType: string; ValueName: "Gondwana.Studio.{#Extensions[I]}"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty; Tasks: associations
 Root: HKCU; Subkey: "Software\Classes\Gondwana.Studio.{#Extensions[I]}"; ValueType: string; ValueData: "Gondwana Studio .{#Extensions[I]} file"; Flags: uninsdeletekey; Tasks: associations
 Root: HKCU; Subkey: "Software\Classes\Gondwana.Studio.{#Extensions[I]}\DefaultIcon"; ValueType: string; ValueData: """{app}\{#Studio}\{#Studio}.exe"",0"; Tasks: associations
@@ -99,3 +120,89 @@ Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.{#Extensions[I]}\s
 
 [Run]
 Filename: "{app}\{#Studio}\{#Studio}.exe"; Description: "Launch Gondwana Studio"; Flags: postinstall nowait skipifsilent
+
+[Code]
+const
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\Gondwana.Studio.Win64_is1';
+
+function HadOption(Kind, OptionName: String): Boolean;
+var
+  PreviousDir, Selected: String;
+begin
+  Result := RegQueryStringValue(HKCU, UninstallKey, 'Inno Setup: App Path', PreviousDir) and
+    (CompareText(PreviousDir, ExpandConstant('{app}')) = 0) and
+    RegQueryStringValue(HKCU, UninstallKey, 'Inno Setup: Selected ' + Kind, Selected) and
+    (Pos(',' + OptionName + ',', ',' + Selected + ',') > 0);
+end;
+
+{ Only visit actual entries under a known host. Never use a path from a writable
+  inventory as a delete target, follow a junction or recursively erase a folder. }
+procedure RemoveHost(const RelativeDir: String; PreviousFiles: TStringList);
+var
+  Dir, RelativeName: String;
+  Entry: TFindRec;
+begin
+  Dir := ExpandConstant('{app}\') + RelativeDir;
+  if not FindFirst(Dir, Entry) then
+    Exit;
+  try
+    if (Entry.Attributes and FILE_ATTRIBUTE_REPARSE_POINT) <> 0 then
+      Exit;
+  finally
+    FindClose(Entry);
+  end;
+
+  if FindFirst(Dir + '\*', Entry) then
+  try
+    repeat
+      RelativeName := RelativeDir + '\' + Entry.Name;
+      if (Entry.Name <> '.') and (Entry.Name <> '..') and
+         ((Entry.Attributes and FILE_ATTRIBUTE_REPARSE_POINT) = 0) and
+         (PreviousFiles.IndexOf(RelativeName) >= 0) then
+      begin
+        if (Entry.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
+          RemoveHost(RelativeName, PreviousFiles)
+        else if not DeleteFile(Dir + '\' + Entry.Name) then
+          RaiseException('Unable to remove ' + RelativeName + '. Close the tools and run Setup again.');
+      end;
+    until not FindNext(Entry);
+  finally
+    FindClose(Entry);
+  end;
+  RemoveDir(Dir); { Only succeeds for empty directories. }
+end;
+
+procedure RemoveDeselected;
+var
+  RemoveViewer, RemoveEditors: Boolean;
+  PreviousFiles: TStringList;
+  Inventory: String;
+begin
+  RemoveViewer := HadOption('Components', 'viewer') and not WizardIsComponentSelected('viewer');
+  RemoveEditors := HadOption('Components', 'editors') and not WizardIsComponentSelected('editors');
+  if not (RemoveViewer or RemoveEditors) then
+    Exit;
+
+  PreviousFiles := TStringList.Create;
+  try
+    Inventory := ExpandConstant('{app}\Gondwana-Studio.files');
+    if not FileExists(Inventory) then
+      Inventory := ExpandConstant('{tmp}\Gondwana-Studio.files');
+    PreviousFiles.LoadFromFile(Inventory);
+    PreviousFiles.Sorted := True;
+    if RemoveViewer then
+      RemoveHost('{#Viewer}', PreviousFiles);
+    if RemoveEditors then
+    begin
+      RemoveHost('{#Assets}', PreviousFiles);
+      RemoveHost('{#Animations}', PreviousFiles);
+      RemoveHost('{#Audio}', PreviousFiles);
+      RemoveHost('{#Scenes}', PreviousFiles);
+      RemoveHost('{#Sprites}', PreviousFiles);
+      RemoveHost('{#Tilesheets}', PreviousFiles);
+      RemoveHost('{#Video}', PreviousFiles);
+    end;
+  finally
+    PreviousFiles.Free;
+  end;
+end;

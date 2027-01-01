@@ -63,6 +63,14 @@ try {
         throw "Studio $($info.FileVersion) does not match installer $Version."
     }
 
+    # Preserve the exact relative paths for this version, including directories. An
+    # upgrade may drop an optional host whose files differ from the new bundle.
+    Get-ChildItem -LiteralPath $ToolingRoot -Directory -Filter 'Gondwana.Tooling.Studio.*' |
+        Where-Object Name -ne 'Gondwana.Tooling.Studio.WinForms' |
+        ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Force -Recurse } |
+        ForEach-Object { [IO.Path]::GetRelativePath($ToolingRoot, $_.FullName) } |
+        Set-Content -LiteralPath "$scratch/Gondwana-Studio.files" -Encoding utf8BOM
+
     # Compile in isolation so even a failed rerun cannot pass an old installer to the release job.
     & $CompilerPath /Qp "/DToolingRoot=$ToolingRoot" "/DAppVersion=$Version" "/DFileVersion=$core.0" `
         "/DOutputDir=$scratch" "$repo/Tooling/installer/Gondwana-Studio.iss"
