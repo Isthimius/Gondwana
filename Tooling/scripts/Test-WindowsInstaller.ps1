@@ -140,6 +140,7 @@ function Assert-Payload([string]$Mode, [switch]$Full, [switch]$NoLinks) {
     # Python on the hosted runner exposes Windows volume and file IDs via stat().
     # Count each file once, even when it has several names. Directory sizes in
     # Explorer count a hard link once per name and cannot verify sharing.
+    $estimateKB = Get-ItemPropertyValue -LiteralPath $uninstallKey -Name EstimatedSize
     @'
 import csv
 import hashlib
@@ -188,9 +189,13 @@ for relative, digest in expected.items():
     files[info.st_dev, info.st_ino] = info.st_size
     total += info.st_size
 unique = sum(files.values())
+# Windows lists the payload plus Setup's own inventory and uninstaller.
+estimate = int(sys.argv[7]) * 1024
+if not unique - 1024 <= estimate <= unique + 16 * 1024 * 1024:
+    raise RuntimeError(f'Installed Apps reports {estimate} bytes for {unique} bytes of files')
 print(f'Verified {mode} payload: {len(expected)} paths, {total} bytes, '
       f'{unique} bytes by file ID, {total - unique} bytes saved by hard links.')
-'@ | python - $studioDir $viewerDir $Mode ([int]$Full.IsPresent) ([int]$NoLinks.IsPresent) $ExpectedFiles
+'@ | python - $studioDir $viewerDir $Mode ([int]$Full.IsPresent) ([int]$NoLinks.IsPresent) $ExpectedFiles $estimateKB
     if ($LASTEXITCODE) { throw "Installed $Mode payload verification failed." }
 }
 

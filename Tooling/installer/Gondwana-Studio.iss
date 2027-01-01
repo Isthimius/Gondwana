@@ -38,6 +38,9 @@ UninstallDisplayIcon={app}\{#Studio}\{#Studio}.exe
 ChangesAssociations=yes
 SetupIconFile=..\..\assets\gondwana-logo.ico
 WizardStyle=modern
+; Inno skips conditional files when calculating its component size labels.
+; Runtime.iss reports the selected layout on the Ready page.
+ShowComponentSizes=no
 Compression=lzma2/ultra64
 LZMAUseSeparateProcess=yes
 SolidCompression=yes
@@ -171,7 +174,8 @@ begin
   finally
     FindClose(Entry);
   end;
-  RemoveDir(Dir); { Only succeeds for empty directories. }
+  if (KeepFiles = nil) or (KeepFiles.IndexOf(RelativeDir) < 0) then
+    RemoveDir(Dir); { Only succeeds for empty directories. }
 end;
 
 procedure CleanHost(const Folder, Component: String; PreviousFiles, OldLayout, NewLayout: TStringList);
@@ -190,6 +194,8 @@ procedure RemoveDeselected;
 var
   PreviousFiles, LegacySymbols, OldLayout, NewLayout: TStringList;
   Inventory, PreviousVersion, OldMode, NewMode: String;
+  I: Integer;
+  LegacyStudio: Boolean;
 begin
   { Releases before runtime selection always carried a private runtime. }
   OldMode := 'private';
@@ -227,6 +233,14 @@ begin
       NewLayout := TStringList.Create;
       OldLayout.LoadFromFile(ExpandConstant('{tmp}\Gondwana-Studio.') + OldMode + '.files');
       NewLayout.LoadFromFile(ExpandConstant('{tmp}\Gondwana-Studio.') + NewMode + '.files');
+      { A later release can introduce a new private file whose name already
+        exists as user data. Require prior ownership as well as a known path.
+        Older inventories only recorded optional applications. }
+      LegacyStudio := GetPreviousData('GondwanaRuntime', '') = '';
+      for I := OldLayout.Count - 1 downto 0 do
+        if not (LegacyStudio and (Pos('{#Studio}\', OldLayout[I]) = 1)) and
+           (PreviousFiles.IndexOf(OldLayout[I]) < 0) then
+          OldLayout.Delete(I);
       OldLayout.Sorted := True;
       NewLayout.Sorted := True;
     end;

@@ -158,6 +158,57 @@ begin
     Result := 'private';
 end;
 
+function SelectedBytes: Int64;
+begin
+  { Assume copies in case the target volume cannot create hard links. }
+  if UseSharedRuntime then
+  begin
+    Result := {#shared_studio_bytes};
+    if WizardIsComponentSelected('viewer') then
+      Result := Result + {#shared_viewer_bytes};
+    if WizardIsComponentSelected('editors') then
+      Result := Result + {#shared_editors_bytes};
+  end
+  else
+  begin
+    Result := {#private_studio_bytes};
+    if WizardIsComponentSelected('viewer') then
+      Result := Result + {#private_viewer_bytes};
+    if WizardIsComponentSelected('editors') then
+      Result := Result + {#private_editors_bytes};
+  end;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if CurPageID = wpSelectDir then
+    WizardForm.DiskSpaceLabel.Caption := 'Review your selections and disk space before installing.'
+  else if CurPageID = wpSelectComponents then
+    WizardForm.ComponentsDiskSpaceLabel.Visible := False
+  else if CurPageID = wpReady then
+  begin
+    WizardForm.ReadyMemo.Lines.Add('');
+    if UseSharedRuntime then
+      WizardForm.ReadyMemo.Lines.Add('Use the installed x64 .NET 10 Desktop Runtime')
+    else
+      WizardForm.ReadyMemo.Lines.Add('Include the private .NET runtime');
+    WizardForm.ReadyMemo.Lines.Add('Up to ' + IntToStr((SelectedBytes + 999999) div 1000000) +
+      ' MB for selected files. Hard links can reduce disk usage.');
+  end;
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  FreeBytes, TotalBytes: Int64;
+begin
+  Result := True;
+  if (CurPageID = wpReady) and not WizardSilent and
+     GetSpaceOnDisk64(AddBackslash(ExtractFileDrive(WizardDirValue)), FreeBytes, TotalBytes) and
+     (FreeBytes < SelectedBytes) then
+    Result := MsgBox('Space may be insufficient if Setup needs to copy each library. Continue?',
+      mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';

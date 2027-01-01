@@ -16,7 +16,7 @@ Setup requires Windows 10 version 1607 (build 14393) or later with x64 support. 
 
 Both choices work offline. Keep the x64 .NET 10 Desktop Runtime installed if you use the shared option. The portable ZIP and the 2.8.0 installer always include a private runtime.
 
-**Disk usage.** On volumes that support hard links, Setup shares identical DLLs among Studio, its CLI and the other selected tools. File Explorer can count the same data once per path. Setup keeps separate copies when linking fails. Use Setup to repair or update the tools since editing a linked DLL in place affects every tool using that file.
+**Disk usage.** Setup shows how much space the selected files need if it has to make separate copies. Where the volume supports hard links, Setup shares identical DLLs among Studio, its CLI and the other selected tools. Windows Installed Apps accounts for successful links. File Explorer can count the same data once per path. Use Setup to repair or update the tools since editing a linked DLL in place affects every tool using that file.
 
 To build games, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). If you want to run `gondwana` in a terminal, [install the global CLI](Home#install-the-cli) separately.
 

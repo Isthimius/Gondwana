@@ -76,8 +76,9 @@ $entries = foreach ($group in $groups | Sort-Object { $_.Group[0].Extension }, {
         $name = [IO.Path]::GetFileName($file.Path)
         $entry = 'Source: "{0}"; DestDir: "{{app}}\{1}"; DestName: "{2}"; Components: {3}; Flags: ignoreversion; Check: {4}' -f
             $source, $dir, $name, $file.Component, $file.Check
-        # Never alias settings, manifests, editable assets or user-installed plugins.
-        if ($file.Extension -eq '.dll' -and $group.Count -gt 1) {
+        # Keep settings, editable assets and independently updated Studio plugins separate.
+        if ($file.Extension -eq '.dll' -and $group.Count -gt 1 -and
+            $file.Path -notlike 'Gondwana.Tooling.Studio.WinForms\plugins\*') {
             $entry += "; AfterInstall: LinkLibrary('$($file.SHA256)')"
         }
         $entry
@@ -85,6 +86,15 @@ $entries = foreach ($group in $groups | Sort-Object { $_.Group[0].Extension }, {
 }
 
 @(
+    # Inno skips [Files] with Check predicates in wizard space estimates.
+    # Supply each component's unlinked size for the final selection instead.
+    foreach ($layout in $layouts) {
+        foreach ($component in 'studio', 'viewer', 'editors') {
+            $bytes = ($files | Where-Object { $_.Mode -eq $layout.Mode -and $_.Component -eq $component } |
+                Measure-Object Bytes -Sum).Sum
+            '#define public {0}_{1}_bytes "{2}"' -f $layout.Mode, $component, ([long]$bytes)
+        }
+    }
     '[Dirs]'
     $directories
     '[Files]'

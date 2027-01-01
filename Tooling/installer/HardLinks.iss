@@ -1,8 +1,9 @@
-; Inno installs and tracks each path normally, including on repair. Replace a
-; duplicate only after it has been installed, so a failed link leaves a real copy.
+{ Inno installs and tracks each path normally, including on repair. Replace a
+  duplicate only after it has been installed, so a failed link leaves a real copy. }
 var
   LibraryHash, LibraryPath: String;
   LinksInitialized, LinksDisabled: Boolean;
+  LinkedBytes: Int64;
 
 function CreateLibraryLink(NewName, ExistingName: String; SecurityAttributes: Cardinal): Integer;
   external 'CreateHardLinkW@kernel32.dll stdcall';
@@ -39,6 +40,7 @@ procedure LinkLibrary(ExpectedHash: String);
 var
   Dest, TempLink: String;
   I: Integer;
+  Size: Int64;
 begin
   if not LinksInitialized then
   begin
@@ -71,15 +73,34 @@ begin
     try
       { Verify the link target and the installed copy before replacing it.
         MOVEFILE_REPLACE_EXISTING commits the same-volume rename in one step. }
-      if (CompareText(GetSHA256OfFile(TempLink), ExpectedHash) = 0) and
+      if FileSize64(TempLink, Size) and
+         (CompareText(GetSHA256OfFile(TempLink), ExpectedHash) = 0) and
          (CompareText(GetSHA256OfFile(Dest), ExpectedHash) = 0) and
          (ReplaceLibraryFile(TempLink, Dest, 1) <> 0) then
+      begin
         TempLink := '';
+        LinkedBytes := LinkedBytes + Size;
+      end;
     except
       Log('Keeping independent copy of ' + Dest + ': ' + GetExceptionMessage);
     end;
   finally
     if TempLink <> '' then
       DeleteFile(TempLink);
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  EstimateKB, SavedKB: Cardinal;
+begin
+  { Setup counted the logical size of every installed name. Adjust Installed
+    Apps only for links that actually succeeded on this volume. }
+  if (CurStep = ssPostInstall) and (LinkedBytes > 0) and
+     RegQueryDWordValue(HKCU, UninstallKey, 'EstimatedSize', EstimateKB) then
+  begin
+    SavedKB := LinkedBytes div 1024;
+    if EstimateKB > SavedKB then
+      RegWriteDWordValue(HKCU, UninstallKey, 'EstimatedSize', EstimateKB - SavedKB);
   end;
 end;
