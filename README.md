@@ -1,5 +1,8 @@
 # Gondwana Game Engine
 
+[studio-installer]: https://github.com/Isthimius/Gondwana/releases/latest/download/Gondwana-Studio-Setup.exe
+
+[![Download Gondwana Studio for Windows x64](https://img.shields.io/badge/Download%20Studio-Windows%20x64-225d45)][studio-installer]
 [![NuGet](https://img.shields.io/nuget/v/Gondwana)](https://www.nuget.org/packages/Gondwana)
 [![NuGet Downloads](https://img.shields.io/nuget/dt/Gondwana)](https://www.nuget.org/packages/Gondwana)
 [![License](https://img.shields.io/github/license/Isthimius/Gondwana)](https://github.com/Isthimius/Gondwana/blob/master/LICENSE)
@@ -36,7 +39,7 @@ Open [Gondwana.Games.sln](Gondwana.Games.sln) to work on [Spot!, Slider and Maze
 
 ## Get Started
 
-Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) to build games. On Windows x64, you can also [download Gondwana Studio][studio-installer] to edit the starter scene visually.
 
 ```console
 dotnet new install Gondwana.Templates
@@ -61,6 +64,8 @@ Build directly in C# using Gondwana's NuGet packages, project templates, and `go
 Game code has direct access to Gondwana's rendering, scene, input, movement, collision, audio, widgets, video, and hosting APIs.
 
 ### 🛠️ Visual Authoring with Gondwana Studio
+
+**[Download Studio for Windows x64][studio-installer]** · [Portable binaries ZIP under release assets](https://github.com/Isthimius/Gondwana/releases/latest) · [Installation guide](docs/wiki/Gondwana-Studio.md#install-gondwana-studio)
 
 **Gondwana Studio** is the Windows authoring environment for Gondwana's persistent content-definition formats. It provides multi-document editing, visual previews, validation, dependency-aware authoring, docking, and persisted workspace layouts.
 
@@ -254,8 +259,8 @@ Gondwana's development tooling is optional and is not required by the engine at 
 
 | Tool | Install / location | Description |
 | --- | --- | --- |
-| **Gondwana Studio** | [`Tooling/Studio/Gondwana.Tooling.Studio.WinForms`](Tooling/Studio/Gondwana.Tooling.Studio.WinForms) | Integrated Windows authoring environment for GAF, GTS, GANI, GSND, GSCN, and GSPR content |
-| **Standalone editors** | `Tooling/Gondwana.Tooling.*.WinForms` | Individual authoring utilities for assets, tilesheets, animations, sounds, scenes, and sprites, using the same reusable controls hosted by Studio |
+| **Gondwana Studio** | [Windows x64 installer][studio-installer] · [Source](Tooling/Studio/Gondwana.Tooling.Studio.WinForms) | Integrated authoring environment with its own matching CLI and official plugins. Standard setup includes Scene Viewer. |
+| **Standalone editors** | Choose **Full** during setup · [Source](Tooling/Studio/) | Individual editors for assets, tilesheets, animations, audio, video, scenes, and sprites, using the same controls hosted by Studio |
 | **Gondwana.Templates** | `dotnet new install Gondwana.Templates` | Project templates for `gondwana-winforms`, `gondwana-avalonia`, and `gondwana-blazor` |
 | **Gondwana.Cli** | `dotnet tool install --global Gondwana.Cli` | The `gondwana` CLI for creating, checking, upgrading, running, publishing, and deploying Gondwana projects; managing and validating assets; and one-command Blazor/WebAssembly deployment to static web hosts or itch.io |
 | **Gondwana Game Engine plugin** | ChatGPT / Codex Plugin Directory | Engine-aware AI assistance using the current public Gondwana source, tests, and wiki |

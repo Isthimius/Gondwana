@@ -27,6 +27,8 @@ permissions:
 jobs:
   packaging:
     runs-on: ubuntu-latest
+    outputs:
+      nightly_version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout (full history for NBGV)
         uses: actions/checkout@v7
@@ -128,16 +130,24 @@ jobs:
           zip -r ../Gondwana-binaries.zip .
 
 
-      # PR, scheduled and manual validation do not need stored binary artifacts.
-      # A tagged release downloads these exact validated outputs instead of rebuilding.
+      # Feed the nightly Windows test the same archive used for a tagged release.
+      - name: Get nightly package version
+        id: version
+        if: github.event_name == 'schedule'
+        run: |
+          dotnet tool restore
+          version="$(dotnet nbgv get-version -v NuGetPackageVersion)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Upload validated release binaries
-        if: ${{ inputs.upload_release_artifacts }}
+        if: inputs.upload_release_artifacts || github.event_name == 'schedule'
         uses: actions/upload-artifact@v7
         with:
           name: Gondwana-binaries
           path: Gondwana-binaries.zip
           if-no-files-found: error
-          retention-days: 7
+          compression-level: 0
+          retention-days: ${{ inputs.upload_release_artifacts && 7 || 1 }}
 
       - name: Upload validated NuGet packages
         if: ${{ inputs.upload_release_artifacts }}
@@ -149,3 +159,10 @@ jobs:
             nupkgs/*.snupkg
           if-no-files-found: error
           retention-days: 7
+
+  nightly-installer:
+    if: github.event_name == 'schedule'
+    needs: packaging
+    uses: ./.github/workflows/windows-installer.yml
+    with:
+      version: ${{ needs.packaging.outputs.nightly_version }}

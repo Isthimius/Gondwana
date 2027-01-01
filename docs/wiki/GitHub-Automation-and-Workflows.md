@@ -10,6 +10,7 @@ The [workflow directory](https://github.com/Isthimius/Gondwana/tree/master/.gith
 - [Scheduled runs](#scheduled-runs)
 - [CI — ci-master.yml](#ci--ci-masteryml)
 - [Package validation — package-binaries.yml](#package-validation--package-binariesyml)
+- [Windows installer](#windows-installer)
 - [Changelog maintenance — changelog-weekly.yml](#changelog-maintenance--changelog-weeklyyml)
 - [Wiki synchronization — wiki-sync.yml](#wiki-synchronization--wiki-syncyml)
 - [Weekly Wiki reconciliation — wiki-reconcile-weekly.yml](#weekly-wiki-reconciliation--wiki-reconcile-weeklyyml)
@@ -49,7 +50,7 @@ A branch push can also regenerate [PlantUML diagrams](#plantuml-wiki-diagrams) b
 
 | Workflow | Scheduled time | What to expect |
 |---|---|---|
-| [Package binaries](#package-validation--package-binariesyml) | Daily at **12:30 AM Eastern** | Build packages and validate the Windows ZIP layout without uploading release artifacts |
+| [Package binaries](#package-validation--package-binariesyml) | Daily at **12:30 AM Eastern** | Validate packages and the Windows ZIP, then build and test the installer |
 | [CI](#ci--ci-masteryml) | Daily at **2:15 AM Eastern** | Run all integration suites regardless of changed paths |
 | [Repository health](#repository-health) | Every hour at minute 37 UTC | Refresh the dashboard from Actions data |
 | [Changelog](#changelog-maintenance--changelog-weeklyyml) | Monday 03:00 UTC | Refresh `[Unreleased]` entries on `master` |
@@ -234,16 +235,31 @@ This checks **package generation and the distributable bundle**, not just compil
 
 ## Artifacts and release reuse
 
-PR, scheduled, and manual runs finish after ZIP creation. Only a caller that sets `upload_release_artifacts` requests uploads.
+PR and manual runs of **Package binaries** finish after ZIP creation. The scheduled run also passes the validated ZIP to the [Windows installer](#windows-installer) workflow for testing.
 
 When called from `release.yml`, the workflow receives `upload_release_artifacts: true` and uploads:
 
 - `Gondwana-binaries` — the validated ZIP
 - `Gondwana-nupkgs` — the validated NuGet packages
 
-The release publication job then downloads and publishes those outputs. It does **not** rebuild the binaries or packages a second time.
+The release workflow builds and tests the installer from that ZIP before it publishes the outputs. It reuses the original binaries and packages.
 
 A packaging regression may therefore be detected after a PR merges to `master`, rather than during PR validation. However, a tagged release cannot proceed to publication unless the same packaging validation succeeds.
+
+---
+
+# Windows installer
+
+The [Build Windows installer workflow](https://github.com/Isthimius/Gondwana/actions/workflows/windows-installer.yml) runs Inno Setup on Windows. It verifies the compiler download, packages the validated `Tooling/` folder, then tests installation, repair, file associations, preservation of user data and removal.
+
+| Trigger | Result |
+|---|---|
+| **Run workflow** with a selected branch | Builds that branch's tools. Download the tested `Gondwana-Studio-Setup` artifact from the run summary for seven days. |
+| PR to `master` changing installer or release automation, the tooling publisher or the bundle validator | Builds and tests the installer without publishing it. |
+| Nightly **Package binaries** run | Reuses the ZIP from the same run for installation tests. |
+| Tagged **Release** run | Reuses the validated release ZIP. The release job publishes the tested installer alongside that ZIP. |
+
+The [local build instructions](Tooling-Scripts#build-the-windows-installer) cover compiler requirements and output paths. Use a manual workflow run to test a branch without creating a release or publishing NuGet packages.
 
 ---
 
@@ -1083,7 +1099,8 @@ flowchart TD
     TAG["Push v* tag"] --> PREFLIGHT["Check version and release notes"]
     PREFLIGHT --> CI["Run full CI on the tag"]
     CI --> PKG["Build, validate and upload artifacts"]
-    PKG --> PUB["Download and verify artifacts"]
+    PKG --> INSTALL["Build and test Studio installer"]
+    INSTALL --> PUB["Download and verify artifacts"]
     PUB --> BRANCH["Update release branch"]
     BRANCH --> GHREL["Create GitHub Release"]
     GHREL --> NUGET["Publish to NuGet.org"]
@@ -1113,35 +1130,15 @@ The immutable tag remains the actual release identity; the release branch provid
 
 Only after the full CI suite passes does the release call `package-binaries.yml` on the tagged source. That reusable job restores, builds, packs, publishes, stages, and validates the release outputs **before** uploading artifacts.
 
-The release publication job downloads `Gondwana-nupkgs` and `Gondwana-binaries` from that same workflow run. It does not rely on any previous PR CI or scheduled validation run, and does not rebuild the distributable outputs.
+The [Windows installer](#windows-installer) job extracts the tooling from the validated ZIP. The release publication job downloads `Gondwana-nupkgs`, `Gondwana-binaries` and `Gondwana-Studio-Setup` from that same run.
 
-Packable projects are written under `nupkgs/` in the packaging job. The validated ZIP is renamed for publication as:
-
-```text
-Gondwana-<version>-binaries.zip
-```
-
-and attached to the GitHub Release.
+The GitHub Release includes `Gondwana-<version>-binaries.zip` and `Gondwana-Studio-Setup.exe`. The installer keeps the same filename so the [latest stable download](https://github.com/Isthimius/Gondwana/releases/latest/download/Gondwana-Studio-Setup.exe) follows the latest stable release. Each release's notes link to that tag's own downloads, including on prereleases.
 
 ---
 
 ## Release notes come from `CHANGELOG.md`
 
-The tag-driven release workflow does **not** use GitHub's generated release-note body as its source of truth.
-
-Instead, it extracts the newest released section from:
-
-```text
-CHANGELOG.md
-```
-
-into:
-
-```text
-RELEASE_NOTES.md
-```
-
-and supplies that file to the GitHub Release action.
+The workflow extracts the tagged section of `CHANGELOG.md` into `RELEASE_NOTES.md`. Before publishing, `Add-ReleaseDownloads.ps1` puts links to the installer, portable ZIP and NuGet package above the release notes. GitHub displays the resulting file as the release body.
 
 If a usable release section cannot be extracted, the release fails.
 
@@ -1672,6 +1669,7 @@ Fix mirror automation on GitHub; do not make the mirror authoritative to work ar
 |---|---|
 | Build and test | [ci-master.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/ci-master.yml) |
 | Validate distributable packages | [package-binaries.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/package-binaries.yml) |
+| Build and test the Studio installer | [windows-installer.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/windows-installer.yml) |
 | Refresh changelogs | [changelog-weekly.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/changelog-weekly.yml) |
 | Render Wiki diagrams | [plantuml-wiki-diagrams.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/plantuml-wiki-diagrams.yml) |
 | Refresh the health dashboard | [repository-health.yml](https://github.com/Isthimius/Gondwana/blob/master/.github/workflows/repository-health.yml) |

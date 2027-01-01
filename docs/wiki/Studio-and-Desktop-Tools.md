@@ -2,6 +2,8 @@
 
 Gondwana is code-first and does not require an editor, but it includes a Windows authoring layer for the native content formats used by the engine.
 
+**[Download Studio for Windows x64](https://github.com/Isthimius/Gondwana/releases/latest/download/Gondwana-Studio-Setup.exe)** · [Setup options and portable ZIP](Gondwana-Studio#install-gondwana-studio)
+
 The central design rule is simple:
 
 > The standalone content editors are the authoritative authoring surfaces. Gondwana Studio hosts those same reusable editor controls in one shell rather than maintaining a second editor implementation.

@@ -401,7 +401,7 @@ try {
 
 ### `release.ps1`
 
-Creates a new versioned release of Gondwana: updates the changelog, commits it, creates a Git tag, and atomically pushes the branch and tag to trigger the GitHub Actions release workflow, which then publishes all packages to NuGet.
+Creates a new versioned release of Gondwana: updates the changelog, commits it, creates a Git tag, and atomically pushes the branch and tag to trigger the GitHub Actions release workflow, which tests and publishes the Studio installer, portable ZIP and NuGet packages. You do not need Inno Setup to run `release.ps1`.
 
 **What it does:**
 1. Validates that the working tree is clean, on the correct branch, and in sync with the remote.
@@ -443,6 +443,10 @@ Creates a new versioned release of Gondwana: updates the changelog, commits it, 
 .\release.ps1 -Remote upstream -RequiredBranch main
 ```
 
+### `Add-ReleaseDownloads.ps1`
+
+The Release workflow calls this after extracting the changelog and appending any prerelease instructions. It prepends links to that tag's Windows installer, portable ZIP and NuGet package in `RELEASE_NOTES.md`. Use `-NotesPath` to target a scratch copy. It leaves the changelog and tags untouched.
+
 ### `Test-TemplatePackageReferences.ps1`
 
 Run `./Tooling/scripts/Test-TemplatePackageReferences.ps1` with the .NET 10 SDK to pack isolated stable and prerelease examples. Add `-PackageDirectory ./nupkgs` to check a directory containing one actual `Gondwana.Templates` package instead.
@@ -477,6 +481,22 @@ The nightly/PR `package-binaries.yml` workflow publishes into `release-assets/To
 The underlying projects and plugin manifests are authoritative for binaries; this README documents the workflow, not a second independent list of binaries.
 
 ---
+
+## Windows installer
+
+For a test build, select **Actions → Build Windows installer → Run workflow** and choose a branch. Download the **Gondwana-Studio-Setup** artifact within seven days. This workflow does not publish a release.
+
+To build locally on Windows, install PowerShell 7, the repository's .NET SDK and [Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or newer. From the repository root, run the following command.
+
+```powershell
+./Tooling/scripts/Build-WindowsInstaller.ps1
+```
+
+The script restores the version tool, publishes to a fresh temporary directory, validates the bundle and compiles [Gondwana-Studio.iss](../installer/Gondwana-Studio.iss). It writes `publish/installer/Gondwana-Studio-Setup.exe`. Use `-CompilerPath` for an explicit path to `ISCC.exe` and `-OutputDirectory` to change the output location.
+
+For tagged and nightly builds, the Windows job passes `-ToolingRoot` and `-Version` together to package the exact validated tools extracted from that run's ZIP. Use this mode only with a trusted, freshly extracted bundle. The version comes from Nerdbank.GitVersioning. Keep the setup filename and AppId stable across releases for the permanent download link and in-place upgrades.
+
+`Test-WindowsInstaller.ps1` runs on disposable GitHub-hosted Windows runners. It checks a standard installation, an in-place repair with all tools, a return to Standard, a Studio-only install and removal. It verifies that deselected files and shortcuts disappear while preferences, user files, third-party plugins and other applications’ file associations survive. Setup records the optional tools’ relative paths in `Gondwana-Studio.files`. For the original 2.8.0 install, Setup uses the incoming list to recognize files in previously selected components. Only a tested installer can advance to release publication.
 
 ## API documentation publishing
 

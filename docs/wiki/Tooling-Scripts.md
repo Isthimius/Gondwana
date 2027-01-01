@@ -4,6 +4,8 @@ Most of it lives under:
 
 ```text
 Tooling/scripts/
+├── Add-ReleaseDownloads.ps1
+├── Build-WindowsInstaller.ps1
 ├── Changelog-Common.ps1
 ├── Changelog-MarkdownHeadings.ps1
 ├── Changelog-ProjectGroups.ps1
@@ -20,6 +22,7 @@ Tooling/scripts/
 ├── Test-ChangelogConfiguration.ps1
 ├── Test-ChangelogTableOfContents.ps1
 ├── Test-TemplatePackageReferences.ps1
+├── Test-WindowsInstaller.ps1
 ├── Test-WindowsToolingBundle.ps1
 ├── release.ps1
 ├── api-docs/          # versioned Doxygen site and publication
@@ -73,9 +76,12 @@ Their purpose is to make repository operations repeatable instead of relying on 
 | Validate changelog configuration and generator behavior | `Test-ChangelogConfiguration.ps1` |
 | Prepare and start an official Gondwana release | `release.ps1` |
 | Validate and extract a tagged release's notes | `Extract-ReleaseNotes.ps1` |
+| Add links for a specific release above its notes | `Add-ReleaseDownloads.ps1` |
 | Verify pinned dependencies in packaged templates | `Test-TemplatePackageReferences.ps1` |
 | Publish the self-contained Windows Studio/tools bundle | `Publish-WindowsTooling.ps1` |
 | Validate the staged Windows tooling bundle | `Test-WindowsToolingBundle.ps1` |
+| Create the Windows x64 setup executable | [Build-WindowsInstaller.ps1](#build-the-windows-installer) |
+| Verify installation, repair and removal on a hosted Windows runner | `Test-WindowsInstaller.ps1` |
 | Build or publish versioned API documentation | `api-docs/` scripts |
 | Publish the project landing page | `project-portal/` scripts |
 | Build the public CI health dashboard | `repository-health/` scripts |
@@ -98,12 +104,15 @@ CHANGELOG / RELEASE MANAGEMENT
 ├── Changelog-*.ps1 and Test-Changelog*.ps1
 ├── Generate-*-Changelog*.ps1
 ├── Extract-ReleaseNotes.ps1
+├── Add-ReleaseDownloads.ps1
 ├── Test-TemplatePackageReferences.ps1
 └── release.ps1
 
 BINARY DISTRIBUTION
 ├── Publish-WindowsTooling.ps1
-└── Test-WindowsToolingBundle.ps1
+├── Test-WindowsToolingBundle.ps1
+├── Build-WindowsInstaller.ps1
+└── Test-WindowsInstaller.ps1
 
 DOCUMENTATION
 ├── api-docs/
@@ -610,7 +619,7 @@ The script:
 10. creates the new immutable version tag
 11. atomically pushes the branch and tag so neither remote ref is updated unless both updates succeed
 
-After the tag arrives, `.github/workflows/release.yml` performs the remote build and publication, including package publishing. Only stable releases publish versioned API documentation; alpha/beta/RC releases are marked prerelease and retain the existing stable API docs.
+After the tag arrives, `.github/workflows/release.yml` builds and tests the Windows installer from the validated bundle before publishing the GitHub Release and NuGet packages. Both stable and prerelease tags produce an installer. Only stable releases update the default download and publish versioned API documentation.
 
 Use preview mode before a release:
 
@@ -652,9 +661,10 @@ For a short operational checklist, see [[How to Release Gondwana]].
 
 # Release supporting scripts
 
-The release workflow relies on two additional helpers:
+The release workflow uses three helpers to check and prepare the downloads.
 
 - `Extract-ReleaseNotes.ps1` requires exactly one leading changelog section for the requested `-Tag` and rejects empty release notes. This validates the notes before branch mutation or package publication. Managed changelog header navigation is excluded from extracted notes.
+- `Add-ReleaseDownloads.ps1` adds the installer, portable ZIP and NuGet links for the supplied `-Tag` to the top of `RELEASE_NOTES.md`. It leaves `CHANGELOG.md` unchanged.
 - `Test-TemplatePackageReferences.ps1` checks both the Shared and host projects in each of the three templates. It verifies exact Gondwana pins against the package manifest and checks that third-party versions match the source. CI exercises stable and prerelease packs. The packaging workflow checks its actual output.
 
 From the repository root, preview the first ten lines of the release notes using the tagged changelog. This works even when the working copy starts with `[Unreleased]`. If the tag is missing locally, run `git fetch origin tag v2.6.2` first.
@@ -699,6 +709,22 @@ Local example from the repository root (requires the appropriate .NET SDK/worklo
 ```
 
 The `package-binaries.yml` workflow uses `-OutputRoot release-assets/Tooling` so the same validated layout becomes part of `Gondwana-binaries.zip`. The resulting binaries are **not** a prerequisite for consuming Gondwana through NuGet.
+
+## Build the Windows installer
+
+For a branch build, go to [Actions → Build Windows installer](https://github.com/Isthimius/Gondwana/actions/workflows/windows-installer.yml), select **Run workflow**, choose the branch and start the run. Download the **Gondwana-Studio-Setup** artifact from the run summary within seven days. This tests the installer without creating a tag or publishing anything to GitHub Releases or NuGet.
+
+For a local build, use PowerShell 7 on Windows with the repository's .NET SDK and Inno Setup 6.3 or later. Run the following command from the repository root.
+
+```powershell
+.\Tooling\scripts\Build-WindowsInstaller.ps1
+```
+
+The script publishes and validates the Windows tools, then compiles [Gondwana-Studio.iss](https://github.com/Isthimius/Gondwana/blob/master/Tooling/installer/Gondwana-Studio.iss) to `publish/installer/Gondwana-Studio-Setup.exe`. To use a specific Inno Setup compiler, pass `-CompilerPath` with the path to `ISCC.exe`.
+
+The GitHub-hosted Windows runner also runs `Test-WindowsInstaller.ps1`. It installs the tools, checks the Start menu and file associations, repairs the installation, and uninstalls it. It verifies that preferences and a third-party plugin survive. The script changes the runner's Windows profile and only runs on hosted Windows runners.
+
+See [[Gondwana Studio]] to download and use the released installer.
 
 ---
 
@@ -950,6 +976,7 @@ The repository tooling falls into six complementary layers:
 
 4. BINARY DISTRIBUTION
    Publish-WindowsTooling.ps1; Test-WindowsToolingBundle.ps1
+   Build-WindowsInstaller.ps1; Test-WindowsInstaller.ps1
    └── build and validate the Windows distribution as shipped
 
 5. DOCUMENTATION AUTOMATION
@@ -966,6 +993,7 @@ GitHub Actions invokes the appropriate tooling at the boundaries:
 ```text
 weekly/manual changelog refresh  → changelog-weekly.yml
 nightly/manual binary validation → package-binaries.yml
+on-demand installer build        → windows-installer.yml
 development API publication      → docs.yml
 Wiki/diagram changes             → wiki-sync.yml / plantuml-wiki-diagrams.yml
 missed Wiki sync reconciliation  → wiki-reconcile-weekly.yml

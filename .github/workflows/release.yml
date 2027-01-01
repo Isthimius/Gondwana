@@ -62,8 +62,16 @@ jobs:
     permissions:
       contents: read
 
-  release:
+  installer:
     needs: [preflight, packaging]
+    uses: ./.github/workflows/windows-installer.yml
+    with:
+      version: ${{ needs.preflight.outputs.version }}
+    permissions:
+      contents: read
+
+  release:
+    needs: [preflight, packaging, installer]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -108,6 +116,17 @@ jobs:
           '@ -f $env:VERSION
           Add-Content -Path RELEASE_NOTES.md -Value ("`n" + $notes)
 
+      - name: Link this release's downloads
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: ./Tooling/scripts/Add-ReleaseDownloads.ps1 -Tag $env:RELEASE_TAG
+
+      - name: Download tested Studio installer
+        uses: actions/download-artifact@v8
+        with:
+          name: Gondwana-Studio-Setup
+
       - name: Download validated binaries
         uses: actions/download-artifact@v8
         with:
@@ -122,6 +141,7 @@ jobs:
       - name: Verify release artifacts
         shell: bash
         run: |
+          test -s Gondwana-Studio-Setup.exe
           test -s Gondwana-binaries.zip
           test -n "$(find nupkgs -maxdepth 1 -type f -name '*.nupkg' -print -quit)"
           mv Gondwana-binaries.zip "Gondwana-$VERSION-binaries.zip"
@@ -144,7 +164,10 @@ jobs:
           name: Gondwana ${{ env.VERSION }}
           tag_name: ${{ github.ref_name }}
           body_path: RELEASE_NOTES.md
-          files: Gondwana-${{ env.VERSION }}-binaries.zip
+          fail_on_unmatched_files: true
+          files: |
+            Gondwana-${{ env.VERSION }}-binaries.zip
+            Gondwana-Studio-Setup.exe
           prerelease: ${{ contains(github.ref_name, '-') }}
           make_latest: ${{ !contains(github.ref_name, '-') }}
 
