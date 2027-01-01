@@ -259,7 +259,7 @@ Gondwana's development tooling is optional and is not required by the engine at 
 
 | Tool | Install / location | Description |
 | --- | --- | --- |
-| **Gondwana Studio** | [Windows x64 installer][studio-installer] · [Source](Tooling/Studio/Gondwana.Tooling.Studio.WinForms) | Integrated authoring environment with its own matching CLI and official plugins. Standard setup includes Scene Viewer. |
+| **Gondwana Studio** | [Windows x64 installer][studio-installer] · [Source](Tooling/Studio/Gondwana.Tooling.Studio.WinForms) | Integrated authoring environment with its own matching CLI and official plugins. Standard setup includes Scene Viewer. Setup offers a private runtime or uses an installed x64 .NET 10 Desktop Runtime when available. |
 | **Standalone editors** | Choose **Full** during setup · [Source](Tooling/Studio/) | Individual editors for assets, tilesheets, animations, audio, video, scenes, and sprites, using the same controls hosted by Studio |
 | **Gondwana.Templates** | `dotnet new install Gondwana.Templates` | Project templates for `gondwana-winforms`, `gondwana-avalonia`, and `gondwana-blazor` |
 | **Gondwana.Cli** | `dotnet tool install --global Gondwana.Cli` | The `gondwana` CLI for creating, checking, upgrading, running, publishing, and deploying Gondwana projects; managing and validating assets; and one-command Blazor/WebAssembly deployment to static web hosts or itch.io |

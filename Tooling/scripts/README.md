@@ -457,7 +457,7 @@ The template project sets exact Gondwana versions on intermediate copies during 
 
 ## Windows tooling packaging
 
-`Publish-WindowsTooling.ps1` is the authoritative publisher for the Windows authoring/tool distribution. It publishes nine self-contained `win-x64` applications, including Studio, its editors and viewers, and the video-tool application. It also publishes an independent, version-matched CLI inside the Studio distribution and stages the official Video, ProjectDiagnostics, and ExternalImport plugins.
+`Publish-WindowsTooling.ps1` is the authoritative publisher for the Windows authoring/tool distribution. By default it publishes nine self-contained `win-x64` applications, including Studio, its editors and viewers, and the video-tool application. It also publishes an independent, version-matched CLI inside the Studio distribution and stages the official Video, ProjectDiagnostics, and ExternalImport plugins.
 
 `Test-WindowsToolingBundle.ps1` verifies **staged output**, rather than treating a successful build as proof of a complete distribution. It checks application executables and runtimes, licenses and icon attribution, bundled video native libraries, plugin files and manifests, and Studio/CLI version compatibility. On Windows it also exercises the packaged CLI apphost.
 
@@ -469,6 +469,10 @@ From the repository root:
 
 # Validate the files that were actually published
 ./Tooling/scripts/Test-WindowsToolingBundle.ps1 -ToolingRoot publish/Tooling
+
+# Publish and validate the installed-runtime variant in a separate clean folder
+./Tooling/scripts/Publish-WindowsTooling.ps1 -FrameworkDependent
+./Tooling/scripts/Test-WindowsToolingBundle.ps1 -ToolingRoot publish/FrameworkTooling -FrameworkDependent
 ```
 
 | Script | Relevant parameter | Default / requirement |
@@ -494,13 +498,13 @@ To build locally on Windows, install PowerShell 7, the repository's .NET SDK and
 
 The script restores the version tool, publishes to a fresh temporary directory, validates the bundle and compiles [Gondwana-Studio.iss](../installer/Gondwana-Studio.iss). It writes `publish/installer/Gondwana-Studio-Setup.exe`. Use `-CompilerPath` for an explicit path to `ISCC.exe` and `-OutputDirectory` to change the output location.
 
-For tagged and nightly builds, the Windows job passes `-ToolingRoot` and `-Version` together to package the exact validated tools extracted from that run's ZIP. Use this mode only with a trusted, freshly extracted bundle. The version comes from Nerdbank.GitVersioning. Keep the setup filename and AppId stable across releases for the permanent download link and in-place upgrades.
+For tagged and nightly builds, the Windows job passes `-ToolingRoot` and `-Version` together to reuse the self-contained tools extracted from that run's ZIP. The installer build also publishes framework-dependent tools from the same checkout and checks that all host versions match. Use this mode only with a trusted, freshly extracted bundle. The version comes from Nerdbank.GitVersioning. Keep the setup filename and AppId stable across releases for the permanent download link and in-place upgrades.
 
-[New-InstallerPayload.ps1](../installer/New-InstallerPayload.ps1) skips `.pdb` debug symbols and groups the remaining files by SHA-256. Inno Setup stores one source per group using solid LZMA2 compression and installs a private copy at each selected destination. Each tool remains self-contained. The portable ZIP retains its symbols for diagnostics.
+[New-InstallerPayload.ps1](../installer/New-InstallerPayload.ps1) skips `.pdb` debug symbols and groups the remaining files by SHA-256. Inno Setup stores one source per group across both layouts using solid LZMA2 compression. Setup offers the installed x64 .NET 10 Desktop Runtime when detected and always includes a self-contained option. See the [silent setup arguments](../../docs/wiki/Tooling-Scripts.md#build-the-windows-installer) to force either mode or disable hard links. The portable ZIP retains its symbols for diagnostics.
 
-The build log reports the omitted symbols, original payload size, unique bytes and final installer size. CI passes the same `-ExpectedFiles` CSV path to the build and test scripts to verify every Full installation file against its published hash. The run summary shows the tested download size.
+Setup links matching DLLs only after verifying the installed file hashes. Filesystems without hard links keep individual copies. The Windows tests measure logical bytes and unique file bytes by volume and file ID, excluding uninstaller overhead and allocation rounding. CI passes the same `-ExpectedFiles` CSV path to the build and test scripts to verify every Full installation file against its published hash. The run summary shows the tested download size.
 
-`Test-WindowsInstaller.ps1` runs on disposable GitHub-hosted Windows runners. It checks a standard installation, an in-place repair with all tools, a return to Standard, a Studio-only install and removal. It verifies that deselected files and shortcuts disappear while preferences, user files, third-party plugins and other applications’ file associations survive. Setup records the optional tools’ relative paths in `Gondwana-Studio.files`. For the original 2.8.0 install, Setup supplements the incoming list with the [optional symbol paths](../installer/Gondwana-Studio-2.8.0.symbols) from the [2.8.0 packaging log](https://github.com/Isthimius/Gondwana/actions/runs/53008966109/job/164139464127) when removing deselected tools. Only a tested installer can advance to release publication.
+`Test-WindowsInstaller.ps1` runs on disposable GitHub-hosted Windows runners. It checks a standard installation, an in-place repair with all tools, a return to Standard, a Studio-only install and removal. It verifies that deselected files and shortcuts disappear while preferences, user files, third-party plugins and other applications’ file associations survive. Setup records the selected layout’s relative paths in `Gondwana-Studio.files`. For the original 2.8.0 install, Setup supplements the incoming list with the [optional symbol paths](../installer/Gondwana-Studio-2.8.0.symbols) from the [2.8.0 packaging log](https://github.com/Isthimius/Gondwana/actions/runs/53008966109/job/164139464127) when removing deselected tools. Only a tested installer can advance to release publication.
 
 ## API documentation publishing
 

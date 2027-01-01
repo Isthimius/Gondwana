@@ -92,7 +92,7 @@ dotnet build Tooling/Gondwana.Cli --configuration Release
 ```
 
 A full solution build already builds both projects. Released Studio bundles
-contain the self-contained CLI in the adjacent `cli/` subdirectory. Studio's
+contain a matching CLI in the adjacent `cli/` subdirectory. It uses the same runtime choice as Studio. Studio's
 headless process runner locates that distribution first; it never searches the
 project's working directory or PATH for a CLI. The catalog handshake checks
 schema and exact informational version. The console pane uses this distribution.

@@ -82,14 +82,13 @@ Tooling/
   Gondwana.Tooling.Studio.Tilesheets.WinForms/
 ```
 
-Each application directory contains its own executable and runtime dependencies.
-Both the installer and ZIP use the same **self-contained** Windows x64 applications.
-You can run them without installing the .NET Desktop Runtime. Keep each directory intact. In particular,
-the Scene Viewer must remain a sibling of Studio and the Scenes editor for
-**View Scene** to locate it. Studio also ships a matching self-contained CLI
-under its own `cli/` directory. This is an independent executable, not a
-Studio plugin or shared assembly. It needs neither a global Gondwana tool
-installation nor a separately installed runtime for content commands.
+The portable ZIP is **self-contained**. Setup also offers framework-dependent
+Windows x64 applications when it detects a compatible .NET 10 Desktop Runtime.
+Both modes keep each application's directory intact. Setup can share identical
+DLLs between these directories using hard links. Scene Viewer must remain a
+sibling of Studio and the Scenes editor for **View Scene** to locate it.
+Studio ships its matching CLI in the same deployment mode under `cli/`.
+Content commands work without a global Gondwana tool installation.
 Commands that build or deploy a game can still require their normal SDK and
 external tools. The source-build CLI is located in the matching configuration
 under `Tooling/Gondwana.Cli/bin/<configuration>/net10.0/`.

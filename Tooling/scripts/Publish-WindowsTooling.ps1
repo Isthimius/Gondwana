@@ -2,11 +2,18 @@
 # Called by nightly packaging validation and tagged releases; keep this list authoritative for both.
 [CmdletBinding()]
 param(
-    [string]$OutputRoot = "publish/Tooling"
+    [string]$OutputRoot,
+    [switch]$FrameworkDependent
 )
 
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+$selfContained = if ($FrameworkDependent) { 'false' } else { 'true' }
+$deployment = if ($FrameworkDependent) { 'framework-dependent' } else { 'self-contained' }
+if (-not $OutputRoot) {
+    # Keep the portable ZIP self-contained and avoid stale runtime files in the second publish.
+    $OutputRoot = if ($FrameworkDependent) { 'publish/FrameworkTooling' } else { 'publish/Tooling' }
+}
 if (-not [System.IO.Path]::IsPathRooted($OutputRoot)) {
     $OutputRoot = Join-Path $repositoryRoot $OutputRoot
 }
@@ -32,22 +39,22 @@ foreach ($tool in $tools) {
         $project = Join-Path $repositoryRoot "Tooling/Studio/Plugin/Gondwana.Tooling.Studio.Plugin.Video/Gondwana.Tooling.Studio.Plugin.Video.csproj"
     }
     $destination = Join-Path $OutputRoot $tool.Name
-    Write-Host "Publishing $($tool.Name) (win-x64, self-contained) ..."
-    & dotnet publish $project -c Release -r win-x64 --self-contained true -o $destination --nologo /p:EnableWindowsTargeting=true /p:PublishTrimmed=false /p:BuildStudioDevelopmentCli=false
+    Write-Host "Publishing $($tool.Name) (win-x64, $deployment) ..."
+    & dotnet publish $project -c Release -r win-x64 --self-contained $selfContained -o $destination --nologo /p:EnableWindowsTargeting=true /p:PublishTrimmed=false /p:BuildStudioDevelopmentCli=false
     if ($LASTEXITCODE -ne 0) {
         throw "Publish failed: $($tool.Name)"
     }
 }
 
-# The CLI is a separate self-contained process, never a Studio assembly reference.
+# The CLI is a separate process and uses the same deployment mode as Studio.
 # PackAsTool is only for the global tool NuGet package, not this apphost distribution.
 $cliProject = Join-Path $repositoryRoot 'Tooling/Gondwana.Cli/Gondwana.Cli.csproj'
 $cliDestination = Join-Path $OutputRoot 'Gondwana.Tooling.Studio.WinForms/cli'
 if (Test-Path -LiteralPath $cliDestination) {
     Remove-Item -LiteralPath $cliDestination -Recurse -Force
 }
-Write-Host 'Publishing the Studio-bundled Gondwana CLI (win-x64, self-contained) ...'
-& dotnet publish $cliProject -c Release -r win-x64 --self-contained true -o $cliDestination --nologo /p:PackAsTool=false /p:PublishTrimmed=false
+Write-Host "Publishing the Studio-bundled Gondwana CLI (win-x64, $deployment) ..."
+& dotnet publish $cliProject -c Release -r win-x64 --self-contained $selfContained -o $cliDestination --nologo /p:PackAsTool=false /p:PublishTrimmed=false
 if ($LASTEXITCODE -ne 0) {
     throw 'Publish failed: Gondwana.Cli'
 }

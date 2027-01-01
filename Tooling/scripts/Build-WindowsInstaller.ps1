@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-    Compile the Windows Studio installer locally or from the release job's validated Tooling folder.
+    Compile both runtime modes, reusing the portable self-contained bundle when supplied.
 #>
 [CmdletBinding(DefaultParameterSetName = 'Publish')]
 param(
@@ -37,9 +37,9 @@ if (-not [IO.Path]::IsPathRooted($OutputDirectory)) {
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ("gondwana-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $scratch | Out-Null
 try {
-    if ($PSCmdlet.ParameterSetName -eq 'Publish') {
-        Push-Location $repo
-        try {
+    Push-Location $repo
+    try {
+        if ($PSCmdlet.ParameterSetName -eq 'Publish') {
             dotnet tool restore
             if ($LASTEXITCODE) { throw 'Could not restore the repository-local version tool.' }
             $Version = dotnet nbgv get-version -v NuGetPackageVersion
@@ -47,9 +47,13 @@ try {
             $ToolingRoot = Join-Path $scratch 'Tooling'
             & "$PSScriptRoot/Publish-WindowsTooling.ps1" -OutputRoot $ToolingRoot
         }
-        finally {
-            Pop-Location
-        }
+        # The installed-runtime option needs SDK-generated apphosts, deps and runtimeconfig
+        # files from the same checkout, including for tagged and nightly builds.
+        $frameworkRoot = Join-Path $scratch 'FrameworkTooling'
+        & "$PSScriptRoot/Publish-WindowsTooling.ps1" -OutputRoot $frameworkRoot -FrameworkDependent
+    }
+    finally {
+        Pop-Location
     }
 
     if ($Version -cnotmatch '^(?<core>\d+\.\d+\.\d+)(?:-[0-9a-zA-Z.-]+)?(?:\+[0-9a-zA-Z.-]+)?$') {
@@ -64,11 +68,23 @@ try {
         throw "Studio $($info.FileVersion) does not match installer $Version."
     }
 
-    & "$repo/Tooling/installer/New-InstallerPayload.ps1" -ToolingRoot $ToolingRoot -AppFolders $appFolders `
-        -OutputDir $scratch -ExpectedFiles $ExpectedFiles
+    & "$PSScriptRoot/Test-WindowsToolingBundle.ps1" -ToolingRoot $frameworkRoot -FrameworkDependent
+    foreach ($folder in $appFolders) {
+        # ProductVersion includes the source revision. The validator also matches each CLI to Studio.
+        $relative = "$folder/$folder.dll"
+        $portable = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $ToolingRoot $relative)).ProductVersion
+        $framework = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $frameworkRoot $relative)).ProductVersion
+        if ([string]::IsNullOrWhiteSpace($portable) -or $portable -cne $framework) {
+            throw "Runtime variants of $folder do not match: $portable vs $framework."
+        }
+    }
+
+    & "$repo/Tooling/installer/New-InstallerPayload.ps1" -ToolingRoot $ToolingRoot -FrameworkRoot $frameworkRoot `
+        -AppFolders $appFolders -OutputDir $scratch -ExpectedFiles $ExpectedFiles
 
     # Compile in isolation so even a failed rerun cannot pass an old installer to the release job.
-    & $CompilerPath /Qp "/DToolingRoot=$ToolingRoot" "/DAppVersion=$Version" "/DFileVersion=$core.0" `
+    & $CompilerPath /Qp "/DToolingRoot=$ToolingRoot" "/DFrameworkRoot=$frameworkRoot" `
+        "/DAppVersion=$Version" "/DFileVersion=$core.0" `
         "/DOutputDir=$scratch" "$repo/Tooling/installer/Gondwana-Studio.iss"
     if ($LASTEXITCODE) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
     $setup = Get-Item -LiteralPath "$scratch/Gondwana-Studio-Setup.exe"

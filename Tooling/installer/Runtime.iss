@@ -1,0 +1,172 @@
+{ Included in [Code]. The published apphosts target win-x64, including on Arm64. }
+var
+  RuntimePage: TInputOptionWizardPage;
+  RuntimeRequested: String;
+  SharedAvailable: Boolean;
+
+function AppHostRoot: String;
+begin
+  { .NET 7+ resolves frameworks within one root. Never combine installations or
+    run a dotnet.exe selected by PATH. The x64 host uses the 32-bit registry view. }
+  Result := GetEnv('DOTNET_ROOT_X64');
+  if not DirExists(Result) then
+    Result := GetEnv('DOTNET_ROOT');
+  if not DirExists(Result) then
+  begin
+    if not RegQueryStringValue(HKLM32, 'SOFTWARE\dotnet\Setup\InstalledVersions\x64',
+      'InstallLocation', Result) then
+    begin
+      Result := ExpandConstant('{pf64}\dotnet');
+      if ProcessorArchitecture = paArm64 then
+        Result := Result + '\x64';
+    end;
+  end;
+  Result := AddBackslash(Result);
+end;
+
+function IsX64Host(const FileName: String): Boolean;
+var
+  Header: AnsiString;
+  Stream: TFileStream;
+  Offset: Integer;
+begin
+  Result := False;
+  if not FileExists(FileName) then
+    Exit;
+  try
+    Stream := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
+    try
+      { Read the PE machine field without loading code from an environment path. }
+      SetLength(Header, 4096);
+      if Stream.Read(Header, 4096) <> 4096 then
+        Exit;
+      if (Copy(Header, 1, 2) <> 'MZ') or (Integer(Header[63]) <> 0) or (Integer(Header[64]) <> 0) then
+        Exit;
+      Offset := Integer(Header[61]) + 256 * Integer(Header[62]);
+      if (Offset < 64) or (Offset + 6 > Length(Header)) then
+        Exit;
+      Result := (Copy(Header, Offset + 1, 4) = 'PE'#0#0) and
+        (Integer(Header[Offset + 5]) = $64) and (Integer(Header[Offset + 6]) = $86);
+    finally
+      Stream.Free;
+    end;
+  except
+    Log('Could not inspect ' + FileName);
+  end;
+end;
+
+function FrameworkPatch(const Root, Framework, RequiredFile: String): Integer;
+var
+  Entry: TFindRec;
+  Base, Folder: String;
+  Patch: Integer;
+begin
+  Result := -1;
+  Base := Root + 'shared\' + Framework + '\';
+  if FindFirst(Base + '10.0.*', Entry) then
+  try
+    repeat
+      Patch := StrToIntDef(Copy(Entry.Name, 6, Length(Entry.Name)), -1);
+      Folder := Base + Entry.Name + '\';
+      if (Patch > Result) and (Entry.Name = '10.0.' + IntToStr(Patch)) and
+         FileExists(Folder + RequiredFile) and FileExists(Folder + Framework + '.deps.json') then
+        Result := Patch;
+    until not FindNext(Entry);
+  finally
+    FindClose(Entry);
+  end;
+end;
+
+function HasDesktopRuntime: Boolean;
+var
+  Root: String;
+  Desktop, Core: Integer;
+begin
+  Root := AppHostRoot;
+  Result := False;
+  if not IsX64Host(Root + 'dotnet.exe') then
+  begin
+    Log('No x64 dotnet.exe at ' + Root);
+    Exit;
+  end;
+  Desktop := FrameworkPatch(Root, 'Microsoft.WindowsDesktop.App', 'System.Windows.Forms.dll');
+  Core := FrameworkPatch(Root, 'Microsoft.NETCore.App', 'coreclr.dll');
+  Result := (Desktop >= 0) and (Core >= Desktop) and
+    FileExists(Root + 'host\fxr\10.0.' + IntToStr(Core) + '\hostfxr.dll');
+  if not Result then
+    Log('Missing .NET 10 desktop runtime or host files in ' + Root);
+end;
+
+function InitializeSetup: Boolean;
+var
+  Problem: String;
+begin
+  RuntimeRequested := Lowercase(ExpandConstant('{param:RUNTIME|}'));
+  SharedAvailable := HasDesktopRuntime;
+  Problem := '';
+  if (RuntimeRequested = 'shared') and not SharedAvailable then
+    Problem := 'Gondwana requires the x64 .NET 10 Desktop Runtime for shared mode.'
+  else if (RuntimeRequested <> '') and (RuntimeRequested <> 'auto') and
+          (RuntimeRequested <> 'shared') and (RuntimeRequested <> 'private') then
+    Problem := 'Choose /RUNTIME=auto, /RUNTIME=shared or /RUNTIME=private.';
+  Result := Problem = '';
+  if not Result then
+  begin
+    Log(Problem);
+    if not WizardSilent then
+      MsgBox(Problem, mbError, MB_OK);
+  end;
+end;
+
+procedure InitializeWizard;
+var
+  Details, Choice: String;
+begin
+  if SharedAvailable then
+    Details := 'Using the installed runtime saves disk space. Keep it installed to run Studio and the selected tools.'
+  else
+    Details := 'Setup could not find a compatible x64 .NET 10 Desktop Runtime. A private copy lets Studio and the selected tools run offline.';
+  RuntimePage := CreateInputOptionPage(wpSelectDir, '.NET runtime',
+    'How should Gondwana run on this PC?', Details, True, False);
+  RuntimePage.Add('Use the installed .NET 10 Desktop Runtime (x64)');
+  RuntimePage.Add('Include a private .NET runtime (self-contained)');
+  Choice := RuntimeRequested;
+  if Choice = '' then
+    Choice := GetPreviousData('GondwanaRuntime', 'auto');
+  if SharedAvailable and (Choice <> 'private') then
+    RuntimePage.SelectedValueIndex := 0
+  else
+    RuntimePage.SelectedValueIndex := 1;
+  RuntimePage.CheckListBox.ItemEnabled[0] := SharedAvailable;
+end;
+
+function UseSharedRuntime: Boolean;
+begin
+  Result := (RuntimePage <> nil) and (RuntimePage.SelectedValueIndex = 0);
+end;
+
+function UsePrivateRuntime: Boolean;
+begin
+  Result := not UseSharedRuntime;
+end;
+
+function RuntimeMode: String;
+begin
+  if UseSharedRuntime then
+    Result := 'shared'
+  else
+    Result := 'private';
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if UseSharedRuntime and not HasDesktopRuntime then
+    Result := 'The x64 .NET 10 Desktop Runtime is no longer available. Choose the private runtime or install the Desktop Runtime.';
+  Log('Gondwana runtime: ' + RuntimeMode);
+end;
+
+procedure RegisterPreviousData(PreviousDataKey: Integer);
+begin
+  SetPreviousData(PreviousDataKey, 'GondwanaRuntime', RuntimeMode);
+end;

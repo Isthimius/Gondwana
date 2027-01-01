@@ -9,11 +9,16 @@ Studio is optional development tooling. It does not replace Gondwana's code-firs
 Setup requires Windows 10 version 1607 (build 14393) or later with x64 support. Use a [Windows edition supported by .NET 10](https://learn.microsoft.com/en-us/dotnet/core/install/windows).
 
 1. [Download the latest stable installer for Windows x64](https://github.com/Isthimius/Gondwana/releases/latest/download/Gondwana-Studio-Setup.exe) and run `Gondwana-Studio-Setup.exe` under your own Windows account. The default folder is `%LOCALAPPDATA%\Programs\Gondwana`. Choose a writable location so Studio can manage plugins.
-2. **Standard** installs Studio and Scene Viewer. Choose **Full** to add the standalone editors, or **Custom** to pick components. Every installation includes Studio's matching CLI and official plugins.
-3. Optionally add a desktop shortcut or register Studio with File Explorer. The **Open with** option covers `.gaf`, `.gts`, `.gani`, `.gsnd`, `.gscn` and `.gspr`. You control which app opens each file type by default.
-4. Open **Gondwana Studio** from the **Gondwana** Start menu group. If you created a game from a template, open the `.gaf` in `Shared/assets/` to edit its starter scene.
+2. If Setup offers a **.NET runtime** page, choose the installed x64 .NET 10 Desktop Runtime to save space or the **self-contained** option to include a private runtime. Setup defaults to the installed runtime when compatible, and otherwise includes the private runtime. You can switch later by rerunning Setup.
+3. **Standard** installs Studio and Scene Viewer. Choose **Full** to add the standalone editors, or **Custom** to pick components. Every installation includes Studio's matching CLI and official plugins.
+4. Optionally add a desktop shortcut or register Studio with File Explorer. The **Open with** option covers `.gaf`, `.gts`, `.gani`, `.gsnd`, `.gscn` and `.gspr`. You control which app opens each file type by default.
+5. Open **Gondwana Studio** from the **Gondwana** Start menu group. If you created a game from a template, open the `.gaf` in `Shared/assets/` to edit its starter scene.
 
-The installer includes the runtime needed to edit content. To build games, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). If you want to run `gondwana` in a terminal, [install the global CLI](Home#install-the-cli) separately.
+Both choices work offline. Keep the x64 .NET 10 Desktop Runtime installed if you use the shared option. The portable ZIP and the 2.8.0 installer always include a private runtime.
+
+**Disk usage.** On volumes that support hard links, Setup shares identical DLLs among Studio, its CLI and the other selected tools. File Explorer can count the same data once per path. Setup keeps separate copies when linking fails. Use Setup to repair or update the tools since editing a linked DLL in place affects every tool using that file.
+
+To build games, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). If you want to run `gondwana` in a terminal, [install the global CLI](Home#install-the-cli) separately.
 
 **Upgrade or remove Studio.** Close Studio and all standalone tools before running a newer installer. Setup reuses your install location and prior selections. Rerun Setup in the same folder to remove optional editors or Scene Viewer, or to turn off Explorer integration or the desktop shortcut. The original 2.8.0 installer only adds these options. To remove them with that installer, uninstall Studio and reinstall with the desired options. To remove the installed tools, uninstall Gondwana Studio from Windows Settings. Your preferences and third-party plugins stay on disk.
 

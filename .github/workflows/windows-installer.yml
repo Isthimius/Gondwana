@@ -34,10 +34,17 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Every build publishes the framework-dependent apps from this checkout.
       - uses: actions/setup-dotnet@v6
-        if: ${{ !inputs.version }}
         with:
           global-json-file: global.json
+
+      - name: Check the x64 .NET 10 Desktop Runtime for installer tests
+        run: |
+          $runtimes = dotnet --list-runtimes --arch x64
+          if ($LASTEXITCODE -or -not ($runtimes -match '^Microsoft\.WindowsDesktop\.App 10\.0\.\d+ ')) {
+              throw 'The Windows installer tests need the x64 .NET 10 Desktop Runtime.'
+          }
 
       - name: Fetch and verify Inno Setup 6.7.4
         run: |

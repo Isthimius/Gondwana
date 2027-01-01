@@ -3,11 +3,47 @@
 param(
     [Parameter(Mandatory = $true)]
     [string]$ToolingRoot,
+    [switch]$FrameworkDependent,
     [switch]$PassThru
 )
 
 $ErrorActionPreference = 'Stop'
 $ToolingRoot = (Resolve-Path -LiteralPath $ToolingRoot).Path
+$deployment = if ($FrameworkDependent) { 'framework-dependent' } else { 'self-contained' }
+
+function Assert-RuntimeLayout([string]$Directory, [string]$Name, [switch]$Desktop) {
+    $config = Join-Path $Directory "$Name.runtimeconfig.json"
+    $runtime = (Get-Content -LiteralPath $config -Raw | ConvertFrom-Json).runtimeOptions
+    # The SDK writes "framework" for a single reference (CLI), "frameworks" for WinForms.
+    $references = if ($runtime.frameworks) { $runtime.frameworks } else { $runtime.framework }
+    if ($FrameworkDependent) {
+        if ($runtime.includedFrameworks) { throw "Unexpected private runtime in $config" }
+        $frameworks = $references
+    } else {
+        if ($references) { throw "Unexpected shared runtime dependency in $config" }
+        $frameworks = $runtime.includedFrameworks
+    }
+
+    $required = @('Microsoft.NETCore.App')
+    $privateFiles = @('hostfxr.dll', 'hostpolicy.dll', 'coreclr.dll', 'System.Private.CoreLib.dll')
+    if ($Desktop) {
+        $required += 'Microsoft.WindowsDesktop.App'
+        $privateFiles += 'System.Windows.Forms.dll'
+    }
+    foreach ($framework in $required) {
+        $version = ($frameworks | Where-Object name -eq $framework).version
+        if ($version -notmatch '^10\.0\.\d+$' -or ($FrameworkDependent -and $version -ne '10.0.0')) {
+            throw "Unexpected $framework version '$version' for $deployment host in $config"
+        }
+    }
+    $expectPrivateRuntime = -not $FrameworkDependent
+    foreach ($file in $privateFiles) {
+        $path = Join-Path $Directory $file
+        if ((Test-Path -LiteralPath $path -PathType Leaf) -ne $expectPrivateRuntime) {
+            throw "Incorrect $deployment runtime layout at $path"
+        }
+    }
+}
 
 $apps = @(
     @{ Folder = 'Gondwana.Tooling.Studio.Plugin.Video'; Exe = 'Gondwana.Tooling.Studio.Plugin.Video' }
@@ -25,7 +61,6 @@ foreach ($app in $apps) {
     $appFolder = Join-Path $ToolingRoot $app.Folder
     foreach ($relative in @("$($app.Exe).exe", "$($app.Exe).dll",
                             "$($app.Exe).deps.json", "$($app.Exe).runtimeconfig.json",
-                            'hostfxr.dll', 'hostpolicy.dll', 'coreclr.dll',
                             'LICENSE', 'THIRD-PARTY-NOTICES.md',
                             'assets/icons/icons8/README.md',
                             'assets/icons/icons8/attribution.txt',
@@ -61,10 +96,11 @@ foreach ($app in $apps) {
                             'assets/icons/oxygen/GPL-3.0-only.txt')) {
         $path = Join-Path $appFolder $relative
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-            throw "Missing executable or self-contained runtime file: $path"
+            throw "Missing Windows tooling file: $path"
         }
     }
 
+    Assert-RuntimeLayout -Directory $appFolder -Name $app.Exe -Desktop
     $looseIcons8 = Get-ChildItem -LiteralPath (Join-Path $appFolder 'assets/icons/icons8') -Filter '*.png' -File -Recurse
     if ($looseIcons8) {
         throw "Unexpected loose Icons8 artwork: $appFolder"
@@ -126,13 +162,13 @@ foreach ($file in @('Gondwana.Cli.exe', 'Gondwana.Cli.dll',
                     'Gondwana.Cli.deps.json', 'Gondwana.Cli.runtimeconfig.json',
                     'Gondwana.Tooling.Assets.dll', 'Gondwana.Tooling.Importers.dll',
                     'Spectre.Console.dll', 'Spectre.Console.Cli.dll',
-                    'hostfxr.dll', 'hostpolicy.dll', 'coreclr.dll',
                     'gondwana-asset-types.json', 'LICENSE', 'THIRD-PARTY-NOTICES.md')) {
     $path = Join-Path $cliFolder $file
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
         throw "Missing Studio CLI component: $path"
     }
 }
+Assert-RuntimeLayout -Directory $cliFolder -Name 'Gondwana.Cli'
 $studioVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo(
     (Join-Path $studioFolder 'Gondwana.Tooling.Studio.WinForms.dll')).ProductVersion
 $cliVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo(
@@ -169,7 +205,7 @@ foreach ($hostFolder in @('Gondwana.Tooling.Studio.WinForms', 'Gondwana.Tooling.
     }
 }
 
-Write-Host "Validated all nine self-contained Windows apps, Studio CLI and plugins, and Scene Viewer layout."
+Write-Host "Validated all nine $deployment Windows apps, Studio CLI and plugins, and Scene Viewer layout."
 if ($PassThru) {
     # Only these validated application roots may be packaged by the installer.
     $apps.Folder
