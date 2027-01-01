@@ -24,11 +24,25 @@ begin
   Result := AddBackslash(Result);
 end;
 
+{ Read one little-endian DWORD without converting binary data to text. }
+function ReadHeaderField(Handle: THandle; var Value: Cardinal; Count: Cardinal;
+  var BytesRead: Cardinal; Overlapped: Cardinal): Integer;
+  external 'ReadFile@kernel32.dll stdcall';
+
+function ReadDWordAt(Stream: TFileStream; Offset: Integer): Cardinal;
+var
+  BytesRead, Value: Cardinal;
+begin
+  Stream.Position := Offset;
+  Result := 0;
+  if (ReadHeaderField(Stream.Handle, Value, 4, BytesRead, 0) <> 0) and (BytesRead = 4) then
+    Result := Value;
+end;
+
 function IsX64Host(const FileName: String): Boolean;
 var
-  Header: AnsiString;
   Stream: TFileStream;
-  Offset: Integer;
+  Offset: Cardinal;
 begin
   Result := False;
   if not FileExists(FileName) then
@@ -36,17 +50,15 @@ begin
   try
     Stream := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
     try
-      { Read the PE machine field without loading code from an environment path. }
-      SetLength(Header, 4096);
-      if Stream.Read(Header, 4096) <> 4096 then
+      { Inspect MS-DOS signature, PE offset, signature and IMAGE_FILE_MACHINE_AMD64.
+        Do not execute a host selected through an environment variable. }
+      if (ReadDWordAt(Stream, 0) and $FFFF) <> $5A4D then
         Exit;
-      if (Copy(Header, 1, 2) <> 'MZ') or (Byte(Header[63]) <> 0) or (Byte(Header[64]) <> 0) then
+      Offset := ReadDWordAt(Stream, $3C);
+      if (Offset < 64) or (Offset > 65536) then
         Exit;
-      Offset := Byte(Header[61]) + 256 * Byte(Header[62]);
-      if (Offset < 64) or (Offset + 6 > Length(Header)) then
-        Exit;
-      Result := (Copy(Header, Offset + 1, 4) = 'PE'#0#0) and
-        (Byte(Header[Offset + 5]) = $64) and (Byte(Header[Offset + 6]) = $86);
+      Result := (ReadDWordAt(Stream, Offset) = $4550) and
+        ((ReadDWordAt(Stream, Offset + 4) and $FFFF) = $8664);
     finally
       Stream.Free;
     end;
