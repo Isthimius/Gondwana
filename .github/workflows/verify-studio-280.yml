@@ -1,0 +1,34 @@
+# Temporary, read-only verification against the original published archive.
+name: Verify Studio installer for v2.8.0
+on:
+  push:
+    branches: [20261231_StudioInstaller]
+    paths:
+      - .github/workflows/verify-studio-280.yml
+      - .github/workflows/windows-installer.yml
+      - Tooling/scripts/*-WindowsInstaller.ps1
+      - Tooling/installer/**
+permissions:
+  contents: read
+jobs:
+  original:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify original release archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.8.0 -R Isthimius/Gondwana -p Gondwana-2.8.0-binaries.zip -O Gondwana-binaries.zip
+          echo '047208375a59ecb0ccc65642f2f9e4720f546e6a3d0f2a13d277bf7b59f222a4  Gondwana-binaries.zip' | sha256sum -c -
+          unzip -Z1 Gondwana-binaries.zip | grep 'Gondwana.Tooling.Studio.WinForms.exe$'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Gondwana-binaries
+          path: Gondwana-binaries.zip
+          compression-level: 0
+          retention-days: 1
+  verify:
+    needs: original
+    uses: ./.github/workflows/windows-installer.yml
+    with:
+      version: '2.8.0'
