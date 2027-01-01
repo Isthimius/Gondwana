@@ -92,20 +92,21 @@ Name: "{group}\Gondwana Video"; Filename: "{app}\{#Video}\{#Video}.exe"; Compone
 ; Component and task flags alone skip creation and leave previous shortcuts behind.
 Type: files; Name: "{userdesktop}\Gondwana Studio.lnk"; Tasks: not desktopicon; Check: HadOption('Tasks', 'desktopicon')
 Type: files; Name: "{group}\Gondwana Scene Viewer.lnk"; Components: not viewer; Check: HadOption('Components', 'viewer')
-#dim EditorNames[7] {"Assets", "Animations", "Audio", "Scenes", "Sprites", "Tilesheets", "Video"}
-#define I
-#sub RemoveEditorLink
-Type: files; Name: "{group}\Gondwana {#EditorNames[I]}.lnk"; Components: not editors; Check: HadOption('Components', 'editors')
-#endsub
-#for {I = 0; I < DimOf(EditorNames); I++} RemoveEditorLink
+Type: files; Name: "{group}\Gondwana Assets.lnk"; Components: not editors; Check: HadOption('Components', 'editors')
+Type: files; Name: "{group}\Gondwana Animations.lnk"; Components: not editors; Check: HadOption('Components', 'editors')
+Type: files; Name: "{group}\Gondwana Audio.lnk"; Components: not editors; Check: HadOption('Components', 'editors')
+Type: files; Name: "{group}\Gondwana Scenes.lnk"; Components: not editors; Check: HadOption('Components', 'editors')
+Type: files; Name: "{group}\Gondwana Sprites.lnk"; Components: not editors; Check: HadOption('Components', 'editors')
+Type: files; Name: "{group}\Gondwana Tilesheets.lnk"; Components: not editors; Check: HadOption('Components', 'editors')
+Type: files; Name: "{group}\Gondwana Video.lnk"; Components: not editors; Check: HadOption('Components', 'editors')
 
 [Registry]
 ; Mirror StudioEditorRegistry's built-ins. StudioSourceLauncher requires a typed
 ; source, even for an archive. Leave .zip, optional formats and user defaults alone.
 #dim Extensions[6] {"gaf", "gts", "gani", "gsnd", "gscn", "gspr"}
 #dim SourceTypes[6] {"Misc", "TilesheetDefinition", "AnimationDefinition", "AudioDefinition", "SceneDefinition", "SpriteDefinition"}
+#define I
 #sub RegisterFormat
-; Remove only Studio's entries when the user opts out during a repair or upgrade.
 Root: HKCU; Subkey: "Software\Classes\.{#Extensions[I]}\OpenWithProgids"; ValueName: "Gondwana.Studio.{#Extensions[I]}"; Flags: deletevalue; Tasks: not associations; Check: HadOption('Tasks', 'associations')
 Root: HKCU; Subkey: "Software\Classes\Gondwana.Studio.{#Extensions[I]}"; Flags: deletekey; Tasks: not associations; Check: HadOption('Tasks', 'associations')
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.{#Extensions[I]}\shell\Gondwana.Studio"; Flags: deletekey; Tasks: not associations; Check: HadOption('Tasks', 'associations')
