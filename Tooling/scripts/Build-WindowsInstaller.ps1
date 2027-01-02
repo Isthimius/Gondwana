@@ -13,7 +13,10 @@ param(
 
     [string]$OutputDirectory = 'publish/installer',
     [string]$CompilerPath,
-    [string]$ExpectedFiles
+    [string]$ExpectedFiles,
+    [ValidateSet('None', 'SelfSigned', 'Azure')]
+    [string]$SigningMode = 'None',
+    [string]$CertificateThumbprint
 )
 
 $ErrorActionPreference = 'Stop'
@@ -37,6 +40,9 @@ if (-not [IO.Path]::IsPathRooted($OutputDirectory)) {
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ("gondwana-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $scratch | Out-Null
 try {
+    $signing = @{ SigningMode = $SigningMode; CertificateThumbprint = $CertificateThumbprint }
+    $signArgs = @(& "$repo/Tooling/installer/Get-InstallerSignTool.ps1" @signing -Scratch $scratch)
+    Write-Host "Installer signing mode: $SigningMode"
     Push-Location $repo
     try {
         if ($PSCmdlet.ParameterSetName -eq 'Publish') {
@@ -83,12 +89,14 @@ try {
         -AppFolders $appFolders -OutputDir $scratch -ExpectedFiles $ExpectedFiles
 
     # Compile in isolation so even a failed rerun cannot pass an old installer to the release job.
-    & $CompilerPath /Qp "/DToolingRoot=$ToolingRoot" "/DFrameworkRoot=$frameworkRoot" `
+    & $CompilerPath /Qp @signArgs "/DToolingRoot=$ToolingRoot" "/DFrameworkRoot=$frameworkRoot" `
         "/DAppVersion=$Version" "/DFileVersion=$core.0" `
         "/DOutputDir=$scratch" "$repo/Tooling/installer/Gondwana-Studio.iss"
     if ($LASTEXITCODE) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
     $setup = Get-Item -LiteralPath "$scratch/Gondwana-Studio-Setup.exe"
     if (-not $setup.Length) { throw 'Inno Setup produced an empty installer.' }
+    & "$repo/Tooling/installer/Assert-InstallerSignature.ps1" -Path $setup.FullName @signing `
+        -AzurePublisher $env:GONDWANA_SIGNING_PUBLISHER
     New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
     Move-Item -LiteralPath $setup.FullName -Destination (Join-Path $OutputDirectory $setup.Name) -Force
     Write-Host "Built Gondwana Studio $Version in $OutputDirectory ($($setup.Length) bytes)."

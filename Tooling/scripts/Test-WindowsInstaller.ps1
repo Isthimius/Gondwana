@@ -6,7 +6,10 @@ param(
     [string]$InstallerPath,
     [Parameter(Mandatory)]
     [string]$Version,
-    [string]$ExpectedFiles
+    [string]$ExpectedFiles,
+    [ValidateSet('None', 'SelfSigned', 'Azure')]
+    [string]$SigningMode = 'None',
+    [string]$CertificateThumbprint
 )
 
 $ErrorActionPreference = 'Stop'
@@ -15,6 +18,13 @@ if (-not $IsWindows -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
 }
 
 $installer = (Resolve-Path -LiteralPath $InstallerPath).Path
+$verify = "$PSScriptRoot/../installer/Assert-InstallerSignature.ps1"
+$signing = @{
+    SigningMode = $SigningMode
+    CertificateThumbprint = $CertificateThumbprint
+    AzurePublisher = $env:GONDWANA_SIGNING_PUBLISHER
+}
+& $verify -Path $installer @signing
 $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Gondwana.Studio.Win64_is1'
 $classes = 'HKCU:\Software\Classes'
 $sceneClass = "$classes\.gscn"
@@ -247,6 +257,8 @@ try {
     }
     Remove-Item -LiteralPath $foreign
     foreach ($file in @($studio, $uninstaller, $shortcut, $viewerLink, $viewer)) { Assert-Present $file }
+    & $verify -Path $uninstaller @signing
+    Write-Host "Verified $SigningMode mode on Setup and the installed uninstaller."
     if ((Get-ItemPropertyValue -LiteralPath $uninstallKey -Name DisplayVersion) -cne $Version) {
         throw "Installed version does not match $Version"
     }
@@ -322,6 +334,7 @@ try {
     Assert-Selection -Editors $false -SceneViewer $false -ShellTasks $true
 } finally {
     if (Test-Path -LiteralPath $uninstaller) {
+        & $verify -Path $uninstaller @signing
         Invoke-Setup $uninstaller 'uninstall' @()
     }
 }

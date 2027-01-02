@@ -712,7 +712,7 @@ The `package-binaries.yml` workflow uses `-OutputRoot release-assets/Tooling` so
 
 ## Build the Windows installer
 
-For a branch build, go to [Actions → Build Windows installer](https://github.com/Isthimius/Gondwana/actions/workflows/windows-installer.yml), select **Run workflow**, choose the branch and start the run. Download the **Gondwana-Studio-Setup** artifact from the run summary within seven days. This tests the installer without creating a tag or publishing anything to GitHub Releases or NuGet.
+For a branch build, go to [Actions → Build Windows installer](https://github.com/Isthimius/Gondwana/actions/workflows/windows-installer.yml), select **Run workflow** and choose the branch. Leave signing at `None` for **Gondwana-Studio-Setup** or select `SelfSigned` for **Gondwana-Studio-Setup-SelfSigned** with a disposable test key. Download the artifact from the run summary within seven days. This tests the installer without creating a tag or publishing anything to GitHub Releases or NuGet.
 
 For a local build, use PowerShell 7 on Windows with the repository's .NET SDK and Inno Setup 6.3 or later. Run the following command from the repository root.
 
@@ -721,6 +721,8 @@ For a local build, use PowerShell 7 on Windows with the repository's .NET SDK an
 ```
 
 The script publishes and validates the Windows tools, then compiles [Gondwana-Studio.iss](https://github.com/Isthimius/Gondwana/blob/master/Tooling/installer/Gondwana-Studio.iss) to `publish/installer/Gondwana-Studio-Setup.exe`. To use a specific Inno Setup compiler, pass `-CompilerPath` with the path to `ISCC.exe`.
+
+Add `-SigningMode SelfSigned -CertificateThumbprint <thumbprint>` to use a local test certificate. Windows can still warn about an untrusted publisher. The [installer signing guide](https://github.com/Isthimius/Gondwana/blob/master/Tooling/scripts/README.md#installer-signing) covers creating the certificate, verifying the result and configuring Azure for public releases.
 
 The installer contains both runtime layouts. Setup stores identical content once in the download. It uses hard links for matching DLLs where supported and falls back to independent copies. To require ordinary copies for a run, pass `/NOLINKS`.
 

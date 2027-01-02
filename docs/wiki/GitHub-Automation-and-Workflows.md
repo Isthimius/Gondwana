@@ -254,10 +254,12 @@ The [Build Windows installer workflow](https://github.com/Isthimius/Gondwana/act
 
 | Trigger | Result |
 |---|---|
-| **Run workflow** with a selected branch | Builds that branch's tools. Download the tested `Gondwana-Studio-Setup` artifact from the run summary for seven days. |
-| PR to `master` changing installer or release automation, the tooling publisher or the bundle validator | Builds and tests the installer without publishing it. |
+| **Run workflow** with a selected branch | Choose unsigned `Gondwana-Studio-Setup` or the test artifact `Gondwana-Studio-Setup-SelfSigned`. Both are available for seven days. |
+| PR to `master` changing installer or release automation, the tooling publisher or the bundle validator | Tests an unsigned fixture and a self-signed installer with a disposable key. No Azure login or artifact upload occurs. |
 | Nightly **Package binaries** run | Reuses the ZIP from the same run for installation tests. |
-| Tagged **Release** run | Reuses the validated release ZIP. The release job publishes the tested installer alongside that ZIP. |
+| Tagged **Release** run | Reuses the validated release ZIP. The default is unsigned. With `release.ps1 -SigningMode Azure`, the tag annotation selects the protected Azure job. |
+
+The jobs use the same Windows build and install tests. Only the Azure job can request an OIDC token for the `studio-signing` environment. It verifies the expected publisher, Windows trust and timestamp on both Setup and the installed uninstaller. The requested installer job must succeed before any packages are published. See [How to Release Gondwana](How-to-Release-Gondwana).
 
 The [local build instructions](Tooling-Scripts#build-the-windows-installer) cover compiler requirements and output paths. Use a manual workflow run to test a branch without creating a release or publishing NuGet packages.
 

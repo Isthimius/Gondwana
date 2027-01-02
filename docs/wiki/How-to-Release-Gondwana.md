@@ -31,6 +31,8 @@ Never reuse a published version. Older Git tags, GitHub Releases, and NuGet pack
 
 ## 3. Preview and publish
 
+The default installer signing mode is `None`. Once [Azure signing is configured](https://github.com/Isthimius/Gondwana/blob/master/Tooling/scripts/README.md#enable-azure-artifact-signing), append `-SigningMode Azure` to **both** invocations below. The preview displays the selection without signing anything. The real release records the request in the tag annotation. Only the Azure installer job uses the protected `studio-signing` environment. Review the tag and approve that job when prompted. A failed signing check blocks all publication. Self-signed installers are for local and on-demand tests only.
+
 From a clean, synchronized `master` working tree:
 
 ```powershell
