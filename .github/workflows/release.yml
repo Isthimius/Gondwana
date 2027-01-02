@@ -12,11 +12,22 @@ jobs:
       contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
+      signing_mode: ${{ steps.signing.outputs.mode }}
     steps:
       - name: Checkout (full history for NBGV)
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      - name: Read installer signing choice from the release tag
+        id: signing
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          $mode = ./Tooling/installer/Get-ReleaseSigningMode.ps1 -Tag $env:RELEASE_TAG
+          "mode=$mode" >> $env:GITHUB_OUTPUT
+          "Requested installer signing mode: $mode" >> $env:GITHUB_STEP_SUMMARY
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -64,14 +75,53 @@ jobs:
 
   installer:
     needs: [preflight, packaging]
+    if: needs.preflight.outputs.signing_mode == 'None'
     uses: ./.github/workflows/windows-installer.yml
     with:
       version: ${{ needs.preflight.outputs.version }}
     permissions:
       contents: read
 
+  # Only a tag requesting Azure enters the protected signing environment.
+  # Keep OIDC out of the shared PR, manual, nightly and unsigned jobs.
+  azure-installer:
+    needs: [preflight, packaging]
+    if: needs.preflight.outputs.signing_mode == 'Azure'
+    runs-on: windows-2025
+    timeout-minutes: 40
+    environment: studio-signing
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Authenticate the release identity
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - uses: ./.github/actions/windows-installer
+        with:
+          version: ${{ needs.preflight.outputs.version }}
+          signing-mode: Azure
+        env:
+          GONDWANA_SIGNING_ENDPOINT: ${{ vars.GONDWANA_SIGNING_ENDPOINT }}
+          GONDWANA_SIGNING_ACCOUNT: ${{ vars.GONDWANA_SIGNING_ACCOUNT }}
+          GONDWANA_SIGNING_PROFILE: ${{ vars.GONDWANA_SIGNING_PROFILE }}
+          GONDWANA_SIGNING_PUBLISHER: ${{ vars.GONDWANA_SIGNING_PUBLISHER }}
+
   release:
-    needs: [preflight, packaging, installer]
+    needs: [preflight, packaging, installer, azure-installer]
+    # Exactly one installer job runs. A skipped or failed requested signer
+    # must block all publication, including NuGet and the release branch.
+    if: >-
+      !cancelled() && needs.preflight.result == 'success' && needs.packaging.result == 'success' &&
+      ((needs.preflight.outputs.signing_mode == 'None' && needs.installer.result == 'success' && needs.azure-installer.result == 'skipped') ||
+       (needs.preflight.outputs.signing_mode == 'Azure' && needs.azure-installer.result == 'success' && needs.installer.result == 'skipped'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -222,7 +272,7 @@ jobs:
 
   api-docs:
     needs: release
-    if: ${{ !contains(github.ref_name, '-') }}
+    if: ${{ !cancelled() && needs.release.result == 'success' && !contains(github.ref_name, '-') }}
     concurrency:
       group: api-docs-publication
       cancel-in-progress: false

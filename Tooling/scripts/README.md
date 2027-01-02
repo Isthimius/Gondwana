@@ -488,7 +488,7 @@ The underlying projects and plugin manifests are authoritative for binaries; thi
 
 ## Windows installer
 
-For a test build, select **Actions → Build Windows installer → Run workflow** and choose a branch. Download the **Gondwana-Studio-Setup** artifact within seven days. This workflow does not publish a release.
+For a test build, select **Actions → Build Windows installer → Run workflow** and choose a branch. The default `None` produces **Gondwana-Studio-Setup**. Choose `SelfSigned` for **Gondwana-Studio-Setup-SelfSigned** with a disposable test certificate. Both artifacts expire after seven days. This workflow does not publish a release.
 
 To build locally on Windows, install PowerShell 7, the repository's .NET SDK and [Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or newer. From the repository root, run the following command.
 
@@ -505,6 +505,43 @@ For tagged and nightly builds, the Windows job passes `-ToolingRoot` and `-Versi
 Setup links matching DLLs only after verifying the installed file hashes. Filesystems without hard links keep individual copies. The Windows tests measure logical bytes and unique file bytes by volume and file ID, excluding uninstaller overhead and allocation rounding. CI passes the same `-ExpectedFiles` CSV path to the build and test scripts to verify every Full installation file against its published hash. The run summary shows the tested download size.
 
 `Test-WindowsInstaller.ps1` runs on disposable GitHub-hosted Windows runners. It checks a standard installation, an in-place repair with all tools, a return to Standard, a Studio-only install and removal. It verifies that deselected files and shortcuts disappear while preferences, user files, third-party plugins and other applications’ file associations survive. Setup records the selected layout’s relative paths in `Gondwana-Studio.files`. For the original 2.8.0 install, Setup supplements the incoming list with the [optional symbol paths](../installer/Gondwana-Studio-2.8.0.symbols) from the [2.8.0 packaging log](https://github.com/Isthimius/Gondwana/actions/runs/53008966109/job/164139464127) when removing deselected tools. Only a tested installer can advance to release publication.
+
+### Installer signing
+
+The default `-SigningMode None` requires no certificate or Azure account. Signed builds require the x64 Windows SDK Signing Tools. Inno signs Setup, its temporary copies and the uninstaller. This leaves the Studio binaries, ZIP and NuGet packages unchanged.
+
+For local testing, create a non-exportable code signing certificate **once** in your Windows user profile. Save the printed thumbprint for subsequent builds.
+
+```powershell
+$cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Hidden Worlds Games' `
+    -CertStoreLocation Cert:\CurrentUser\My -KeyExportPolicy NonExportable `
+    -KeyAlgorithm RSA -KeyLength 3072 -HashAlgorithm SHA256 -NotAfter (Get-Date).AddYears(2)
+$cert.Thumbprint
+
+# For later sessions use the saved thumbprint in place of $cert.Thumbprint.
+./Tooling/scripts/Build-WindowsInstaller.ps1 -SigningMode SelfSigned -CertificateThumbprint $cert.Thumbprint
+Get-AuthenticodeSignature ./publish/installer/Gondwana-Studio-Setup.exe | Format-List Status, StatusMessage, SignerCertificate
+```
+
+Self-signing checks the signing process. Windows can still flag the publisher as untrusted. The build verifies the expected thumbprint and allows the untrusted root for this test certificate only. It never adds a trusted root. Keep the private key on your PC. Public releases reject `SelfSigned`.
+
+#### Enable Azure Artifact Signing
+
+1. Set up a [public trust certificate profile](https://learn.microsoft.com/azure/artifact-signing/) and give the release identity the **Artifact Signing Certificate Profile Signer** role scoped to that profile.
+2. Configure a GitHub environment named `studio-signing`. Restrict deployments to protected `v*` tags and require review before granting access. [Federate the environment with Microsoft Entra ID](https://learn.microsoft.com/azure/developer/github/connect-from-azure-openid-connect) using its exact GitHub OIDC subject. No client secret or PFX is needed.
+3. Set these **environment variables** in the GitHub environment under **Settings → Environments → studio-signing**.
+
+| Variable | Value |
+|---|---|
+| `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | IDs used by Azure Login |
+| `GONDWANA_SIGNING_ENDPOINT` | Regional signing endpoint, e.g. `https://eus.codesigning.azure.net` |
+| `GONDWANA_SIGNING_ACCOUNT` | Artifact Signing account name |
+| `GONDWANA_SIGNING_PROFILE` | Public trust certificate profile name |
+| `GONDWANA_SIGNING_PUBLISHER` | Exact signer certificate simple name, including capitalization |
+
+For a real Azure build on a trusted local machine, set the four `GONDWANA_SIGNING_*` variables in your shell, sign in with `az login`, and run `./Tooling/scripts/Build-WindowsInstaller.ps1 -SigningMode Azure`. This requests real signatures. Use Windows SDK 10.0.22621 or newer, NuGet CLI (`nuget.exe`) and the x64 runtime required by [Microsoft.ArtifactSigning.Client](https://www.nuget.org/packages/Microsoft.ArtifactSigning.Client/1.0.151). The build installs the pinned client in its temporary directory and uses the [Microsoft timestamp service](https://learn.microsoft.com/azure/artifact-signing/how-to-signing-integrations).
+
+For a tagged release, pass `-SigningMode Azure` to both the preview and real `release.ps1` invocation. Preview only reports the choice. The annotated tag carries the request to Actions. Missing credentials, an invalid signature, a missing timestamp or a publisher mismatch stop the release. See [How to Release Gondwana](../../docs/wiki/How-to-Release-Gondwana.md).
 
 ## API documentation publishing
 

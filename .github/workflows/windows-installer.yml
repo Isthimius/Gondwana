@@ -2,10 +2,18 @@ name: Build Windows installer
 
 on:
   workflow_dispatch:
+    inputs:
+      signing_mode:
+        description: Installer signing (SelfSigned uses a disposable test certificate)
+        type: choice
+        options: [None, SelfSigned]
+        default: None
   pull_request:
     branches: [master]
     paths:
       - '.github/workflows/windows-installer.yml'
+      - '.github/actions/windows-installer/**'
+      - 'Tooling/scripts/release.ps1'
       - '.github/workflows/release.yml'
       - 'Tooling/installer/**'
       - 'Tooling/scripts/*-WindowsInstaller.ps1'
@@ -33,96 +41,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-
-      # Every build publishes the framework-dependent apps from this checkout.
-      - uses: actions/setup-dotnet@v6
+      - name: Test release tag signing policy
+        run: ./Tooling/installer/Test-ReleaseSigningMode.ps1
+      - name: Build and verify Windows installer
+        uses: ./.github/actions/windows-installer
         with:
-          global-json-file: global.json
-
-      - name: Check the x64 .NET 10 Desktop Runtime for installer tests
-        run: |
-          $runtimes = dotnet --list-runtimes --arch x64
-          if ($LASTEXITCODE -or -not ($runtimes -match '^Microsoft\.WindowsDesktop\.App 10\.0\.\d+ ')) {
-              throw 'The Windows installer tests need the x64 .NET 10 Desktop Runtime.'
-          }
-
-      - name: Fetch and verify Inno Setup 6.7.4
-        run: |
-          $setup = "$env:RUNNER_TEMP\innosetup.exe"
-          $url = 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe'
-          curl.exe --fail --location --retry 3 --output $setup $url
-          if ($LASTEXITCODE -or (Get-FileHash $setup).Hash -ne 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c') {
-              throw 'Inno Setup download or SHA-256 verification failed.'
-          }
-          $result = Start-Process $setup -Wait -PassThru -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CURRENTUSER /DIR="C:\iscc"'
-          if ($result.ExitCode -ne 0) { throw "Inno Setup failed to install ($($result.ExitCode))." }
-
-      - name: Check the installer scripts before publishing both layouts
-        run: |
-          # Compile the wizard and both conditional file sets with a tiny fixture.
-          # Keep this disposable output separate from the real build and artifacts.
-          $test = Join-Path $env:RUNNER_TEMP 'installer-compile-check'
-          $apps = 'Gondwana.Tooling.Studio.WinForms', 'Gondwana.Tooling.Studio.SceneViewer.WinForms', 'Gondwana.Tooling.Studio.Assets.WinForms'
-          foreach ($mode in 'private', 'shared') {
-              foreach ($app in $apps) {
-                  $dir = New-Item -ItemType Directory -Path "$test/$mode/$app" -Force
-                  Set-Content -LiteralPath "$dir/common.dll" -Value 'duplicate'
-                  Set-Content -LiteralPath "$dir/runtime.json" -Value $mode
-              }
-          }
-          ./Tooling/installer/New-InstallerPayload.ps1 -ToolingRoot "$test\private" -FrameworkRoot "$test\shared" `
-              -AppFolders $apps -OutputDir $test
-          & C:\iscc\ISCC.exe /Qp "/DToolingRoot=$test\private" "/DFrameworkRoot=$test\shared" `
-              /DAppVersion=0.0.0 /DFileVersion=0.0.0.0 "/DOutputDir=$test" Tooling/installer/Gondwana-Studio.iss
-          if ($LASTEXITCODE) { throw 'Installer script check failed.' }
-
-      - name: Download validated release layout
-        if: inputs.version
-        uses: actions/download-artifact@v8
-        with:
-          name: Gondwana-binaries
-
-      - name: Compile installer
-        id: build
-        env:
-          BUNDLE_VERSION: ${{ inputs.version }}
-        run: |
-          $options = @{
-              CompilerPath = 'C:\iscc\ISCC.exe'
-              ExpectedFiles = "$env:RUNNER_TEMP/installer-files.csv"
-          }
-          if ($env:BUNDLE_VERSION) {
-              # The archive contains engine DLLs and games as well. Only ship the tooling subtree.
-              New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/bundle" | Out-Null
-              tar.exe -xf Gondwana-binaries.zip -C "$env:RUNNER_TEMP/bundle" Tooling
-              if ($LASTEXITCODE) { throw 'Could not extract the tooling bundle.' }
-              $options.ToolingRoot = (Resolve-Path "$env:RUNNER_TEMP/bundle/Tooling").Path
-              $options.Version = $env:BUNDLE_VERSION
-          }
-          ./Tooling/scripts/Build-WindowsInstaller.ps1 @options
-          $version = $env:BUNDLE_VERSION
-          if (-not $version) {
-              $version = dotnet nbgv get-version -v NuGetPackageVersion
-              if ($LASTEXITCODE) { throw 'Could not determine the expected version.' }
-          }
-          "version=$version" >> $env:GITHUB_OUTPUT
-
-      - name: Test installation, upgrade and removal
-        env:
-          EXPECTED_VERSION: ${{ steps.build.outputs.version }}
-        run: |
-          $setup = (Resolve-Path publish/installer/Gondwana-Studio-Setup.exe).Path
-          ./Tooling/scripts/Test-WindowsInstaller.ps1 -InstallerPath $setup -Version $env:EXPECTED_VERSION `
-              -ExpectedFiles "$env:RUNNER_TEMP/installer-files.csv"
-          $bytes = (Get-Item -LiteralPath $setup).Length
-          "Tested Windows installer **$([math]::Round($bytes / 1e6, 2)) MB** ($bytes bytes)" >> $env:GITHUB_STEP_SUMMARY
-
-      - name: Save tested Windows installer
-        if: github.event_name != 'schedule' && github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v7
-        with:
-          name: Gondwana-Studio-Setup
-          path: publish/installer/Gondwana-Studio-Setup.exe
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 7
+          version: ${{ inputs.version }}
+          signing-mode: ${{ github.event_name == 'pull_request' && 'SelfSigned' || inputs.signing_mode || 'None' }}

@@ -3,6 +3,8 @@ param(
     [string]$RequiredBranch = "master",
     [string]$ChangelogPath = "CHANGELOG.md",
     [string]$CliffConfigPath = "cliff.toml",
+    [ValidateSet('None', 'Azure')]
+    [string]$SigningMode = 'None',
     [switch]$PreviewOnly
 )
 
@@ -192,6 +194,7 @@ $tagName = "v$version"
 Write-Host ""
 Write-Host "Resolved version: $version"
 Write-Host "Resolved tag: $tagName"
+Write-Host "Studio installer signing: $SigningMode"
 Write-Host ""
 
 # Published tags are immutable: NuGet cannot replace a package with the same
@@ -317,8 +320,19 @@ else {
 # ----------------------------------------
 
 # A tag must remain immutable after publication; preflight rejected duplicates.
-# Create tag at current HEAD
-Invoke-Git @("tag", $tagName)
+# Actions receives the tag, not this shell's parameters. Only public Azure
+# signing needs an annotation. Preserve ordinary lightweight tags by default.
+if ($SigningMode -eq 'Azure') {
+    Invoke-Git -Args @("tag", "-a", $tagName, "-m", "Gondwana-Installer-Signing: Azure")
+}
+else {
+    Invoke-Git -Args @("tag", $tagName)
+}
+
+$tagMode = & "$PSScriptRoot/../installer/Get-ReleaseSigningMode.ps1" -Tag $tagName
+if ($tagMode -ne $SigningMode) {
+    throw "Installer signing mode on $tagName does not match $SigningMode. Stopping before push."
+}
 
 # Publish the release commit and tag as one transaction. If either ref is
 # rejected, an atomic push leaves both remote refs unchanged, preventing a

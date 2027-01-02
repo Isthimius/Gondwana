@@ -11,6 +11,12 @@
 #define Video "Gondwana.Tooling.Studio.Plugin.Video"
 
 [Setup]
+#ifdef GondwanaSign
+; ISCC receives the command for this build only. Sign Setup and all its
+; temporary copies and the uninstaller, leaving published binaries intact.
+SignTool=GondwanaInstaller
+SignedUninstaller=yes
+#endif
 ; Keep this identity and install mode stable across all releases.
 AppId=Gondwana.Studio.Win64
 AppName=Gondwana Studio
